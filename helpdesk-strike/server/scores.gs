@@ -188,7 +188,8 @@ function level_(d) {
   const kills = Math.round(Number(d.kills) || 0);
   if (kills < 5 && s > 26000) flags.push('niv. ' + (lv + 1) + ' : beaucoup de points pour peu d\'ennemis');
   detail.push({ n: lv + 1, s: s, t: Math.round(gt), k: kills, h: Math.round(Number(d.hits) || 0),
-    b: Math.round(Number(d.bombs) || 0), at: Math.round(elapsed) });
+    b: Math.round(Number(d.bombs) || 0), at: Math.round(elapsed),
+    p: String(d.plane || '').replace(/[^\w-]/g, '').slice(0, 20) });   // plane used (for the owner's checks)
   const total = detail.reduce((a, x) => a + x.s, 0);
   sh.getRange(rowNum, C.cleared + 1, 1, 5).setValues([[detail.length, total, JSON.stringify(detail), flags.join(' | '), now]]);
   const out = board_(10, String(r[C.name]));
