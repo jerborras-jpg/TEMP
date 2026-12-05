@@ -26,6 +26,8 @@ const path = require('path'), fs = require('fs');
     await p.fill('#nameInput', 'Testeur');
     await p.click('#menuButtons button');   // the tap unlocks audio and voices
     await p.waitForTimeout(400);
+    await p.click('#menuButtons button');   // hangar (plane choice): take off with the remembered plane
+    await p.waitForTimeout(400);
     await p.evaluate(i => { window.__hds.god(true); if (i > 0) { window.__hds.startLevel(i); window.__hds.god(true); } }, n - 1);
     const bossAt = await p.evaluate(() => window.HDS.api.level.bossAt || 92);
     await p.evaluate(t => window.__hds.skipTo(t), bossAt - 15);
