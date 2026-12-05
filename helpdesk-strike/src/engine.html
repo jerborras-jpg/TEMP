@@ -755,6 +755,56 @@ let hiscore = store.get('hds_hi', 0);
 let best = store.get('hds_best', {});        // meilleur score par niveau (clé = id du niveau)
 let unlocked = store.get('hds_unlocked', 1);  // nombre de niveaux débloqués
 let playerName = store.get('hds_name', '');
+let board = store.get('hds_board', []);       // scoreboard (top 10 games on this device)
+let runId = 0, lastRank = 0, titleView = board.length ? 'scores' : 'roster';
+
+/* --- Office hours: no playing Monday to Friday 8:00–12:00 and 13:30–17:30 --- */
+const WORK_SLOTS = [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]];
+function nowDate() { return window.__hdsFakeNow ? new Date(window.__hdsFakeNow) : new Date(); }
+const hhmm = m => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+function workLock() {
+  const d = nowDate(), day = d.getDay();
+  if (day === 0 || day === 6) return null;
+  const m = d.getHours() * 60 + d.getMinutes();
+  for (const [a, b] of WORK_SLOTS) if (m >= a && m < b) {
+    const left = b - m;
+    return { until: hhmm(b), left: left >= 60 ? `${Math.floor(left / 60)} h ${String(left % 60).padStart(2, '0')}` : `${left} min` };
+  }
+  return null;
+}
+const LOCK_LINES = ["Le support, c'est maintenant. Le jeu, c'est après.", 'Des tickets vous attendent (des vrais).',
+  'Votre N+1 regarde par-dessus votre épaule.', 'Le téléphone sonne. Pour de vrai, cette fois.',
+  'Même le Directeur travaille. (Il clique sur des liens.)', 'Ce jeu respecte le Code du travail. Et Martin aussi.'];
+let lockLine = pick(LOCK_LINES), lockKey = '', lockCheckT = 0;
+function lockMsg(lk) { return `⛔ Heures de bureau ! Le jeu rouvre à ${lk.until} (dans ${lk.left}). Au travail 🧑‍💻`; }
+/* returns true if play is allowed, otherwise shows the message */
+function canPlay() {
+  const lk = workLock();
+  if (!lk) return true;
+  menuMsg.textContent = lockMsg(lk);
+  SFX.denied();
+  return false;
+}
+
+/* --- Scoreboard --- */
+function recordRun() {
+  if (!runId || score <= 0) return 0;
+  const done = runScores.filter(r => r && r.done).length;
+  const d = nowDate();
+  const e = { id: runId, name: playerName || 'Anonyme', score: Math.round(score), lv: done, win: state === 'victory',
+    date: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` };
+  const old = board.find(x => x.id === runId);
+  if (old) { if (e.score >= old.score) Object.assign(old, e); else { old.lv = Math.max(old.lv, done); old.win = old.win || e.win; } }
+  else board.push(e);
+  board.sort((a, b) => b.score - a.score);
+  board = board.slice(0, 10);
+  store.set('hds_board', board);
+  const i = board.findIndex(x => x.id === runId);
+  lastRank = i >= 0 ? i + 1 : 0;
+  return lastRank;
+}
+const RANK_ICONS = ['🥇', '🥈', '🥉'];
+const rankTxt = r => r === 1 ? '1er' : r + 'e';
 let player = null, pBullets = [], eBullets = [], enemies = [], particles = [], pickups = [], floaters = [], banners = [];
 let events = [], boss = null, levelTime = 0, scroll = 0, shake = 0, flashFx = null, bombFx = null;
 let score = 0, stats = null, endT = 0, epitaph = '', time = 0, warnT = 0;
@@ -773,6 +823,8 @@ function newPlayer() {
 }
 function startRun(idx) {
   if (!checkName()) return;
+  if (!canPlay()) return;
+  runId = Date.now(); lastRank = 0;
   player = newPlayer();
   if (idx > 0) player.weapon = 2;
   score = 0; runScores = [];
@@ -797,12 +849,14 @@ function startLevel(idx) {
 }
 function nextLevel() {
   if (levelIdx >= LEVELS.length - 1) { finishGame(); return; }
+  if (!canPlay()) return;
   player.bombs = Math.min(5, player.bombs + 1);
   player.lives = Math.max(player.lives, 3);
   startLevel(levelIdx + 1);
   SFX.coin();
 }
 function retryLevel() {
+  if (!canPlay()) return;
   score = levelStartScore;
   runScores.length = levelIdx;
   const keepW = Math.max(2, player ? player.weapon : 2);
@@ -810,7 +864,8 @@ function retryLevel() {
   startLevel(levelIdx);
   SFX.coin();
 }
-function goTitle() {
+function goTitle(view) {
+  if (view) titleView = view;
   state = 'title'; boss = null; enemies = []; eBullets = []; pBullets = []; pickups = []; banners = []; floaters = [];
   L = null;
   buildBg(LEVELS[0] && LEVELS[0].bg); resetSheets();
@@ -827,6 +882,7 @@ function doPause() {
 }
 function resume() {
   if (state !== 'pause') return;
+  if (!canPlay()) return;
   state = 'play'; hideMenu(); SFX.pauseOff();
 }
 function levelClear() {
@@ -836,18 +892,18 @@ function levelClear() {
   if (best[L.id] == null || ls > best[L.id]) best[L.id] = ls;
   unlocked = Math.max(unlocked, Math.min(LEVELS.length, levelIdx + 2));
   store.set('hds_best', best); store.set('hds_unlocked', unlocked);
-  state = 'clear'; endT = 0; menuFor = null; saveHi(); SFX.win();
+  state = 'clear'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win();
   document.body.classList.remove('playing');
 }
 function gameOver() {
   state = 'over'; endT = 0; menuFor = null;
   epitaph = pick(((L && L.epitaphs) || []).concat(EPITAPHS));
   runScores[levelIdx] = { s: score - levelStartScore, done: false };
-  saveHi(); SFX.lose();
+  saveHi(); recordRun(); SFX.lose();
   document.body.classList.remove('playing');
 }
 function finishGame() {
-  state = 'victory'; endT = 0; menuFor = null; saveHi(); SFX.win();
+  state = 'victory'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win();
   document.body.classList.remove('playing');
 }
 function saveHi() { if (score > hiscore) { hiscore = score; store.set('hds_hi', hiscore); } }
@@ -888,32 +944,41 @@ function soundItem(refresh) {
   return { label: `${SOUND_ICONS[soundMode]} Son`, small: true, secondary: true, fn() { cycleSound(); refresh(); menuMsg.textContent = 'Son : ' + SOUND_LABELS[soundMode].toLowerCase(); } };
 }
 function showTitleMenu() {
-  const items = [{ label: '▶  Nouvelle partie', fn: () => startRun(0) }];
+  const lk = workLock();
+  const items = [{ label: lk ? `⛔  Fermé jusqu'à ${lk.until}` : '▶  Nouvelle partie', fn: () => startRun(0) }];
   if (unlocked > 1 && LEVELS[unlocked - 1]) items.push({ label: `⏩  Continuer : niveau ${unlocked}`, fn: () => startRun(unlocked - 1) });
-  if (Object.keys(best).length) items.push({ label: '✉️ Mes scores', small: true, secondary: true, fn: sendScores });
+  items.push(titleView === 'scores'
+    ? { label: '👥 Usagers', small: true, secondary: true, fn() { titleView = 'roster'; showTitleMenu(); } }
+    : { label: '🏆 Scores', small: true, secondary: true, fn() { titleView = 'scores'; showTitleMenu(); } });
+  if (Object.keys(best).length) items.push({ label: '✉️ Envoyer', small: true, secondary: true, fn: sendScores });
   items.push(soundItem(showTitleMenu));
-  showMenu(items, { name: true });
+  showMenu(items, { name: true, msg: lk ? lockMsg(lk) : '' });
 }
 function showPauseMenu() {
-  showMenu([{ label: '▶  Reprendre', fn: resume }, soundItem(showPauseMenu), { label: '🏠 Abandonner', small: true, secondary: true, fn: goTitle }], { msg: '' });
+  const lk = workLock();
+  showMenu([{ label: lk ? `⛔  Reprise à ${lk.until}` : '▶  Reprendre', fn: resume }, soundItem(showPauseMenu), { label: '🏠 Abandonner', small: true, secondary: true, fn() { recordRun(); goTitle(); } }], { msg: lk ? lockMsg(lk) : '' });
 }
 function showClearMenu() {
   const last = levelIdx >= LEVELS.length - 1;
   showMenu([
     last ? { label: '🏆  Voir le final', fn: finishGame } : { label: `▶  Niveau ${levelIdx + 2} : ${LEVELS[levelIdx + 1].name}`, fn: nextLevel },
-    { label: '✉️ Envoyer mon score', small: true, fn: sendScores },
-    { label: '🏠 Menu', small: true, fn: goTitle },
+    { label: '✉️ Envoyer', small: true, fn: sendScores },
+    { label: '🏆 Tableau', small: true, fn: () => goTitle('scores') },
+    { label: '🏠 Menu', small: true, fn: () => goTitle() },
   ], { msg: '' });
 }
 function showOverMenu() {
   showMenu([
     { label: `🔁  Réessayer le niveau ${levelIdx + 1}`, fn: retryLevel },
-    { label: '✉️ Envoyer mon score', small: true, fn: sendScores },
-    { label: '🏠 Menu', small: true, fn: goTitle },
+    { label: '✉️ Envoyer', small: true, fn: sendScores },
+    { label: '🏆 Tableau', small: true, fn: () => goTitle('scores') },
+    { label: '🏠 Menu', small: true, fn: () => goTitle() },
   ], { msg: '' });
 }
 function showVictoryMenu() {
-  showMenu([{ label: '✉️  Envoyer mon score par e-mail', fn: sendScores }, { label: '🏠 Menu', secondary: true, fn: goTitle }], { msg: '' });
+  showMenu([{ label: '✉️  Envoyer mon score par e-mail', fn: sendScores },
+    { label: '🏆 Tableau', small: true, secondary: true, fn: () => goTitle('scores') },
+    { label: '🏠 Menu', small: true, secondary: true, fn: () => goTitle() }], { msg: '' });
 }
 function checkName() {
   const n = nameInput.value.trim();
@@ -941,6 +1006,11 @@ function scoreReport() {
     const done = runScores.filter(r => r && r.done).length;
     out.push(`Partie en cours : ${fmt(score)} pts — ${done} niveau${done > 1 ? 'x' : ''} terminé${done > 1 ? 's' : ''} sur ${LEVELS.length}`);
     runScores.forEach((r, i) => { if (r) out.push(`   • Niveau ${i + 1} : ${fmt(r.s)} pts${r.done ? '' : ' (burn-out en cours de niveau)'}`); });
+    out.push('');
+  }
+  if (board.length) {
+    out.push('Tableau des scores (cet appareil) :');
+    board.forEach((b, i) => out.push(`  ${String(i + 1).padStart(2, ' ')}. ${b.name} : ${fmt(b.score)} pts — ${b.win ? 'semaine terminée 🏆' : b.lv + ' niveau' + (b.lv > 1 ? 'x' : '') + ' terminé' + (b.lv > 1 ? 's' : '')} — ${b.date}`));
     out.push('');
   }
   out.push('Meilleurs scores par niveau :', ...lines, '', `TOTAL des meilleurs scores : ${fmt(total)} pts`, `Meilleure partie : ${fmt(hiscore)} pts`, '', '— Envoyé depuis HELPDESK STRIKE 🎮');
@@ -1449,6 +1519,13 @@ function update(dt) {
     if (state === 'title') showTitleMenu();
     else if (state === 'pause') showPauseMenu();
   }
+  lockCheckT += dt;
+  if (lockCheckT > 0.5) {
+    lockCheckT = 0;
+    const lk = workLock(), key = lk ? lk.until + lk.left : '';
+    if (lk && state === 'play') { lockLine = pick(LOCK_LINES); doPause(); SFX.alarm(); lockKey = key; }
+    else if (key !== lockKey) { lockKey = key; if (state === 'title') showTitleMenu(); else if (state === 'pause') showPauseMenu(); }
+  }
   musicDuck = state === 'pause';
   applySound();
   Music.set(desiredTrack());
@@ -1877,6 +1954,13 @@ function wrapTxt(s, x, y, maxW, size, col, font = F_FUN, weight = 700, lh = 1.3)
   lines.forEach((l, i) => txt(l, x, y + i * size * lh, size, col, { font, weight, stroke: false }));
   return lines.length * size * lh;
 }
+function menuTopLogical() {
+  const firstVisible = [nameBox, menuBtns].find(el => el && el.offsetParent !== null && el.style.display !== 'none');
+  if (!firstVisible || menu.classList.contains('hidden')) return H;
+  const cr = canvas.getBoundingClientRect(), mr = firstVisible.getBoundingClientRect();
+  if (!cr.height) return H;
+  return (mr.top - cr.top) * H / cr.height;
+}
 function renderTitle() {
   ctx.fillStyle = 'rgba(250,245,247,.72)'; ctx.fillRect(0, 0, W, H);
   const top = Math.max(6, (H - 720) * 0.25);
@@ -1884,21 +1968,73 @@ function renderTitle() {
   txt('HELPDESK', W / 2, top + 56 + bob, 60, C.prune, { font: F_TITLE, weight: 400, strokeColor: C.jaune, lw: 11 });
   txt('STRIKE', W / 2, top + 116 + bob, 60, C.rose, { font: F_TITLE, weight: 400, strokeColor: '#fff', lw: 11 });
   txt(`Une semaine au support : ${LEVELS.length} niveaux`, W / 2, top + 160, 16, C.prune, { font: F_FUN, weight: 700, lw: 6 });
-  panel(26, top + 180, W - 52, 236);
-  txt('LES USAGERS (ils ne pensent pas à mal)', W / 2, top + 204, 11, C.rose, { stroke: false });
-  ROSTER.forEach(([k, desc, atk], i) => {
-    const y = top + 232 + i * 30, d = ET[k];
-    ctx.fillStyle = d.col; ctx.beginPath(); ctx.arc(56, y, 12, 0, TAU); ctx.fill();
-    emoji(d.em, 56, y - 1, 21);
-    txt(d.name, 78, y - 6, 11, C.texte, { align: 'left', stroke: false });
-    txt(desc, 78, y + 7, 11, C.prune, { align: 'left', stroke: false, font: F_FUN, weight: 700 });
-    emoji(atk, W - 56, y, 20);
+  let ph = clamp(Math.floor(menuTopLogical() - 12 - (top + 180)), 120, 236);  // the panel stops above the menu
+  if (titleView === 'scores' && board.length) ph = Math.min(ph, Math.max(130, 60 + board.length * 18.5));
+  panel(26, top + 180, W - 52, ph);
+  if (titleView === 'scores') drawBoard(top + 180, ph);
+  else {
+    txt('LES USAGERS (ils ne pensent pas à mal)', W / 2, top + 204, 11, C.rose, { stroke: false });
+    ROSTER.forEach(([k, desc, atk], i) => {
+      const y = top + 232 + i * 30, d = ET[k];
+      if (y + 16 > top + 180 + ph) return;
+      ctx.fillStyle = d.col; ctx.beginPath(); ctx.arc(56, y, 12, 0, TAU); ctx.fill();
+      emoji(d.em, 56, y - 1, 21);
+      txt(d.name, 78, y - 6, 11, C.texte, { align: 'left', stroke: false });
+      txt(desc, 78, y + 7, 11, C.prune, { align: 'left', stroke: false, font: F_FUN, weight: 700 });
+      emoji(atk, W - 56, y, 20);
+    });
+  }
+  if (hiscore > 0 && top + 196 + ph < menuTopLogical()) txt(`RECORD : ${fmt(hiscore)} pts`, W / 2, top + 196 + ph, 11, C.prune, { strokeColor: C.pale, lw: 4 });
+  const lk = workLock();
+  if (lk) drawClosedStamp(W / 2, top + 96, lk);  // stamp on the logo: the scoreboard stays readable
+}
+/* Scoreboard (panel 236 px tall starting at y0) */
+function drawBoard(y0, ph = 236) {
+  txt('🏆 TABLEAU DES SCORES', W / 2, y0 + 24, 12, C.rose, { stroke: false });
+  if (!board.length) {
+    wrapTxt("Personne n'a encore survécu à la semaine. Soyez le premier !", W / 2, y0 + 100, W - 140, 15, C.prune);
+    return;
+  }
+  const rowH = 18.5, maxRows = Math.max(3, Math.floor((ph - 48) / rowH));
+  board.forEach((b, i) => {
+    const y = y0 + 48 + i * rowH, me = b.id === runId;
+    if (i >= maxRows) return;
+    if (me) { ctx.fillStyle = hexA(C.jaune, 0.35); rr(40, y - 9, W - 80, 18, 6); ctx.fill(); }
+    if (i < 3) emoji(RANK_ICONS[i], 56, y, 14);
+    else txt(String(i + 1), 56, y, 11, C.prune, { stroke: false });
+    ctx.font = `700 11px ${F_UI}`;
+    let nm = b.name; while (ctx.measureText(nm).width > 150 && nm.length > 3) nm = nm.slice(0, -2) + '…';
+    txt(nm, 74, y, 11, C.texte, { align: 'left', stroke: false, weight: 700 });
+    txt(b.win ? '🏆 ' + LEVELS.length + '/' + LEVELS.length : `✔ ${b.lv}/${LEVELS.length}`, 258, y, 10, C.prune, { stroke: false, weight: 600 });
+    txt(b.date.slice(0, 5), 318, y, 9, '#888', { stroke: false, weight: 600 });
+    txt(fmt(b.score), W - 46, y, 12, C.prune, { align: 'right', stroke: false });
   });
-  if (hiscore > 0) txt(`RECORD : ${fmt(hiscore)} pts`, W / 2, top + 432, 11, C.prune, { strokeColor: C.pale, lw: 4 });
+}
+/* "CLOSED — office hours" stamp */
+function drawClosedStamp(x, y, lk) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(-0.14);
+  ctx.fillStyle = 'rgba(255,255,255,.93)'; rr(-170, -62, 340, 124, 16); ctx.fill();
+  ctx.strokeStyle = C.rose; ctx.lineWidth = 5; ctx.setLineDash([12, 6]); ctx.stroke(); ctx.setLineDash([]);
+  txt('⛔ FERMÉ', 0, -28, 40, C.rose, { font: F_TITLE, weight: 400, stroke: false });
+  txt('HEURES DE BUREAU', 0, 6, 15, C.prune, { stroke: false });
+  txt(`Le jeu rouvre à ${lk.until} (dans ${lk.left})`, 0, 26, 12, C.texte, { stroke: false, weight: 700 });
+  txt(lockLine, 0, 46, 11, C.rose, { font: F_FUN, weight: 700, stroke: false });
+  ctx.restore();
 }
 function renderPause() {
   ctx.fillStyle = 'rgba(151,58,115,.55)'; ctx.fillRect(0, 0, W, H);
   const y0 = H * 0.16;
+  const lk = workLock();
+  if (lk) {
+    panel(40, y0, W - 80, 250);
+    emoji('🧑‍💻', W / 2, y0 + 52, 50);
+    txt('AU TRAVAIL !', W / 2, y0 + 110, 40, C.rose, { font: F_TITLE, weight: 400, strokeColor: C.jaune, lw: 7 });
+    txt('Heures de bureau : partie mise en pause.', W / 2, y0 + 146, 13, C.texte, { stroke: false });
+    txt(`Reprise possible à ${lk.until} (dans ${lk.left})`, W / 2, y0 + 170, 13, C.prune, { stroke: false });
+    wrapTxt(lockLine, W / 2, y0 + 202, W - 130, 13, C.rose);
+    return;
+  }
   panel(50, y0, W - 100, 230);
   emoji('☕', W / 2, y0 + 50, 44);
   txt('PAUSE CAFÉ', W / 2, y0 + 105, 36, C.prune, { font: F_TITLE, weight: 400, stroke: false });
@@ -1916,6 +2052,7 @@ function renderOver() {
   txt(`Niveau ${levelIdx + 1} : ${L ? L.name : ''}`, W / 2, y0 + 238, 12, C.texte, { stroke: false });
   txt(`SCORE : ${fmt(score)}`, W / 2, y0 + 266, 20, C.texte, { stroke: false });
   txt(`Usagers dépannés : ${stats.kills}  •  Menaces bloquées : ${stats.blocked}`, W / 2, y0 + 294, 11, C.texte, { stroke: false });
+  if (lastRank) txt(`${lastRank <= 3 ? RANK_ICONS[lastRank - 1] + ' ' : ''}${rankTxt(lastRank)} au tableau des scores`, W / 2, y0 + 316, 12, C.rose, { stroke: false });
 }
 function renderClear() {
   ctx.fillStyle = 'rgba(151,58,115,.45)'; ctx.fillRect(0, 0, W, H);
@@ -1954,7 +2091,7 @@ function renderVictory() {
   });
   const yb = y0 + 140 + LEVELS.length * 20;
   txt(`SCORE FINAL : ${fmt(score)}`, W / 2, yb + 22, 26, C.prune, { font: F_TITLE, weight: 400, stroke: false });
-  txt(`Bravo ${playerName || ''} ! 🏆`, W / 2, yb + 52, 13, C.rose, { stroke: false });
+  txt(`Bravo ${playerName || ''} ! 🏆${lastRank ? '  ·  ' + rankTxt(lastRank) + ' au tableau des scores' : ''}`, W / 2, yb + 52, 13, C.rose, { stroke: false });
 }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2010,6 +2147,7 @@ window.__hds = {
   get state() { return state; }, get score() { return score; }, get boss() { return boss; }, get player() { return player; },
   get levels() { return LEVELS.map(l => l.name); }, get levelIndex() { return levelIdx; }, get enemies() { return enemies.length; },
   get bullets() { return eBullets.length; }, get lastMail() { return lastMailUrl; }, get time() { return levelTime; },
+  get board() { return board; }, get lastRank() { return lastRank; }, workLock: () => workLock(),
   setName(n) { nameInput.value = n; },
   startLevel(i) { nameInput.value = nameInput.value || 'Testeur'; if (!checkName()) return; player = newPlayer(); player.weapon = 2; score = 0; runScores = []; startLevel(i); },
   skipTo(t) { levelTime = t - 0.01; events = events.filter(e => e.t >= t - 0.01); },
