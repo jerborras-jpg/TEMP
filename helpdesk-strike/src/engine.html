@@ -1763,13 +1763,15 @@ function drawBubble(x, y, s, big = false) {
   const lines = wrap(s, big ? 210 : 150, font);
   let w = 0; for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
   const bw = w + 18, bh = lines.length * (size + 3) + 12;
-  const bx = clamp(x - bw / 2, 6, W - bw - 6), by = y - bh - 12;
+  const bx = clamp(x - bw / 2, 6, W - bw - 6), by0 = y - bh - 12, by = Math.max(by0, 54);  // never under the HUD
   ctx.fillStyle = '#fff'; ctx.strokeStyle = C.prune; ctx.lineWidth = 2;
   rr(bx, by, bw, bh, 10); ctx.fill(); ctx.stroke();
   const tx = clamp(x, bx + 14, bx + bw - 14);
+  if (by - by0 < 8) {
   ctx.beginPath(); ctx.moveTo(tx - 7, by + bh - 1); ctx.lineTo(tx, by + bh + 10); ctx.lineTo(tx + 7, by + bh - 1); ctx.closePath();
   ctx.fillStyle = '#fff'; ctx.fill();
   ctx.beginPath(); ctx.moveTo(tx - 7, by + bh); ctx.lineTo(tx, by + bh + 10); ctx.lineTo(tx + 7, by + bh); ctx.stroke();
+  }
   ctx.fillStyle = C.texte; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + 6 + (size + 3) * i + size / 2 + 1));
 }
