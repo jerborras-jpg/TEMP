@@ -228,7 +228,7 @@ HDS.registerLevel({
     at(37, () => stream('cable', 6, 'T', 0, 0.35, 'serpent', { vy: 100 }));
     at(40, () => loopWave('boucle', 4, 'L'));
     at(43, () => { spawn('commut', 120, -50, 'hover', { ty: 160, stay: 7 }); spawn('commut', 360, -60, 'hover', { ty: 200, stay: 7 }); });
-    at(44.5, () => banner('10H30', "Quelqu'un a « juste rebranché »"));
+    at(44.5, () => banner('10H30', 'Le stagiaire a « juste rebranché »'));
     at(47, () => stream('urgent', 6, 'T', 0, 0.4, 'kamikaze'));
     at(50, () => { line('boucle', 3, 'anneau', { vy: 80 }); line('paquet', 5, 'zigzag', { vy: 125 }); });
     at(53, () => { spawn('hotspot', 130, -40, 'hover', { ty: 170, stay: 6, drop: 'life' }); stream('cable', 5, 'R', 90, 0.35, 'swoop'); });
