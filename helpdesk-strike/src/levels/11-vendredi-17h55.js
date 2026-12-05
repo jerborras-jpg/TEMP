@@ -1,4 +1,4 @@
-/* Niveau 11 — Vendredi 17h55 : la dernière ligne droite (niveau final) */
+/* Niveau 11 — Vendredi 17h55 : la dernière ligne droite */
 /* Attaque originale « VENTILATEUR » : les projectiles sont aspirés vers le serveur, puis soufflés en spirale */
 function ventilateur(b, api) {
   const n = 10, r0 = 150;

@@ -84,6 +84,15 @@ check('gagnants du mois précédent fournis', r.prevLabel === 'décembre 2026' &
 const w = S.winners('2026-12');
 check('onglet Gagnants (menu de la feuille)', w.length >= 3 && /Quentin/.test(w[2][1]) && /🥇/.test(w[2][0]), w);
 
+// level 21 (last one) accepted, level 22 does not exist
+let f = S.post({ action: 'start', name: 'Finaliste', startLevel: 20 });
+S.clock.advance(110);
+r = S.post({ action: 'level', run: f.run, key: f.key, level: 20, levelScore: 120000, gameTime: 105, kills: 200 });
+check('niveau 21 (final) validé', r.ok && r.official === 120000, r);
+S.clock.advance(110);
+r = S.post({ action: 'level', run: f.run, key: f.key, level: 21, levelScore: 20000, gameTime: 105, kills: 50 });
+check('niveau 22 inexistant : refusé', !r.ok, r);
+
 // invalid JSON
 r = S.post('pas du json');
 check('requête invalide : erreur propre', !r.ok, r);

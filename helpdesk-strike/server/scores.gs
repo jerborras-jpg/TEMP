@@ -36,13 +36,16 @@ const RUN_HEADERS = ['Partie', 'Joueur', 'Mois', 'Début (serveur)', 'Niveau de 
 const PLAYER_HEADERS = ['Nom', 'Nom normalisé', 'Empreinte de la clé', 'Créé le'];
 const C = { id: 0, name: 1, month: 2, start: 3, from: 4, cleared: 5, score: 6, detail: 7, flags: 8, last: 9, decision: 10 };
 
-// Paramètres des 11 niveaux. BOSS_AT : seconde d'arrivée du boss (durée minimale d'un niveau).
+// Paramètres des 21 niveaux. BOSS_AT : seconde d'arrivée du boss (durée minimale d'un niveau).
 // CAP : score maximal accepté pour un niveau ; FLAG : au-delà, la partie est marquée « à vérifier ».
-// (mesurés avec un joueur invincible, arme au maximum, qui balaie tout l'écran : 41 000 à 68 000)
-const LEVEL_COUNT = 11;
-const BOSS_AT = [92, 92, 90, 90, 90, 90, 90, 90, 92, 90, 98];
-const CAP =  [70000, 70000, 80000, 75000, 75000, 75000, 70000, 70000, 76000, 60000, 110000];
-const FLAG = [42000, 44000, 50000, 47000, 46000, 47000, 44000, 45000, 48000, 36000, 68000];
+// (mesurés avec un joueur invincible, arme au maximum, qui balaie tout l'écran : tools/measure_caps.js)
+const LEVEL_COUNT = 21;
+const BOSS_AT = [92, 92, 90, 90, 90, 90, 90, 90, 92, 90, 98,
+  94, 98, 94, 96, 96, 99, 96, 100, 97, 99];
+const CAP =  [70000, 70000, 80000, 75000, 75000, 75000, 70000, 70000, 76000, 60000, 110000,
+  101000, 157000, 104000, 126000, 114000, 136000, 114000, 122000, 131000, 203000];
+const FLAG = [42000, 44000, 50000, 47000, 46000, 47000, 44000, 45000, 48000, 36000, 68000,
+  63000, 98000, 65000, 79000, 71000, 85000, 71000, 76000, 82000, 127000];
 const WORK_SLOTS = [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]];
 const RUN_MAX_HOURS = 6;
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];

@@ -1,6 +1,6 @@
 # HELPDESK STRIKE
 
-Shoot them up vertical en français : un technicien du support informatique face aux usagers, en 11 niveaux.
+Shoot them up vertical en français : un technicien du support informatique face aux usagers, en 21 niveaux.
 Un seul fichier HTML, jouable sur iPhone (Safari) et sur ordinateur.
 
 - **Jouer** : [`helpdesk-strike/index.html`](helpdesk-strike/index.html) (en ligne via GitHub Pages : la page d'accueil du site redirige vers le jeu).
