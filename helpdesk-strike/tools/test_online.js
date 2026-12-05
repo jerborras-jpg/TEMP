@@ -1,17 +1,19 @@
 // Online ranking test, game + real server script (server/scores.gs run by tools/gas_mock.js):
 // node tools/test_online.js <file.html> <captures folder>
+// HDS_SERVER=worker node tools/test_online.js …  -> same test against server/cloudflare-worker.js
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
-const { load } = require('./gas_mock');
+const WORKER = process.env.HDS_SERVER === 'worker';
+const { load } = require(WORKER ? './worker_mock' : './gas_mock');
 (async () => {
   const [file, outDir = '.'] = process.argv.slice(2);
   fs.mkdirSync(outDir, { recursive: true });
   const API = 'https://script.test/macros/s/X/exec';
-  const S = load('2026-12-05T10:00:00+01:00');
+  const S = await load('2026-12-05T10:00:00+01:00');
   // other players already ranked
   for (const [name, sc] of [['Sophie', 26000], ['Quentin', 61000]]) {
-    const a = S.post({ action: 'start', name, startLevel: 0 }); S.clock.advance(120);
-    S.post({ action: 'level', run: a.run, key: a.key, level: 0, levelScore: sc, gameTime: 115, kills: 90 });
+    const a = await S.post({ action: 'start', name, startLevel: 0 }); S.clock.advance(120);
+    await S.post({ action: 'level', run: a.run, key: a.key, level: 0, levelScore: sc, gameTime: 115, kills: 90 });
   }
   let online = true;
   const b = await chromium.launch();
@@ -21,10 +23,10 @@ const { load } = require('./gas_mock');
     const p = await c.newPage();
     p.on('pageerror', e => errors.push('pageerror: ' + e.message));
     p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
-    await c.route('https://script.test/**', route => {
+    await c.route('https://script.test/**', async route => {
       if (!online) return route.abort();
       const req = route.request(), u = new URL(req.url());
-      const out = req.method() === 'POST' ? S.post(req.postData() || '') : S.get(Object.fromEntries(u.searchParams));
+      const out = await (req.method() === 'POST' ? S.post(req.postData() || '') : S.get(Object.fromEntries(u.searchParams)));
       route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(out) });
     });
     await p.addInitScript(api => { window.__hdsTest = true; window.__hdsFakeNow = '2026-12-05T10:00:00'; window.__hdsScoreApi = api; }, API);
@@ -90,6 +92,10 @@ const { load } = require('./gas_mock');
   check('nom déjà pris sur un autre appareil : retour au titre avec message', /déjà utilisé/.test(n2.msg) && n2s === 'title', { n2, n2s });
   await p2.screenshot({ path: `${outDir}/05-nom-pris.png` });
 
+  // 5b) no score kept on the device (only name, key, plane, unlocked levels)
+  const ls = await p.evaluate(() => Object.keys(localStorage));
+  check('aucun score stocké sur l\'appareil', !ls.some(k => ['hds_hi', 'hds_best', 'hds_board', 'hds_retry'].includes(k)) && ls.includes('hds_key'), ls);
+
   // 6) test hooks absent outside test mode
   const c3 = await b.newContext({ ...devices['iPhone 13'] }); const p3 = await c3.newPage();
   await p3.goto('file://' + path.resolve(file)); await p3.waitForTimeout(1000);
@@ -99,12 +105,12 @@ const { load } = require('./gas_mock');
   // final title + sheet
   await p.click('#menuButtons button:last-child').catch(() => {}); await p.waitForTimeout(1200);
   await p.screenshot({ path: `${outDir}/06-titre-final.png` });
-  const board = S.get({}).top.map(x => `${x.name}:${x.score}:${x.lv}`);
+  const board = (await S.get({})).top.map(x => `${x.name}:${x.score}:${x.lv}`);
   check('classement final', board[0].startsWith('Quentin') && board.some(x => x.startsWith('Jérôme')), board);
   check('aucune erreur JavaScript', errors.length === 0, errors);
   const ok = res.every(x => x.ok);
   console.log(JSON.stringify({ ok, passed: res.filter(x => x.ok).length, total: res.length, failed: res.filter(x => !x.ok), board,
-    sheet: S.sheets.Parties.data.map(r => r.slice(0, 9).map(String)) }, null, 1));
+    server: WORKER ? 'cloudflare-worker' : 'scores.gs', sheet: S.sheets ? S.sheets.Parties.data.map(r => r.slice(0, 9).map(String)) : S.runs().map(r => [r.name, r.cleared, r.score, r.flags]) }, null, 1));
   await b.close();
   process.exit(ok ? 0 : 1);
 })();

@@ -643,9 +643,9 @@ const PLANES = [
     perk: '🛡️ Encaisse des coups sans broncher',
     desc: "Un gros porteur blindé : les tickets rebondissent dessus. Il ne se presse pas, il arrive, et il règle tout.",
     stats: { handling: 2, speed: 3, precision: 7, armor: 10, size: 9, power: 8 } },
-  { id: 'dubs', name: "Dub's", era: 'Chasseur léger · 1984', design: 'lightjet',
-    perk: '💨 Petit, nerveux, ultra-rapide',
-    desc: "Plus rapide qu'une mise à jour qu'on n'a pas demandée. Il esquive tout, quitte à taper un peu moins fort.",
+  { id: 'dubs', name: "Dub's", era: 'Mobylette à réaction · 1984', design: 'mobylette',
+    perk: '🛵 Moitié mobylette, moitié avion : ultra-rapide',
+    desc: "Une mobylette bleue gonflée, des ailes, un pot de détente : plus rapide qu'une mise à jour qu'on n'a pas demandée. Il esquive tout, quitte à taper un peu moins fort.",
     stats: { handling: 9, speed: 10, precision: 5, armor: 3, size: 3, power: 4 } },
   { id: 'francisco', name: 'Francisco', era: 'Chasseur multirôle · 2003', design: 'canard',
     perk: '🎯 Tireur d\'élite : tir serré et rapide',
@@ -906,9 +906,17 @@ bindBtn('btnBomb', 'bomb');
 const LEVELS = [];
 let L = null, levelIdx = 0;
 let state = 'boot';
+/* With an online ranking server, NO score is kept on the device (PC / iPhone): record, best per level,
+   ranking and pending levels live in memory only (and old copies are erased). Only the name, the player's
+   key (which reserves the name), the chosen plane, the unlocked levels and the sound setting are remembered. */
+const SCORE_KEYS = ['hds_hi', 'hds_best', 'hds_board', 'hds_retry'];
+function onlineScores() { return !!(window.__hdsTest && window.__hdsScoreApi != null ? window.__hdsScoreApi : SCORE_API); }
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
+  get(k, d) {
+    if (SCORE_KEYS.includes(k) && onlineScores()) { try { localStorage.removeItem(k); } catch (_) {} return d; }
+    try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (_) { return d; }
+  },
+  set(k, v) { if (SCORE_KEYS.includes(k) && onlineScores()) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
 };
 let hiscore = store.get('hds_hi', 0);
 let best = store.get('hds_best', {});        // meilleur score par niveau (clé = id du niveau)
@@ -986,7 +994,7 @@ function setBoard(j) {
   board = j.top.filter(b => b && b.name).map(b => ({ name: String(b.name).slice(0, 24), score: Math.round(+b.score) || 0,
     lv: Math.round(+b.lv) || 0, win: !!b.win, date: String(b.date || '').slice(0, 10) }));
   boardMonth = String(j.monthLabel || ''); prevTop = Array.isArray(j.prevTop) ? j.prevTop.slice(0, 3) : [];
-  if (j.rank != null) { lastRank = +j.rank || 0; myBest = +j.best || 0; }
+  if (j.rank != null) { lastRank = +j.rank || 0; myBest = +j.best || 0; if (myBest > hiscore) hiscore = myBest; }   // record = best of the month (server)
   store.set('hds_board', board);
   boardStatus = 'online';
 }
@@ -3214,6 +3222,55 @@ const PLANE_DESIGNS = {
     g.fillStyle = C.prune2; g.fillRect(-1.2, 14, 2.4, 18);
     canopy(g, sh, 0, -17, 3.6, 8.5);
     planeMark(g, 'IT', -15, 12, 7, C.prune); planeMark(g, 'IT', 15, 12, 7, C.prune);
+  } },
+  /* Dub's — the flying moped: front wheel + round headlight at the nose, handlebar with mirrors,
+     blue teardrop tank, saddle (the pilot sits on it), luggage rack, rear wheel, chrome exhaust puffing smoke, short swept wings */
+  mobylette: { cockpit: 2, draw(g, sh) {
+    const BLEU = '#2F6FE0', CHROME = '#C9CED6';
+    if (!sh) {   // two-stroke smoke puffs behind the exhaust
+      for (let i = 0; i < 4; i++) {
+        const k = (time * 2.6 + i / 4) % 1;
+        g.fillStyle = `rgba(150,160,180,${0.45 * (1 - k)})`;
+        g.beginPath(); g.arc(11 + Math.sin(i * 2.1 + time * 3) * 2, 40 + k * 22, 2.5 + k * 5, 0, TAU); g.fill();
+      }
+    }
+    // wings (swept) and little tail fins
+    wingPair(g, sh, [[7, -6], [38, 6], [38, 12], [7, 9]], C.jaune);
+    wingPair(g, sh, [[5, 26], [15, 32], [15, 35], [5, 34]], C.jaune);
+    // wheels
+    rr(-3.5, -46, 7, 17, 3.5, g); paint(g, sh, '#2A2A2E', null);
+    rr(-4, 28, 8, 17, 4, g); paint(g, sh, '#2A2A2E', null);
+    // frame + tank (teardrop)
+    rr(-2.5, -32, 5, 64, 2.5, g); paint(g, sh, BLEU, null);
+    g.beginPath(); g.moveTo(0, -24); g.bezierCurveTo(10, -22, 10, -4, 0, 2); g.bezierCurveTo(-10, -4, -10, -22, 0, -24); paint(g, sh, BLEU, '#1D4FA8', 1.5);
+    // saddle
+    g.beginPath(); g.ellipse(0, 11, 6, 11, 0, 0, TAU); paint(g, sh, '#3A2A22', null);
+    // handlebar with grips and round mirrors
+    rr(-19, -27, 38, 3.4, 1.7, g); paint(g, sh, CHROME, null);
+    if (sh) return;
+    g.fillStyle = '#222'; rr(-21, -28, 6, 5.4, 2, g); g.fill(); rr(15, -28, 6, 5.4, 2, g); g.fill();
+    g.strokeStyle = CHROME; g.lineWidth = 1.4;
+    for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx * 13, -26); g.lineTo(sx * 16, -34); g.stroke();
+      g.fillStyle = CHROME; g.beginPath(); g.arc(sx * 16.5, -36, 3, 0, TAU); g.fill(); g.fillStyle = GLASS; g.beginPath(); g.arc(sx * 16.5, -36, 1.8, 0, TAU); g.fill(); }
+    // headlight (round, yellow glass) above the front wheel
+    g.fillStyle = CHROME; g.beginPath(); g.arc(0, -31, 5, 0, TAU); g.fill();
+    g.fillStyle = '#FFF1A8'; g.beginPath(); g.arc(0, -31, 3.4, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,241,168,.25)'; g.beginPath(); g.moveTo(-3, -35); g.lineTo(-9, -52); g.lineTo(9, -52); g.lineTo(3, -35); g.closePath(); g.fill();
+    // tank shine + "103"
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(-3, -15, 1.8, 6, 0, 0, TAU); g.fill();
+    planeMark(g, '103', 0, -9, 6.5, '#fff');
+    // pedals
+    g.fillStyle = '#222'; g.fillRect(-11, 4, 5, 2.4); g.fillRect(6, 13, 5, 2.4);
+    g.strokeStyle = '#555'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-6, 5); g.lineTo(6, 14); g.stroke();
+    // luggage rack + the helpdesk toolbag
+    g.strokeStyle = CHROME; g.lineWidth = 1.3; g.strokeRect(-5.5, 21, 11, 9);
+    g.beginPath(); g.moveTo(-5.5, 24); g.lineTo(5.5, 24); g.moveTo(-5.5, 27); g.lineTo(5.5, 27); g.stroke();
+    // chrome expansion-chamber exhaust (right side)
+    g.strokeStyle = CHROME; g.lineWidth = 3.2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(3, 0); g.quadraticCurveTo(12, 8, 11, 22); g.lineTo(11, 38); g.stroke();
+    g.strokeStyle = '#8D939C'; g.lineWidth = 1; g.beginPath(); g.moveTo(11, 24); g.lineTo(11, 37); g.stroke();
+    g.lineCap = 'butt';
+    planeMark(g, 'IT', -24, 5, 7, C.prune); planeMark(g, 'IT', 24, 5, 7, C.prune);
   } },
   /* Francisco — 2003 canard delta: big delta wing, canards, twin engines, sight markings */
   canard: { cockpit: -25, draw(g, sh) {

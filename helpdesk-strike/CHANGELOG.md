@@ -3,6 +3,7 @@
 The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
 (shown on the home screen and in the score email). Bump `VERSION` for every published release.
 
+- **4.1** (05/12/2026) — Dub's devient une mobylette volante (bleue, « 103 », phare rond, guidon, selle, pot qui fume). Nouveau serveur de classement sans Google (Cloudflare Workers + D1, même anti-triche) avec page d'administration ; avec un serveur en ligne, aucun score n'est plus gardé sur l'appareil.
 - **4.0** (05/12/2026) — 10 nouveaux niveaux, de plus en plus difficiles (21 au total) : salle serveur, reprographie, baie de brassage, salle de visio, atelier de déploiement, cloud, serveur de messagerie, cellule de crise, clôture de la paie et, en final, le data center central face au Bug Originel. Classement en ligne étendu aux 21 niveaux.
 - **3.4.3** (05/12/2026) — Intro : « La Cheffe » devient « Le Chef » (cheveux courts, cravate, voix plus grave).
 - **3.4.2** (05/12/2026) — Intro : à 7h43 Doudou est seul au poste, puis arrivent RogerKool (avec un café), Dub's (en coup de vent), la cheffe et le stagiaire.

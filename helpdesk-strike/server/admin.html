@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>HELPDESK STRIKE — administration du classement</title>
+<style>
+  :root { --prune: #973A73; --rose: #CC3366; --jaune: #FBC303; --pale: #FAF5F7; --texte: #333; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--texte); background: var(--pale); }
+  header { background: var(--prune); color: #fff; padding: 14px 18px; border-bottom: 5px solid var(--jaune); }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  section { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 10px; font-size: 16px; color: var(--prune); }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 8px 0 4px; }
+  input { width: 100%; padding: 9px 10px; border: 2px solid #E3CFDA; border-radius: 8px; font: inherit; }
+  input:focus { outline: none; border-color: var(--prune); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .row > div { flex: 1 1 220px; }
+  button { background: var(--prune); color: #fff; border: 0; border-radius: 999px; padding: 9px 16px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+  button.alt { background: #fff; color: var(--prune); border: 2px solid var(--prune); }
+  button.warn { background: var(--rose); }
+  button:disabled { opacity: .5; cursor: default; }
+  .msg { margin-top: 10px; font-size: 14px; }
+  .msg.err { color: #B0122F; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #F0E2EA; vertical-align: top; }
+  th { background: #F7EEF3; color: var(--prune); position: sticky; top: 0; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.excl td { color: #999; text-decoration: line-through; }
+  tr.excl td:last-child { text-decoration: none; }
+  .flag { color: #B0122F; font-weight: 600; }
+  .medal { font-size: 18px; }
+  details summary { cursor: pointer; color: var(--prune); }
+  .lv { font-size: 12px; color: #666; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏆 HELPDESK STRIKE — administration du classement</h1>
+  <p>Pour le propriétaire du jeu uniquement. Rien n'est enregistré sur cet appareil : l'adresse et le mot de passe sont oubliés en fermant la page.</p>
+</header>
+<main>
+  <section>
+    <h2>Connexion au serveur</h2>
+    <div class="row">
+      <div><label for="api">Adresse du serveur (worker Cloudflare)</label><input id="api" placeholder="https://hds-scores.xxxx.workers.dev" autocomplete="off"></div>
+      <div><label for="key">Mot de passe administrateur (ADMIN_KEY)</label><input id="key" type="password" autocomplete="off"></div>
+      <div><label for="month">Mois</label><input id="month" type="month"></div>
+    </div>
+    <div class="tools" style="margin-top:12px">
+      <button id="bWin">🥇 Gagnants du mois</button>
+      <button id="bPrev" class="alt">Mois précédent</button>
+      <button id="bRuns" class="alt">Toutes les parties du mois</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </section>
+
+  <section id="winBox" hidden>
+    <h2 id="winTitle">Gagnants</h2>
+    <p class="lv">Meilleure partie de chaque joueur, parties exclues ignorées. Vérifiez les alertes avant de remettre un lot (au besoin, faites rejouer le joueur devant vous).</p>
+    <div class="scroll"><table id="winTable"></table></div>
+  </section>
+
+  <section id="runBox" hidden>
+    <h2 id="runTitle">Parties</h2>
+    <div class="tools"><button id="bCsv" class="alt">⬇ Exporter en CSV (Excel)</button></div>
+    <div class="scroll"><table id="runTable"></table></div>
+  </section>
+
+  <section>
+    <h2>Libérer un nom de joueur</h2>
+    <p class="lv">Un nom est réservé au premier appareil qui l'a utilisé. Si un joueur change de téléphone ou vide son navigateur, libérez son nom : il pourra le reprendre (ses scores restent dans le classement).</p>
+    <div class="row"><div><label for="free">Nom du joueur</label><input id="free" autocomplete="off"></div><div style="flex:0 0 auto"><button id="bFree" class="warn">Libérer ce nom</button></div></div>
+  </section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => Number(n || 0).toLocaleString('fr-FR');
+const now = new Date();
+$('month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+let lastRuns = [];
+function say(t, err) { $('msg').textContent = t; $('msg').className = 'msg' + (err ? ' err' : ''); }
+async function call(op, extra) {
+  const url = $('api').value.trim(), key = $('key').value;
+  if (!/^https:\/\//.test(url)) throw new Error("Indiquez l'adresse du serveur (elle commence par https://).");
+  if (!key) throw new Error('Indiquez le mot de passe administrateur.');
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action: 'admin', admin: key, op, month: $('month').value }, extra || {})) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'Erreur du serveur.');
+  return j;
+}
+async function winners() {
+  say('Chargement…');
+  try {
+    const j = await call('winners');
+    $('winTitle').textContent = 'Gagnants de ' + j.monthLabel;
+    const rows = j.winners.map((x, i) => `<tr><td class="medal">${['🥇', '🥈', '🥉'][i] || ''} ${i + 1}</td><td><b>${esc(x.name)}</b></td>
+      <td class="n">${fmt(x.score)}</td><td class="n">${x.lv}${x.win ? ' 🏁' : ''}</td><td>${esc(x.date)}</td>
+      <td>${x.flags ? '<span class="flag">⚠ ' + esc(x.flags) + '</span>' : 'aucune'}</td></tr>`).join('');
+    $('winTable').innerHTML = '<tr><th>Rang</th><th>Joueur</th><th>Score officiel</th><th>Niveaux</th><th>Date</th><th>Alertes</th></tr>' +
+      (rows || '<tr><td colspan="6">Aucune partie classée ce mois-ci.</td></tr>');
+    $('winBox').hidden = false;
+    say('');
+  } catch (e) { say(e.message, true); }
+}
+async function runs() {
+  say('Chargement…');
+  try {
+    const j = await call('runs');
+    lastRuns = j.runs;
+    $('runTitle').textContent = `Parties de ${j.monthLabel} (${j.runs.length})`;
+    const rows = j.runs.map(x => {
+      const ex = /exclu/i.test(x.decision);
+      const lv = x.detail.map(d => `niv. ${d.n} : ${fmt(d.s)} pts, ${d.t} s, ${d.k} ennemis${d.p ? ', avion ' + esc(d.p) : ''}`).join('<br>');
+      return `<tr class="${ex ? 'excl' : ''}"><td><b>${esc(x.name)}</b><div class="lv">${esc(x.date)}</div></td>
+        <td class="n">${fmt(x.score)}</td><td class="n">${x.cleared} (dès le ${x.from})</td>
+        <td>${x.flags ? '<span class="flag">⚠ ' + esc(x.flags) + '</span>' : ''}${lv ? `<details><summary>Détail</summary><div class="lv">${lv}</div></details>` : ''}</td>
+        <td><button class="${ex ? 'alt' : 'warn'}" data-run="${esc(x.run)}" data-op="${ex ? 'include' : 'exclude'}">${ex ? 'Réintégrer' : 'Exclure'}</button></td></tr>`;
+    }).join('');
+    $('runTable').innerHTML = '<tr><th>Joueur</th><th>Score</th><th>Niveaux</th><th>Alertes / détail</th><th>Décision</th></tr>' +
+      (rows || '<tr><td colspan="5">Aucune partie ce mois-ci.</td></tr>');
+    $('runBox').hidden = false;
+    say('');
+  } catch (e) { say(e.message, true); }
+}
+$('runTable').addEventListener('click', async ev => {
+  const b = ev.target.closest('button[data-run]');
+  if (!b) return;
+  if (b.dataset.op === 'exclude' && !confirm('Exclure cette partie du classement ?')) return;
+  b.disabled = true;
+  try { await call(b.dataset.op, { run: b.dataset.run }); await runs(); } catch (e) { say(e.message, true); b.disabled = false; }
+});
+$('bWin').onclick = winners;
+$('bRuns').onclick = runs;
+$('bPrev').onclick = () => {
+  const [y, m] = $('month').value.split('-').map(Number);
+  const d = new Date(y, m - 2, 1);
+  $('month').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  winners();
+};
+$('bFree').onclick = async () => {
+  const n = $('free').value.trim();
+  if (!n || !confirm(`Libérer le nom « ${n} » ?`)) return;
+  try { await call('freeName', { name: n }); say(`Le nom « ${n} » est libéré.`); } catch (e) { say(e.message, true); }
+};
+$('bCsv').onclick = () => {
+  const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+  const lines = [['Joueur', 'Date', 'Score officiel', 'Niveaux terminés', 'Niveau de départ', 'Alertes', 'Décision', 'Partie'].map(q).join(';')]
+    .concat(lastRuns.map(x => [x.name, x.date, x.score, x.cleared, x.from, x.flags, x.decision, x.run].map(q).join(';')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `helpdesk-strike-parties-${$('month').value}.csv`;
+  a.click();
+};
+</script>
+</body>
+</html>
