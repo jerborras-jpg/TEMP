@@ -659,8 +659,8 @@ const PLANES = [
     perk: '🧲 Serviable : attire les bonus vers lui',
     desc: "Le petit nouveau qui rend service à tout le monde : il ramène les bonus, dépanne en plein vol, et vient de faire ses preuves au combat.",
     stats: { handling: 8, speed: 7, precision: 8, armor: 6, size: 4, power: 6 } },
-  { id: 'director', name: 'El Director', era: 'Prototype furtif · 2040', design: 'flyingwing',
-    perk: '👑 Le meilleur dans tous les domaines',
+  { id: 'director', name: 'El Director', era: 'Prototype furtif · 2040', design: 'flyingwing', satellites: 4,
+    perk: '👑 Le meilleur partout + 4 satellites d’escorte',
     desc: "Budget validé, priorité absolue : les tickets se ferment rien qu'en le voyant passer.",
     stats: { handling: 10, speed: 10, precision: 10, armor: 10, size: 2, power: 10 } },
 ];
@@ -1937,6 +1937,7 @@ function collisions() {
   }
   if (p.dead) return;
   glpiBlock();
+  satBlock();
   const shieldR = 46;
   for (const b of eBullets) {
     const dx = b.x - p.x, dy = b.y - p.y, d2 = dx * dx + dy * dy;
@@ -2018,6 +2019,70 @@ function glpiBlock() {
     if (limit('glpiTxt', 700)) floater(b.x, b.y - 14, `Ticket clos +${GLPI_PTS}`, C.prune, 11);
   }
   if (n) { SFX.glpiClose(); eBullets = eBullets.filter(b => !b.dead); }
+}
+/* =====================================================================
+   ESCORT SATELLITES (El Director only, plane field `satellites`):
+   small drones orbiting the plane; an enemy bullet touching one is destroyed.
+   Positions depend only on `time`, so drawing and blocking always agree.
+   ===================================================================== */
+const SAT_ORBIT = 60, SAT_SPIN = 2.2, SAT_HIT = 10, SAT_PTS = 5;
+const satPts = [];
+let satBlocked = 0;
+function satellites(x, y, s, n, t) {
+  satPts.length = 0;
+  for (let i = 0; i < n; i++) {
+    const a = t * SAT_SPIN + i * TAU / n;
+    // slightly flattened orbit: reads as a ring seen from above the plane
+    satPts.push({ x: x + Math.cos(a) * SAT_ORBIT * s, y: y + Math.sin(a) * SAT_ORBIT * s * 0.82, a });
+  }
+  return satPts;
+}
+function satBlock() {
+  const p = player, n = planeDef(p.plane).satellites || 0;
+  if (!n) return;
+  const pts = satellites(p.x, p.y, p.scale || 1, n, time);
+  let hit = 0;
+  for (const b of eBullets) {
+    if (b.dead) continue;
+    for (const q of pts) {
+      if ((b.x - q.x) ** 2 + (b.y - q.y) ** 2 < (SAT_HIT + b.r) ** 2) {
+        b.dead = true; hit++; satBlocked++; stats.blocked++; score += SAT_PTS;
+        sparkle(b.x, b.y, C.jaune, 4);
+        if (limit('satTxt', 1600)) floater(q.x, q.y - 14, pick(['Escorte !', 'Intercepté !', 'Couvert, chef !', 'Satellite OK']), C.prune, 11);
+        break;
+      }
+    }
+  }
+  if (hit) { SFX.blocked(); eBullets = eBullets.filter(b => !b.dead); }
+}
+/* one mini escort drone (top view), nose up */
+function drawSatDrone(x, y, s) {
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(s, s);
+  const k = 0.5 + 0.5 * Math.sin(time * 9 + x);
+  ctx.fillStyle = hexA(C.jaune, 0.55 + 0.35 * k);
+  ctx.beginPath(); ctx.ellipse(0, 7.5, 2.2, 3.5 + k * 2, 0, 0, TAU); ctx.fill();
+  poly(ctx, symPts([[0, -9], [10, 3], [9, 6], [4, 4], [0, 6]]));
+  ctx.fillStyle = C.rose; ctx.fill();
+  ctx.strokeStyle = C.jaune; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = C.prune2; ctx.beginPath(); ctx.arc(0, -1.5, 2.3, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-0.7, -2.2, 0.8, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+/* the orbit ring + the drones; behind = only the drones in the upper half (drawn before the plane) */
+function drawSatellites(x, y, s, id, layer) {
+  const n = planeDef(id).satellites || 0;
+  if (!n) return;
+  if (layer === 'back') {
+    ctx.save();
+    ctx.strokeStyle = hexA(C.jaune, 0.28); ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]); ctx.lineDashOffset = -time * 20;
+    ctx.beginPath(); ctx.ellipse(x, y, SAT_ORBIT * s, SAT_ORBIT * s * 0.82, 0, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  for (const q of satellites(x, y, s, n, time)) {
+    if ((q.y < y) !== (layer === 'back')) continue;
+    drawSatDrone(q.x, q.y, s * 0.95);
+  }
 }
 function glpiArc(r) { ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2 - GLPI_SPAN, -Math.PI / 2 + GLPI_SPAN); ctx.stroke(); }
 function drawGlpi(p) {
@@ -2426,7 +2491,10 @@ function renderHangar() {
   const ds = Math.min((roomy ? 1.8 : 1.4) * sp.scale, zoneH * 0.42 / 46);   // big planes stay inside the zone
   ctx.save();
   ctx.globalAlpha = 1 - Math.min(0.85, Math.abs(hangarSlide));
-  drawPlane(W / 2 + hangarSlide * 90, cy + Math.sin(time * 2) * 3, Math.sin(time * 1.3) * 0.22, ds, pl.id);
+  const hx = W / 2 + hangarSlide * 90, hy = cy + Math.sin(time * 2) * 3;
+  drawSatellites(hx, hy, ds, pl.id, 'back');
+  drawPlane(hx, hy, Math.sin(time * 1.3) * 0.22, ds, pl.id);
+  drawSatellites(hx, hy, ds, pl.id, 'front');
   ctx.restore();
   for (const [dir, x] of [[-1, 46], [1, W - 46]]) {
     ctx.fillStyle = hexA(C.prune, 0.9); ctx.beginPath(); ctx.arc(x, cy, 20, 0, TAU); ctx.fill();
@@ -2763,7 +2831,9 @@ function renderPlay() {
     emoji(b.em, b.x, b.y, b.size, b.rot);
   }
   const p = player;
+  if (!p.dead) drawSatellites(p.x, p.y, p.scale || 1, p.plane, 'back');
   if (!p.dead && !(p.inv > 0 && !bombFx && Math.floor(time * 14) % 2 === 0)) drawPlane(p.x, p.y, p.bank, p.scale || 1, p.plane);
+  if (!p.dead) drawSatellites(p.x, p.y, p.scale || 1, p.plane, 'front');
   drawGlpi(p);
   if (!p.dead && p.shield > 0) drawShield(p);
   for (const q of particles) {
@@ -3024,7 +3094,7 @@ if (TEST) window.__hds = {
   get boardStatus() { return boardStatus; }, get retry() { return retryQ; }, get srv() { return srv; }, sync: () => syncBoard(), rankLine: () => rankLine(),
   setName(n) { nameInput.value = n; },
   choosePlane(id) { const ok = selectPlane(id); if (ok && state === 'hangar') showHangarMenu(); return ok; },
-  get plane() { return planeId; }, get hangarFit() { return hangarFit; },
+  get plane() { return planeId; }, get satellites() { const p = player; return p && !p.dead ? satellites(p.x, p.y, p.scale || 1, planeDef(p.plane).satellites || 0, time).map(q => ({ x: q.x, y: q.y })) : []; }, get satBlocked() { return satBlocked; }, get hangarFit() { return hangarFit; },
   get planes() { return PLANES.map(p => ({ id: p.id, name: p.name, era: p.era, stats: Object.assign({}, p.stats), specs: planeSpecs(p) })); },
   startLevel(i) { nameInput.value = nameInput.value || 'Testeur'; if (!checkName()) return; player = newPlayer(); player.weapon = 2; score = 0; runScores = []; startLevel(i); },
   skipTo(t) { levelTime = t - 0.01; events = events.filter(e => e.t >= t - 0.01); },
