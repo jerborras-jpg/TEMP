@@ -1,0 +1,295 @@
+/* Niveau 18 — Le serveur de messagerie : boîte pleine */
+/* Attaque originale « RÉPONDRE À TOUS » : une enveloppe qui se divise en deux, puis en deux encore */
+function mailShot(api, x, y, a, sp, size, split) {
+  const s = api.eShot(x, y, a, sp, '✉️', size);
+  s.split = split; s.bs = sp; return s;
+}
+function repondreATous(b, api) {
+  for (let i = 0; i < 3; i++) mailShot(api, b.x + (i - 1) * 40, b.y + 60, Math.PI / 2 + (i - 1) * 0.55, 125, 26, 0.9 + i * 0.1);
+  api.SFX.mail(); api.bossSay('RÉPONDRE À TOUS !');
+  return 2.4;
+}
+/* Attaque originale « PIÈCE JOINTE » : un gros fichier lent qui éclate en 6 petits */
+function pieceJointe(b, api) {
+  const s = api.eShot(b.x, b.y + 60, api.aim(b.x, b.y + 60), 85, '📎', 34, { spin: 2 });
+  s.boom = 1.5;
+  api.SFX.printer();
+  return 2.2;
+}
+HDS.registerLevel({
+  id: 18,
+  name: 'Le serveur de messagerie : boîte pleine',
+  clock: { day: 'VEN', from: 9 * 60 + 5, to: 11 * 60 + 40 },
+  bossAt: 96,
+  panic: {
+    lines: ['Ma boîte est pleine !', 'Je ne reçois plus rien !', "J'ai répondu à tous, pardon !", 'Mon mail est parti à 800 personnes !', 'Où est passée ma pièce jointe ?', 'Pouvez-vous rappeler le message ?'],
+    rings: ['notif', 'bell', 'desk', 'mobile', 'vibrate', 'dtmf', 'hold'],
+    people: ['👩‍💼', '🧑‍💼', '👨‍💻', '👩‍💻'],
+  },
+  scrollSpeed: 58,
+  bg: {
+    floor: '#F8F6FB', floorAlt: '#EEE8F5',
+    corridor: '#FFF1D0', line: '#FBC303',
+    plan: [['casiers', 'file'], ['quota', 'casiers'], ['file', 'spam'], ['relais', 'quota'], ['casiers', 'file'], ['spam', 'relais']],
+    props: {
+      casiers(g, x, y, h) {
+        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 8); g.fill();
+        g.fillStyle = '#E4E8F2'; h.rr(x, y + 10, 176, 200, 8); g.fill();
+        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+          const bx = x + 10 + c * 40, by = y + 34 + r * 42, full = h.R() < 0.4;
+          g.fillStyle = full ? '#FBE6EF' : '#fff'; h.rr(bx, by, 36, 38, 4); g.fill();
+          g.strokeStyle = full ? h.C.rose : '#B7BED0'; g.lineWidth = 2; g.stroke();
+          g.fillStyle = full ? h.C.rose : '#8B93AA'; g.fillRect(bx + 8, by + 6, 20, 3);
+          if (full) h.em('✉️', bx + 18, by + 25, 14);
+        }
+        h.label('BOÎTES AUX LETTRES', x + 88, y + 24, h.C.prune, 10);
+      },
+      file(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
+        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#E9E3F2'; g.fillRect(x + 8, y + 110, 160, 16);
+        g.fillStyle = '#C9BEDD'; for (let i = 0; i < 8; i++) g.fillRect(x + 10 + i * 20, y + 126, 8, 4);
+        for (let i = 0; i < 6; i++) h.em('✉️', x + 24 + i * 25, y + 104 + (i % 2) * 2, 20);
+        h.em('📬', x + 88, y + 62, 30);
+        h.label("FILE D'ATTENTE", x + 88, y + 28, h.C.prune, 11);
+        h.label('1 842 messages en attente', x + 88, y + 160, h.C.rose, 9);
+        h.label('(ils arrivent. lentement.)', x + 88, y + 176, h.C.texte, 8);
+      },
+      quota(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
+        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.label('QUOTA DE BOÎTE', x + 88, y + 28, h.C.prune, 11);
+        const rows = [['Compta', 0.98], ['Direction', 0.995], ['Accueil', 0.6], ['Atelier', 0.35]];
+        rows.forEach((r, i) => {
+          const by = y + 50 + i * 36;
+          h.label(r[0], x + 40, by + 6, h.C.texte, 9);
+          g.fillStyle = '#EEE8F5'; h.rr(x + 76, by - 2, 88, 16, 5); g.fill();
+          g.fillStyle = r[1] > 0.9 ? h.C.rose : '#3DDC84'; h.rr(x + 76, by - 2, 88 * r[1], 16, 5); g.fill();
+          h.label(Math.round(r[1] * 100) + ' %', x + 120, by + 6, '#fff', 8);
+        });
+        h.em('🚫', x + 140, y + 190, 18);
+        h.label('BOÎTE PLEINE', x + 70, y + 190, h.C.rose, 10);
+      },
+      spam(g, x, y, h) {
+        g.fillStyle = '#FFF8E1'; h.rr(x, y + 10, 176, 200, 10); g.fill();
+        g.strokeStyle = '#D9B84A'; g.lineWidth = 2; g.stroke();
+        h.em('🗑️', x + 88, y + 90, 46);
+        h.em('📰', x + 36, y + 56, 22); h.em('📰', x + 140, y + 62, 22); h.em('📢', x + 52, y + 150, 20); h.em('📰', x + 128, y + 150, 20);
+        h.label('COURRIERS INDÉSIRABLES', x + 88, y + 28, h.C.prune, 10);
+        h.label('« Vous avez gagné un lot ! »', x + 88, y + 184, h.C.rose, 8);
+        h.label('(non)', x + 88, y + 198, h.C.texte, 8);
+      },
+      relais(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
+        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#2B2B3A'; h.rr(x + 22, y + 40, 132, 120, 6); g.fill();
+        for (let i = 0; i < 5; i++) {
+          g.fillStyle = '#44445A'; g.fillRect(x + 30, y + 48 + i * 22, 116, 16);
+          g.fillStyle = h.R() < 0.5 ? '#3DDC84' : '#FBC303'; g.fillRect(x + 36, y + 53 + i * 22, 6, 6);
+          g.fillStyle = h.R() < 0.2 ? '#FF5A5A' : '#3DDC84'; g.fillRect(x + 48, y + 53 + i * 22, 6, 6);
+        }
+        h.em('📡', x + 130, y + 180, 20);
+        h.label('SERVEUR RELAIS', x + 88, y + 26, h.C.prune, 10);
+        h.label('(il fait de son mieux)', x + 70, y + 196, h.C.rose, 8);
+      },
+    },
+    signs: [['REÇU ✔', 120], ['À : TOUS', 420, '#CC3366'], ['BOÎTE PLEINE', 760], ['CC : 400', 1060, '#CC3366'], ['SPAM →', 1300]],
+  },
+  music: {
+    bpm: 148, swing: 0,
+    lead: HDS.api.N(`A5 . C6 . E6 . C6 . A5 . . . G5 . E5 .   F5 . A5 . C6 . A5 . F5 . . . E5 . D5 .
+             A5 . C6 . E6 . G6 . E6 . C6 . A5 . . .   G5 . B5 . D6 . B5 . G5 . A5 . . . . .`),
+    bass: HDS.api.N(`A2 . A3 . A2 . A3 . A2 . A3 . E3 . A2 .   F2 . F3 . F2 . F3 . F2 . F3 . C3 . F2 .
+             A2 . A3 . A2 . A3 . C3 . C4 . C3 . E3 .   G2 . G3 . G2 . G3 . G2 . D3 . G2 . D3 .`),
+    arp: HDS.api.riff(['A4', 'C5', 'E5', 'C5'], [0, 0, 5, 0]).map((n, i) => i % 4 === 1 ? n : null),
+    drums: HDS.api.Dr(`k . h . s . h . k . h k s . h h`),
+    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  },
+  bossMusic: {
+    bpm: 172, swing: 0,
+    lead: HDS.api.N(`A5 . A5 . E6 . A5 . C6 . B5 . A5 . G5 .   F5 . F5 . C6 . F5 . A5 . G5 . F5 . E5 .
+             A5 . A5 . E6 . D6 . C6 . D6 . E6 . G6 .   F6 . E6 . D6 . C6 . B5 . . A5 . . . .`),
+    bass: HDS.api.riff(['A1', 'F1', 'C2', 'G1'], [0, 0, 12, 0, 0, 12, 0, 7]),
+    arp: null,
+    drums: HDS.api.Dr(`kh . h . sh . h k kh . hk . sh . h h`),
+    leadType: 'square', leadVol: 0.07, bassType: 'sawtooth', bassVol: 0.14, arpType: 'square', arpVol: 0.03,
+  },
+  enemies: {
+    chaine: { name: 'Chaîne Répondre-à-tous', em: '📨', hp: 5, size: 44, score: 300, col: '#CC3366', atk: 'rep', cd: [2, 3],
+      say: ['Répondre à tous : « Merci ! »', 'Re: Re: Re: Re: Re:', 'Ajoutez-moi à la liste !', '« Retirez-moi de la liste ! » (à tous)'],
+      kill: ['Désabonné ✔', 'Chaîne interrompue', 'Re: Re: Mort'], voice: 1.2, prop: '👥',
+      onDeath(e, api) {
+        for (const sd of [-1, 1]) { const c = api.spawn('petite', e.x + sd * 22, e.y, 'ricoche', { stay: 5 }); if (c) c.vx = sd * 90; }
+      } },
+    petite: { name: 'Copie (CC)', em: '✉️', hp: 2, size: 30, score: 90, col: '#E85D8E', atk: null, noChair: true, spin: 1, voice: 1.5,
+      say: ['CC', 'Pour info.'], kill: ['CC supprimée'] },
+    jointe: { name: 'La Pièce jointe géante', em: '📎', hp: 15, size: 52, score: 800, col: '#2F6FE0', atk: 'jointe', cd: [2.8, 3.8], tough: true, noChair: true, spin: 0.5,
+      say: ['47 Mo : « petit fichier »', 'Je pèse un peu lourd…', 'photo_vacances_final_v7', 'Veuillez me compresser. Non.'],
+      kill: ['Compressé ✔', 'Fichier trop volumineux', 'Envoyé… par clé USB'], voice: 0.7 },
+    auto: { name: 'Réponse automatique', em: '📭', hp: 3, size: 38, score: 170, col: '#973A73', atk: 'absent', cd: [2, 3],
+      say: ["Absent(e) jusqu'à lundi.", 'Ceci est une réponse automatique.', 'Je vous réponds à mon retour.'],
+      kill: ['Retour de congés', 'Message retourné'], voice: 0.9 },
+    lettre: { name: "La Lettre d'information", em: '📰', hp: 2, size: 34, score: 110, col: '#FBC303', atk: null, noChair: true, spin: 2,
+      say: ['Se désabonner ? Plus bas.', 'Ce mois-ci : les actus !', 'Voir dans le navigateur'],
+      kill: ['Désabonnement confirmé', 'Lien de désabonnement : mort'], voice: 1.3 },
+  },
+  attacks: {
+    rep(e, api) { mailShot(api, e.x, e.y + 12, api.aim(e.x, e.y), 130, 24, 0.8); api.SFX.mail(); },
+    jointe(e, api) {
+      const s = api.eShot(e.x, e.y + 14, api.aim(e.x, e.y), 90, '📎', 30, { spin: 2 });
+      s.boom = 1.4; api.SFX.printer();
+    },
+    absent(e, api) {
+      const s = api.eShot(e.x, e.y + 12, Math.PI / 2 + api.rand(-0.5, 0.5), 170, '↩️', 22);
+      s.back = 0.9; api.SFX.mail();
+    },
+  },
+  patterns: {
+    ricoche(e, dt, api) {   // rebondit comme une réponse automatique : ping-pong
+      if (e.vx == null) e.vx = (Math.random() < 0.5 ? -1 : 1) * 95;
+      if (e.vy2 == null) e.vy2 = 80;
+      e.x += e.vx * dt; e.y += e.vy2 * dt;
+      if (e.x < 24) { e.x = 24; e.vx = Math.abs(e.vx); }
+      if (e.x > api.W - 24) { e.x = api.W - 24; e.vx = -Math.abs(e.vx); }
+      if (e.t > (e.stay || 6)) e.vy2 = 170;
+      else if (e.y > (e.ty || 260)) e.vy2 = -Math.abs(e.vy2);
+      else if (e.y < 50 && e.t > 0.6) e.vy2 = Math.abs(e.vy2);
+    },
+    colonne(e, dt, api) {   // file d'attente : descend en ondulant
+      e.y += (e.vy || 100) * dt * (1 + e.t * 0.05);
+      e.x += Math.sin(e.t * 2 + (e.ph || 0)) * 50 * dt;
+    },
+  },
+  killLines: ['Message envoyé ✔', 'Boîte vidée', 'Lu à 18h12 (par erreur)', 'Spam supprimé', 'Archivage terminé', 'Désabonné'],
+  onUpdate(dt, api) {
+    const bs = api.bullets, add = [];
+    for (let i = 0; i < bs.length; i++) {
+      const s = bs[i];
+      if (s.back !== undefined && s.back !== null && s.t > s.back && !s.rev) { s.rev = true; s.vx = -s.vx * 0.4; s.vy = -s.vy * 0.8; s.back = null; }
+      if (s.split && s.t > s.split && !s.dead) {      // réponse à tous : se divise en deux
+        s.dead = true;
+        const a = Math.atan2(s.vy, s.vx);
+        for (const sd of [-1, 1]) add.push([s.x, s.y, a + sd * 0.42, s.bs * 0.95, 20, false]);
+      }
+      if (s.boom && s.t > s.boom && !s.dead) {       // pièce jointe : éclate en 6 fichiers
+        s.dead = true;
+        for (let k = 0; k < 6; k++) add.push([s.x, s.y, k / 6 * api.TAU + 0.3, 115, 20, true]);
+      }
+    }
+    for (const a of add) api.eShot(a[0], a[1], a[2], a[3], a[5] ? '📄' : '✉️', a[4], a[5] ? { spin: 3 } : {});
+  },
+  script(api) {
+    const { at, banner, line, vform, stream, loopWave, spawn, W } = api;
+    const col = (type, n, y0, opts) => { for (let i = 0; i < n; i++) spawn(type, 60 + i * (W - 120) / Math.max(1, n - 1), y0 - (i % 2) * 40, 'colonne', Object.assign({ vy: 105, ph: i }, opts || {})); };
+    at(0.3, () => banner('VENDREDI 9H05', 'Le serveur de messagerie : boîte pleine'));
+    at(3, () => stream('lettre', 6, 'L', 90, 0.3, 'swoop'));
+    at(5.5, () => { spawn('auto', 120, -40, 'ricoche', { ty: 220, stay: 7 }); spawn('auto', 360, -60, 'ricoche', { ty: 250, stay: 7 }); });
+    at(8, () => line('stagiaire', 5, 'down', { vy: 125 }));
+    at(10.5, () => spawn('chaine', 240, -40, 'hover', { ty: 150, stay: 7 }));
+    at(13, () => stream('urgent', 5, 'T', 0, 0.4, 'kamikaze'));
+    at(15, () => col('lettre', 5, -40));
+    at(18, () => { spawn('chaine', 110, -40, 'hover', { ty: 160, stay: 7 }); spawn('chaine', 370, -50, 'hover', { ty: 200, stay: 7, drop: 'weapon' }); });
+    at(21, () => banner('9H40', 'Pièce jointe : 47 Mo. Pour une photo.'));
+    at(23, () => spawn('jointe', 240, -60, 'hover', { ty: 150, stay: 9 }));
+    at(25, () => stream('lettre', 7, 'R', 120, 0.28, 'swoop'));
+    at(28, () => { spawn('auto', 90, -40, 'ricoche', { ty: 240, stay: 7 }); spawn('auto', 240, -40, 'ricoche', { ty: 200, stay: 7 }); spawn('auto', 390, -40, 'ricoche', { ty: 260, stay: 7 }); });
+    at(31, () => vform('compta', 5, 'down', { vy: 115 }));
+    at(34, () => { spawn('chaine', 240, -40, 'hover', { ty: 150, stay: 7, drop: 'battery' }); stream('urgent', 4, 'T', 0, 0.4, 'kamikaze'); });
+    at(37, () => col('stagiaire', 6, -40));
+    at(40, () => { spawn('jointe', 130, -60, 'hover', { ty: 150, stay: 8 }); spawn('jointe', 350, -60, 'hover', { ty: 190, stay: 8 }); });
+    at(43, () => banner('10H', "« Je n'ai rien reçu. » (le spam, si)"));
+    at(45, () => stream('lettre', 8, 'L', 100, 0.25, 'swoop'));
+    at(48, () => { spawn('chaine', 100, -40, 'hover', { ty: 160, stay: 7 }); spawn('chaine', 380, -40, 'hover', { ty: 160, stay: 7 }); });
+    at(51, () => loopWave('compta', 4, 'L'));
+    at(54, () => { for (let i = 0; i < 4; i++) spawn('auto', 70 + i * 110, -40 - i * 25, 'ricoche', { ty: 200 + (i % 2) * 60, stay: 7 }); });
+    at(57, () => spawn('manager', 240, -50, 'hover', { ty: 160, stay: 7, drop: 'weapon' }));
+    at(59, () => stream('commercial', 4, 'R', 130, 0.45, 'swoop'));
+    at(62, () => { spawn('jointe', 240, -60, 'hover', { ty: 150, stay: 9, drop: 'life' }); stream('lettre', 6, 'L', 200, 0.3, 'swoop'); });
+    at(65, () => stream('urgent', 7, 'T', 0, 0.3, 'kamikaze'));
+    at(68, () => banner('10H30', '« Merci. » « Merci à vous. » (à tous)'));
+    at(70, () => { spawn('chaine', 90, -40, 'hover', { ty: 150, stay: 7 }); spawn('chaine', 240, -80, 'hover', { ty: 200, stay: 7 }); spawn('chaine', 390, -40, 'hover', { ty: 150, stay: 7 }); });
+    at(73, () => col('lettre', 6, -40));
+    at(76, () => { spawn('auto', 120, -40, 'ricoche', { ty: 240, stay: 7 }); spawn('auto', 360, -40, 'ricoche', { ty: 240, stay: 7 }); line('stagiaire', 5, 'sine', { vy: 100 }); });
+    at(79, () => { spawn('jointe', 120, -60, 'hover', { ty: 150, stay: 8 }); spawn('jointe', 360, -60, 'hover', { ty: 190, stay: 8, drop: 'bomb' }); });
+    at(82, () => stream('commercial', 5, 'L', 90, 0.4, 'swoop'));
+    at(85, () => { loopWave('compta', 4, 'R'); stream('lettre', 6, 'R', 160, 0.25, 'swoop'); });
+    at(88, () => { spawn('chaine', 240, -40, 'hover', { ty: 150, stay: 6 }); stream('urgent', 6, 'T', 0, 0.3, 'kamikaze'); });
+    at(91, () => banner('11H30', 'Boîte à 99,9 %. Ça va passer.'));
+    at(92, () => { spawn('chaine', 110, -40, 'hover', { ty: 170, stay: 5 }); spawn('chaine', 370, -40, 'hover', { ty: 170, stay: 5 }); col('stagiaire', 6, -40); });
+    // renforts de densité
+    at(4, () => stream('urgent', 3, 'T', 0, 0.5, 'kamikaze'));
+    at(16.5, () => stream('stagiaire', 5, 'R', 70, 0.3, 'swoop'));
+    at(26.5, () => line('compta', 3, 'sine', { vy: 100 }));
+    at(35.5, () => stream('lettre', 5, 'L', 70, 0.3, 'swoop'));
+    at(46.5, () => stream('stagiaire', 6, 'R', 80, 0.25, 'swoop'));
+    at(55.5, () => stream('lettre', 5, 'R', 90, 0.3, 'swoop'));
+    at(63.5, () => line('stagiaire', 5, 'down', { vy: 135 }));
+    at(71.5, () => stream('stagiaire', 6, 'L', 70, 0.25, 'swoop'));
+    at(80.5, () => line('compta', 4, 'sine', { vy: 95 }));
+    at(86.5, () => stream('lettre', 5, 'L', 110, 0.3, 'swoop'));
+    at(93.5, () => line('stagiaire', 4, 'down', { vy: 140 }));
+  },
+  warning: ['⚠ BOÎTE PLEINE À 100 % ⚠', 'La file de messages déborde'],
+  boss: {
+    name: 'LA CHAÎNE RÉPONDRE-À-TOUS',
+    quote: '« Merci à tous ! »',
+    intro: ['LA CHAÎNE RÉPONDRE-À-TOUS', 'File de messages : 1 842 000'],
+    firstSay: 'Bonjour à tous, juste pour dire merci !',
+    hp: 640,
+    y: 150,
+    hit: { w: 105, top: 75, bottom: 85 },
+    turrets: [[-85, 60], [85, 60]],
+    mouthY: 70,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.beginPath(); ctx.ellipse(14, 96, 110, 16, 0, 0, api.TAU); ctx.fill();
+      for (let i = 3; i >= 1; i--) {   // pile d'enveloppes derrière
+        ctx.save(); ctx.translate(Math.sin(t * 2 + i) * 4 * i, -i * 10); ctx.rotate((i % 2 ? 1 : -1) * 0.05 * i);
+        ctx.fillStyle = i % 2 ? '#F6D6E4' : '#E6DDF3'; ctx.strokeStyle = '#973A73'; ctx.lineWidth = 3;
+        rr(-100, -70, 200, 140, 8); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle = ph === 3 ? '#FFD6E2' : '#FFFFFF'; ctx.strokeStyle = '#6E2754'; ctx.lineWidth = 4;
+      rr(-104, -66, 208, 140, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-104, -66); ctx.lineTo(0, 16); ctx.lineTo(104, -66); ctx.stroke();
+      ctx.save(); ctx.translate(46, 44); ctx.rotate(-0.12);
+      ctx.strokeStyle = api.C.rose; ctx.lineWidth = 3; rr(-46, -14, 92, 28, 4); ctx.stroke();
+      ctx.fillStyle = api.C.rose; ctx.font = `800 11px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(dying ? 'LU ✔' : 'À TOUS ✔', 0, 0); ctx.restore();
+      const fill = dying ? 0.1 : ph === 1 ? 0.7 : ph === 2 ? 0.88 : 1;
+      ctx.fillStyle = '#EEE8F5'; rr(-92, 52, 100, 12, 5); ctx.fill();
+      ctx.fillStyle = ph === 3 ? '#FF3B3B' : api.C.rose; rr(-92, 52, 100 * fill, 12, 5); ctx.fill();
+      ctx.fillStyle = api.C.texte; ctx.font = `800 8px ${api.F_UI}`; ctx.fillText(Math.round(fill * 100) + ' %', -42, 58);
+      api.emoji(dying ? '😵' : ph === 1 ? '🙂' : ph === 2 ? '😅' : '🤪', 0, -26, 54);
+      api.emoji('📎', -92 + Math.sin(t * 3) * 6, -56, 24, Math.sin(t * 2) * 0.4);
+      for (let i = 0; i < ph + 1; i++) api.emoji('✉️', Math.cos(t * 2 + i * 2.1) * 120, -80 + Math.sin(t * 2 + i * 2.1) * 12, 20, t);
+    },
+    says: ['Merci à tous ! Merci à vous !', 'Je mets tout le monde en copie.', 'Qui a retiré mon nom de la liste ?', 'Vous pouvez rappeler le message ?', 'Re: Re: Re: Re: Re: Re: Re:', 'Ma boîte est pleine, mais mon cœur aussi.', 'Je réponds à tous. À TOUS.', 'Merci de ne pas répondre à ce message.'],
+    phaseLines: [null, ['PHASE 2', 'Copie cachée activée', 'Je rajoute la direction en copie !'], ['PHASE 3', 'Boîte pleine à 100 %', 'PLUS PERSONNE NE PEUT ÉCRIRE !']],
+    phases: [
+      [{ type: 'custom', fn: repondreATous, cd: 2.2 },
+       { type: 'fan', em: '✉️', n: 5, spread: 0.9, speed: 160, size: 22, aimed: true, cd: 1.5 },
+       { type: 'ring', em: '📧', n: 12, speed: 110, cd: 1.8 }],
+      [{ type: 'custom', fn: repondreATous, cd: 1.8 },
+       { type: 'custom', fn: pieceJointe, cd: 1.8 },
+       { type: 'fan', em: '📨', n: 7, spread: 1.2, speed: 175, aimed: true, cd: 1.3 },
+       { type: 'summon', enemy: 'petite', pattern: 'ricoche', offsets: [-100, 100], cd: 1.6 },
+       { type: 'rain', em: '✉️', n: 9, speed: 150, cd: 1.8 }],
+      [{ type: 'beam', label: 'BOÎTE PLEINE', em: '🚫', say: 'BOÎTE PLEINE : MESSAGE REFUSÉ !', cd: 1.2 },
+       { type: 'custom', fn: repondreATous, cd: 1.5 },
+       { type: 'custom', fn: pieceJointe, cd: 1.6 },
+       { type: 'spiral', em: '📧', dur: 1.8, rate: 0.07, arms: 3, speed: 150, cd: 1.8 },
+       { type: 'fan', em: '📨', n: 9, spread: 1.5, speed: 185, aimed: true, cd: 1.2 }],
+    ],
+    summon: { type: 'lettre', from: 2, every: [8, 5], pattern: ['down', 'sine'], offsets: [-110, 110] },
+    deathSay: 'Message… non distribué. Ouf.',
+    clear: ['BOÎTE VIDÉE ✔', 'Les 1 842 000 messages sont archivés. Silence.'],
+    bonus: 36000,
+  },
+  report: {
+    headline: 'Vendredi 11h40 : boîte vidée ! 📬',
+    rows: [['Messages triés', '1 842 000'], ['« Répondre à tous »', "Interdit (jusqu'à lundi)"], ['Quota de la direction', 'Rehaussé de 50 Mo']],
+    stars: 4,
+    quote: '« Merci de ne pas répondre à ce message. »',
+  },
+});
