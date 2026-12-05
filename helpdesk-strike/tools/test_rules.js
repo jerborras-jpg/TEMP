@@ -38,6 +38,8 @@ const path = require('path'), fs = require('fs');
   const lbl2 = await p.evaluate(() => document.querySelector('#menuButtons button').textContent);
   check('bouton titre rouvert à midi', /Nouvelle partie/.test(lbl2), lbl2);
   await p.click('#menuButtons button'); await p.waitForTimeout(500);
+  check('hangar avant la partie', (await st()) === 'hangar');
+  await p.click('#menuButtons button'); await p.waitForTimeout(500);   // hangar (plane choice): take off with the remembered plane
   check('partie lancée à 12h30', (await st()) === 'play');
   await p.evaluate(() => window.__hds.god(true));
   await p.waitForTimeout(1500);

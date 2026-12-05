@@ -53,7 +53,8 @@ const { load } = require('./gas_mock');
 
   // 2) a legit game: level 1 validated
   await p.fill('#nameInput', 'Jérôme');
-  await p.click('#menuButtons button');
+  await p.click('#menuButtons button'); await p.waitForTimeout(500);
+  await p.click('#menuButtons button');   // hangar (plane choice): take off with the remembered plane
   await p.waitForTimeout(800);
   const l1 = await clearLevel(p, 120);
   check('niveau 1 validé par le serveur', /Score officiel/.test(l1.line) && l1.rank >= 1, l1);
@@ -73,7 +74,8 @@ const { load } = require('./gas_mock');
 
   // 4) sped-up game: the server refuses
   await p.click('#menuButtons button:last-child'); await p.waitForTimeout(800);   // Menu
-  await p.click('#menuButtons button'); await p.waitForTimeout(800);              // New game
+  await p.click('#menuButtons button'); await p.waitForTimeout(500);              // New game
+  await p.click('#menuButtons button'); await p.waitForTimeout(800);              // hangar (plane choice): take off with the remembered plane
   const l3 = await clearLevel(p, 20);   // only 20 s of real time
   check('jeu accéléré : partie non classée', /non classée/.test(l3.line), l3);
   await p.screenshot({ path: `${outDir}/04-jeu-accelere.png` });
@@ -81,7 +83,8 @@ const { load } = require('./gas_mock');
   // 5) another device takes the name "Quentin"
   const p2 = await page();
   await p2.fill('#nameInput', 'Quentin');
-  await p2.click('#menuButtons button'); await p2.waitForTimeout(1500);
+  await p2.click('#menuButtons button'); await p2.waitForTimeout(500);
+  await p2.click('#menuButtons button'); await p2.waitForTimeout(1500);   // hangar (plane choice): take off with the remembered plane
   const n2 = await p2.evaluate(() => ({ line: window.__hds.rankLine(), msg: document.getElementById('menuMsg').textContent }));
   const n2s = await p2.evaluate(() => window.__hds.state);
   check('nom déjà pris sur un autre appareil : retour au titre avec message', /déjà utilisé/.test(n2.msg) && n2s === 'title', { n2, n2s });

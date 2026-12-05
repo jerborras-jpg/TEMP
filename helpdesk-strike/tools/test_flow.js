@@ -27,6 +27,10 @@ const path = require('path'), fs = require('fs');
   await p.fill('#nameInput', 'Quentin');
   await p.click('#menuButtons button');
   await p.waitForTimeout(500);
+  const hangar = await p.evaluate(() => window.__hds.state);
+  await p.screenshot({ path: `${outDir}/01b-hangar.png` });
+  await p.click('#menuButtons button');   // hangar (plane choice): take off with the remembered plane
+  await p.waitForTimeout(500);
   const started = await p.evaluate(() => ({ s: window.__hds.state, i: window.__hds.levelIndex }));
   const per = [];
   for (let i = 0; i < levels.length; i++) {
@@ -57,8 +61,8 @@ const path = require('path'), fs = require('fs');
   await p.waitForTimeout(300);
   const mail = await p.evaluate(() => window.__hds.lastMail);
   const m = /^mailto:([^?]+)\?subject=([^&]*)&body=(.*)$/.exec(mail || '');
-  const out = { ok: errors.length === 0 && refused.s === 'title' && started.s === 'play' && fin.s === 'victory' && !!m && per.every(x => x.state === 'clear'),
-    levels: levels.length, refused, started, per, fin,
+  const out = { ok: errors.length === 0 && refused.s === 'title' && hangar === 'hangar' && started.s === 'play' && fin.s === 'victory' && !!m && per.every(x => x.state === 'clear'),
+    levels: levels.length, refused, hangar, started, per, fin,
     mail: m ? { to: m[1], subject: decodeURIComponent(m[2]), body: decodeURIComponent(m[3]) } : mail, errors: errors.slice(0, 30) };
   console.log(JSON.stringify(out, null, 1));
   await b.close();
