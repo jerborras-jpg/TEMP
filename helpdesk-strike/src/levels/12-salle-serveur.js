@@ -190,7 +190,7 @@ HDS.registerLevel({
   warning: ['⚠ ALERTE TEMPÉRATURE 45 °C ⚠', 'La climatisation se réveille. Pas de bonne humeur.'],
   boss: {
     name: 'LA CLIM GÉANTE',
-    quote: '« Je souffle le chaud. Et le chaud. »',
+    quote: 'Je souffle le chaud. Et le chaud.',
     intro: ['LA CLIM GÉANTE', 'CLIM-01 · ne refroidit plus rien'],
     firstSay: 'Pffffff… (ça sent le brûlé)',
     hp: 540,
