@@ -25,7 +25,9 @@ const path = require('path'), fs = require('fs');
     await p.goto('file://' + path.resolve(file));
     await p.waitForTimeout(900);
     await p.fill('#nameInput', 'Testeur');
-    await p.click('#menuButtons button');   // the tap unlocks audio and voices
+    await p.click('#menuButtons button');   // the tap unlocks audio and voices -> hangar
+    await p.waitForTimeout(300);
+    await p.click('#menuButtons button');   // « Décoller »
     await p.waitForTimeout(400);
     await p.evaluate(() => { window.__hds.god(true); window.__hds.skipTo(6); });
     const H = await p.evaluate(() => window.HDS.api.H);

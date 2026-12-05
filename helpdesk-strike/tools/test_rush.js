@@ -22,7 +22,9 @@ const path = require('path'), fs = require('fs');
       await p.goto('file://' + path.resolve(file));
       await p.waitForTimeout(900);
       await p.fill('#nameInput', 'Testeur');
-      await p.click('#menuButtons button');   // unlocks audio
+      await p.click('#menuButtons button');   // unlocks audio -> hangar
+      await p.waitForTimeout(300);
+      await p.click('#menuButtons button');   // « Décoller »
       await p.waitForTimeout(400);
       await p.evaluate(i => { window.__hds.god(true); if (i > 0) { window.__hds.startLevel(i); window.__hds.god(true); } }, n - 1);
       const lv = await p.evaluate(() => { const L = window.HDS.api.level; return { bt: L.bossAt || 92, speed: L.scrollSpeed || 55, lead: (L.panic && L.panic.lead) || 14 }; });

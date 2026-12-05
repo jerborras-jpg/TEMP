@@ -2038,7 +2038,7 @@ function drawGlpi(p) {
 }
 function drawGlpiHud() {
   if (!glpi || !player || player.dead) return;
-  const g = glpi, x = 8, w = 160, h = 28, y = boss && !boss.entering ? H - 130 : H - 80;
+  const g = glpi, x = 8, w = 160, h = 28, y = boss && !boss.entering ? H - 130 : H - 94;   // above the plane name line (H-52)
   const low = g.t < 2 && Math.floor(time * 6) % 2 === 0;
   ctx.fillStyle = hexA(C.prune, 0.9); rr(x, y, w, h, 14); ctx.fill();
   emoji('🗃️', x + 17, y + h / 2, 15);
