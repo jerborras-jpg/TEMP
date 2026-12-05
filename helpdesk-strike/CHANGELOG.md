@@ -3,6 +3,7 @@
 The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
 (shown on the home screen and in the score email). Bump `VERSION` for every published release.
 
+- **3.4.2** (05/12/2026) — Intro : à 7h43 Doudou est seul au poste, puis arrivent RogerKool (avec un café), Dub's (en coup de vent), la cheffe et le stagiaire.
 - **3.4.1** (05/12/2026) — Intro : les appels commencent dès 7h45 (ouverture à 7h43, panique générale à 7h48).
 - **3.4** (05/12/2026) — Intro animée « Lundi, 7h43 » avant le hangar : 5 informaticiens débordés par les téléphones, voix, sonneries, musique, compteur de tickets jusqu'à 999+, bug géant, puis départ au combat (bouton « ⏭ Passer l'intro »).
 - **3.3.1** (05/12/2026) — El Director escorté par 4 satellites qui tournoient autour de lui et interceptent les tirs ennemis.

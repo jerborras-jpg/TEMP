@@ -54,7 +54,7 @@ const path = require('path'), fs = require('fs');
     check(`${dev} : 1er bouton = Passer l'intro`, /Passer l.intro/.test(fb), fb);
     const shots = [];
     let rings = 0;
-    for (const t of [1, 5, 10, 15.4, 17.2, 19, 21, 22.3, 23.5]) {
+    for (const t of [-3, -1.6, -0.8, 0.5, 1, 2.2, 5, 10, 15.4, 17.2, 19, 21, 22.3, 23.5]) {
       await waitT(p, t);
       const i = await p.evaluate(() => window.__hds.intro);
       if (i) rings = Math.max(rings, i.rings);
@@ -74,7 +74,7 @@ const path = require('path'), fs = require('fs');
     const lines = said.map(x => x.t);
     check(`${dev} : voix (>= 7 répliques)`, said.length >= 7, lines);
     check(`${dev} : voix différentes (hauteurs)`, new Set(said.map(x => x.pitch)).size >= 4, said.map(x => x.pitch));
-    check(`${dev} : répliques attendues`, ['Support, bonjour', "éteindre et de le rallumer", "Internet n'est pas rangé", "message d'erreur", 'ouvre un ticket', 'Windows 95', 'en vol']
+    check(`${dev} : répliques attendues`, ['Doudou est déjà au poste', 'Salut Doudou', 'Pas en retard', 'Support, bonjour', "éteindre et de le rallumer", "Internet n'est pas rangé", "message d'erreur", 'ouvre un ticket', 'Windows 95', 'en vol']
       .every(k => lines.some(l => l.includes(k))), lines);
     check(`${dev} : téléphones (>= 10 sonneries)`, rings >= 10, rings);
     const fit = await p.evaluate(() => window.__hds.hangarFit);
