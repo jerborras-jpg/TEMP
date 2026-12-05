@@ -27,7 +27,16 @@ for f in files:
     if '</script' in code.lower():
         sys.exit(f'{f} contient "</script" : interdit dans un fichier inline')
     parts.append(f'<script>/* ---- {f} ---- */\n(() => {{\n\'use strict\';\n{code}\n}})();\n</script>')
+# version (VERSION file) + build date (Paris time), shown on the home screen
+import datetime
+try:
+    from zoneinfo import ZoneInfo
+    now = datetime.datetime.now(ZoneInfo('Europe/Paris'))
+except Exception:
+    now = datetime.datetime.now()
+version = open(os.path.join(ROOT, 'VERSION'), encoding='utf-8').read().strip()
+engine = engine.replace('__GAME_VERSION__', version).replace('__GAME_BUILD__', now.strftime('%d/%m/%Y'))
 out = engine.replace('<!--LEVELS-->', '\n'.join(parts))
 os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
 open(a.out, 'w', encoding='utf-8').write(out)
-print(f'OK : {a.out} ({len(files)} niveau(x) : {", ".join(files)})')
+print(f'OK : {a.out} — version {version} du {now:%d/%m/%Y} ({len(files)} niveau(x) : {", ".join(files)})')

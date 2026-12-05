@@ -4,6 +4,7 @@ Shoot them up vertical en français : un technicien du support informatique face
 Un seul fichier HTML, jouable sur iPhone (Safari) et sur ordinateur.
 
 - **Jouer** : [`helpdesk-strike/index.html`](helpdesk-strike/index.html) (en ligne via GitHub Pages : la page d'accueil du site redirige vers le jeu).
+- **Version** : fichier `helpdesk-strike/VERSION` (affichée sur l'écran d'accueil), historique dans `helpdesk-strike/CHANGELOG.md`.
 - **Moteur** : `helpdesk-strike/src/engine.html`
 - **Niveaux** : `helpdesk-strike/src/levels/` (documentation : `helpdesk-strike/src/LEVEL_API.md`)
 - **Assembler le jeu** : `python3 helpdesk-strike/tools/build.py`

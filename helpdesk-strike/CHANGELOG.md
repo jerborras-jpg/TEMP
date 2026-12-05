@@ -1,0 +1,10 @@
+# HELPDESK STRIKE — historique des versions
+
+The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
+(shown on the home screen and in the score email). Bump `VERSION` for every published release.
+
+- **3.1** (05/12/2026) — Panique avant le boss : téléphones qui sonnent, usagers qui crient (voix de synthèse), répliques par niveau. Numéro de version affiché sur l'écran d'accueil.
+- **3.0** (05/12/2026) — Classement mensuel en ligne contrôlé par le serveur (Google Sheets), anti-triche, noms réservés.
+- **2.1** (05/12/2026) — Tableau des scores (10 meilleures parties), jeu fermé pendant les heures de bureau.
+- **2.0** (05/12/2026) — 11 niveaux, saisie du nom, envoi du score par e-mail.
+- **1.0** (05/12/2026) — Niveau 1 et son boss, bruitages et musique.

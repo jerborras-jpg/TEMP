@@ -617,6 +617,8 @@ const PICKS = {
 };
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
+// version and build date: filled in by tools/build.py (VERSION file)
+const GAME_VERSION = '3.1', GAME_BUILD = '05/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = '';
@@ -1189,7 +1191,7 @@ function scoreReport() {
     if (b != null) total += b;
     return `  ${String(i + 1).padStart(2, ' ')}. ${lv.name} : ${b != null ? fmt(b) + ' pts' : 'pas encore terminé'}`;
   });
-  const out = [`Joueur : ${name}`, `Date : ${new Date().toLocaleString('fr-FR')}`, ''];
+  const out = [`Joueur : ${name}`, `Date : ${new Date().toLocaleString('fr-FR')}`, `Version du jeu : ${GAME_VERSION} (${GAME_BUILD})`, ''];
   if (runScores.length) {
     const done = runScores.filter(r => r && r.done).length;
     out.push(`Partie en cours : ${fmt(score)} pts — ${done} niveau${done > 1 ? 'x' : ''} terminé${done > 1 ? 's' : ''} sur ${LEVELS.length}`);
@@ -2297,6 +2299,12 @@ function renderTitle() {
     });
   }
   if (hiscore > 0 && top + 196 + ph < menuTopLogical()) txt(`RECORD : ${fmt(hiscore)} pts`, W / 2, top + 196 + ph, 11, C.prune, { strokeColor: C.pale, lw: 4 });
+  // game version (top right corner)
+  const vt = `Version ${GAME_VERSION} · ${GAME_BUILD}`;
+  ctx.font = `700 10px ${F_UI}`;
+  const vw = ctx.measureText(vt).width + 16;
+  ctx.fillStyle = 'rgba(151,58,115,.88)'; rr(W - vw - 8, 8, vw, 19, 9.5); ctx.fill();
+  txt(vt, W - 8 - vw / 2, 18, 10, '#fff', { stroke: false });
   const lk = workLock();
   if (lk) drawClosedStamp(W / 2, top + 96, lk);  // stamp on the logo: the scoreboard stays readable
 }
@@ -2470,7 +2478,7 @@ if (TEST) window.__hds = {
   get levels() { return LEVELS.map(l => l.name); }, get levelIndex() { return levelIdx; }, get enemies() { return enemies.length; },
   get bullets() { return eBullets.length; }, get lastMail() { return lastMailUrl; }, get time() { return levelTime; },
   get board() { return board; }, get lastRank() { return lastRank; }, workLock: () => workLock(),
-  get panic() { return panic; },
+  get panic() { return panic; }, version: GAME_VERSION, build: GAME_BUILD,
   get boardStatus() { return boardStatus; }, get retry() { return retryQ; }, get srv() { return srv; }, sync: () => syncBoard(), rankLine: () => rankLine(),
   setName(n) { nameInput.value = n; },
   startLevel(i) { nameInput.value = nameInput.value || 'Testeur'; if (!checkName()) return; player = newPlayer(); player.weapon = 2; score = 0; runScores = []; startLevel(i); },
