@@ -28,5 +28,6 @@ for f in files:
         sys.exit(f'{f} contient "</script" : interdit dans un fichier inline')
     parts.append(f'<script>/* ---- {f} ---- */\n(() => {{\n\'use strict\';\n{code}\n}})();\n</script>')
 out = engine.replace('<!--LEVELS-->', '\n'.join(parts))
+os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
 open(a.out, 'w', encoding='utf-8').write(out)
 print(f'OK : {a.out} ({len(files)} niveau(x) : {", ".join(files)})')
