@@ -265,7 +265,7 @@ HDS.registerLevel({
   warning: ['⚠ ALERTE TEMPÊTE DE BROADCAST ⚠', 'Tous les voyants passent à l\'orange'],
   boss: {
     name: 'LA BOUCLE RÉSEAU',
-    quote: '« Tout le monde reçoit tout. »',
+    quote: 'Tout le monde reçoit tout.',
     intro: ['LA BOUCLE RÉSEAU', 'Un câble branché dans son propre switch'],
     firstSay: 'Bonjour à tous ! À tous ! À tous ! À tous !',
     hp: 590,
