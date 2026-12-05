@@ -1,0 +1,277 @@
+/* Niveau 17 — Dans le cloud : la synchro infinie */
+/* Attaque originale « CONFLIT DE SYNCHRO » : deux versions du même fichier, qui se séparent en deux en cours de route */
+function conflitSynchro(b, api) {
+  for (let i = 0; i < 4; i++) {
+    const s = api.eShot(b.x + (i - 1.5) * 52, b.y + 50, Math.PI / 2 + (i - 1.5) * 0.12, 120, '📄', 22);
+    s.split = 0.75 + i * 0.12;
+  }
+  api.SFX.mail(); api.bossSay('Conflit : quelle version garder ?');
+  return 2.4;
+}
+/* Attaque originale « ESPACE PLEIN » : une jauge de dossiers tombe en pluie, avec toujours deux couloirs libres */
+function pluieDossiers(b, api) {
+  const n = 11, c1 = 1 + Math.floor(api.rand(0, 4)), c2 = 6 + Math.floor(api.rand(0, 4));
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(i - c1) <= 0 || Math.abs(i - c2) <= 0 || i === c1 + 1 || i === c2 + 1) continue;
+    api.eShot(24 + i * 43 + api.rand(-4, 4), -10 - (i % 3) * 22, Math.PI / 2, 145, '📁', 22);
+  }
+  api.SFX.whoosh(); api.bossSay('Espace plein : ' + Math.floor(api.rand(96, 100)) + ' %');
+  return 2.0;
+}
+HDS.registerLevel({
+  id: 17,
+  name: 'Dans le cloud : la synchro infinie',
+  clock: { day: 'VEN', from: 9 * 60, to: 16 * 60 + 45 },
+  bossAt: 99,
+  panic: {
+    lines: ["Mon fichier n'est plus synchronisé !", "J'ai 47 copies de mon tableau !", 'Quelle version est la bonne ?', "Il dit « espace plein » !", "J'ai oublié mon mot de passe !", 'Mes documents sont dans les nuages !'],
+    rings: ['bell', 'desk', 'mobile', 'notif', 'vibrate', 'dtmf', 'busy', 'hold'],
+  },
+  scrollSpeed: 62,
+  bg: {
+    floor: '#F3F8FF', floorAlt: '#E8F1FC',
+    corridor: '#FFFFFF', line: '#9FC1FF',
+    plan: [['ile', 'nuage'], ['jauge', 'ile'], ['nuage', 'sync'], ['ile', 'jauge'], ['sync', 'ile'], ['nuage', 'jauge']],
+    props: {
+      ile(g, x, y, h) {
+        g.fillStyle = 'rgba(51,51,51,.08)'; h.rr(x + 4, y + 20, 176, 190, 12); g.fill();
+        g.fillStyle = '#fff'; for (const c of [[40, 160, 38], [88, 150, 50], [138, 160, 38], [64, 176, 34], [116, 176, 34]]) { g.beginPath(); g.arc(x + c[0], y + c[1], c[2], 0, h.TAU); g.fill(); }
+        g.strokeStyle = '#C6DAF5'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#E6EAF2'; h.rr(x + 40, y + 50, 96, 90, 6); g.fill(); g.strokeStyle = '#9AA3B5'; g.lineWidth = 2; g.stroke();
+        for (let i = 0; i < 4; i++) { g.fillStyle = '#C9D3E8'; g.fillRect(x + 48, y + 58 + i * 20, 80, 14); g.fillStyle = i === 2 ? h.C.rose : '#3DDC84'; g.fillRect(x + 52, y + 63 + i * 20, 5, 5); }
+        h.label('ÎLOT DE DONNÉES', x + 88, y + 30, h.C.prune, 10);
+      },
+      nuage(g, x, y, h) {
+        g.fillStyle = '#fff';
+        for (const c of [[44, 120, 36], [88, 100, 50], [136, 122, 38], [66, 146, 32], [112, 148, 32]]) { g.beginPath(); g.arc(x + c[0], y + c[1], c[2], 0, h.TAU); g.fill(); }
+        g.strokeStyle = '#C6DAF5'; g.lineWidth = 2; g.stroke();
+        h.em('☁️', x + 40, y + 52, 34); h.em('☁️', x + 138, y + 70, 26);
+        h.em('📁', x + 70, y + 125, 22); h.em('📁', x + 108, y + 132, 22);
+        h.label('MON DRIVE (privé)', x + 88, y + 180, h.C.prune, 9);
+      },
+      jauge(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 12); g.fill();
+        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.label('ESPACE DE STOCKAGE', x + 88, y + 28, h.C.prune, 10);
+        g.fillStyle = '#E8EEF8'; h.rr(x + 18, y + 60, 140, 22, 8); g.fill();
+        g.fillStyle = h.C.rose; h.rr(x + 18, y + 60, 138, 22, 8); g.fill();
+        h.label('99,9 % utilisé', x + 88, y + 71, '#fff', 10);
+        g.fillStyle = '#E8EEF8'; h.rr(x + 18, y + 98, 140, 22, 8); g.fill();
+        g.fillStyle = '#FBC303'; h.rr(x + 18, y + 98, 120, 22, 8); g.fill();
+        h.label('corbeille : 85 %', x + 88, y + 109, h.C.texte, 10);
+        h.em('⚠️', x + 88, y + 150, 26);
+        h.label('« Espace plein »', x + 88, y + 184, h.C.rose, 11);
+      },
+      sync(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 12); g.fill();
+        g.strokeStyle = '#9FC1FF'; g.lineWidth = 3; g.stroke();
+        h.em('💻', x + 36, y + 110, 34); h.em('☁️', x + 140, y + 110, 38);
+        h.em('🔄', x + 88, y + 80, 24); h.em('🔃', x + 88, y + 130, 24);
+        h.label('SYNCHRONISATION…', x + 88, y + 30, h.C.prune, 10);
+        h.label('1 fichier sur 14 872', x + 88, y + 176, h.C.texte, 9);
+        h.label('(copie 47)', x + 88, y + 192, h.C.rose, 9);
+      },
+    },
+    signs: [['SYNCHRO EN COURS…', 130, '#2F6FE0'], ['CONFLIT DE FICHIERS', 540, '#CC3366'], ['ESPACE PLEIN', 960], ['(copie 47)', 1260, '#CC3366']],
+  },
+  music: {
+    bpm: 156, swing: 0,
+    lead: HDS.api.N(`D5 . F5 . A5 . F5 . D5 . F5 . A5 C6 . A5 . .   Bb4 . D5 . F5 . D5 . Bb4 . D5 . F5 A5 . F5 . .
+             C5 . E5 . G5 . E5 . C5 . E5 . G5 Bb5 . G5 . .   A5 . G5 . F5 . E5 . D5 . . . A5 . . .`),
+    bass: HDS.api.N(`D3 . D4 . D3 . D4 . D3 . D4 . D3 . A3 .   Bb2 . Bb3 . Bb2 . Bb3 . Bb2 . Bb3 . Bb2 . F3 .
+             C3 . C4 . C3 . C4 . C3 . C4 . C3 . G3 .   A2 . A3 . A2 . A3 . A2 . C#3 . E3 . A3 .`),
+    arp: HDS.api.riff(['D5', 'F5', 'A5', 'F5'], [0, 7, 12, 7]).map((n, i) => i % 4 === 3 ? n : null),
+    drums: HDS.api.Dr(`k . h . s . h k . k h . s . h h`),
+    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  },
+  bossMusic: {
+    bpm: 184, swing: 0,
+    lead: HDS.api.N(`D6 . D6 . A5 . D6 . F6 . E6 . D6 . C6 .   Bb5 . Bb5 . F5 . Bb5 . D6 . C6 . Bb5 . A5 .
+             G5 . G5 . D5 . G5 . Bb5 . A5 . G5 . F5 .   A5 . C#6 . E6 . A6 . G6 . E6 . C#6 . . .`),
+    bass: HDS.api.riff(['D2', 'Bb1', 'G1', 'A1'], [0, 0, 12, 0, 0, 12, 0, 12]),
+    arp: null,
+    drums: HDS.api.Dr(`kh . h . sh . hk h kh . h k sh . hk hk`),
+    leadType: 'square', leadVol: 0.07, bassType: 'sawtooth', bassVol: 0.14, arpType: 'square', arpVol: 0.03,
+  },
+  enemies: {
+    copie: { name: 'Le fichier en double', em: '📄', hp: 3, size: 44, score: 200, col: '#2F6FE0', atk: 'duplique', cd: [1.8, 2.6], noChair: true, voice: 1.1,
+      say: ['(copie 47)', 'Rapport_final_v2_FINAL (copie)', 'Je suis l’original ! Non, moi.', 'Je me suis dupliqué.'],
+      kill: ['Doublon supprimé', '(copie 47) → corbeille', 'Une copie de moins'],
+      onDeath(e, api) { api.spawn('clone', e.x - 22, e.y, 'down', { vy: 120 }); api.spawn('clone', e.x + 22, e.y, 'down', { vy: 135 }); },
+      draw(ctx, e, api) {
+        const s = e.d.size;
+        ctx.fillStyle = 'rgba(51,51,51,.15)'; ctx.beginPath(); ctx.ellipse(e.x + 10, e.y + 22, s * 0.4, 8, 0, 0, api.TAU); ctx.fill();
+        for (let i = 2; i >= 0; i--) {
+          const ox = i * 5, oy = -i * 4;
+          ctx.fillStyle = i ? '#EAF0FB' : '#fff'; ctx.strokeStyle = e.d.col; ctx.lineWidth = 2;
+          api.rr(e.x - s * 0.34 + ox, e.y - s * 0.46 + oy, s * 0.68, s * 0.9, 4); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = e.d.col; ctx.fillRect(e.x - s * 0.24, e.y - s * 0.3, s * 0.4, 3); ctx.fillRect(e.x - s * 0.24, e.y - s * 0.18, s * 0.34, 3);
+        api.txt('(copie ' + (2 + Math.floor(e.t * 3) % 98) + ')', e.x, e.y + 8, 8, '#CC3366', { align: 'center' });
+        if (e.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,.6)'; api.rr(e.x - s * 0.34, e.y - s * 0.46, s * 0.68, s * 0.9, 4); ctx.fill(); }
+      } },
+    clone: { name: 'Une copie', em: '📃', hp: 1, size: 30, score: 40, col: '#9FC1FF', atk: null, noChair: true, voice: 1.4, say: ['(copie)'], sayChance: 0.1, kill: ['Doublon supprimé'] },
+    conflit: { name: 'Le conflit de synchro', em: '⚔️', hp: 5, size: 44, score: 300, col: '#CC3366', atk: 'conflit', cd: [2, 2.8], voice: 0.8,
+      say: ['Conflit : quelle version ?', 'Garder les deux ? (non)', 'Version locale ou distante ?', 'Fichier modifié des deux côtés.'],
+      kill: ['Conflit résolu', 'Fusion réussie !', 'Version gardée : la bonne'], prop: '🔃' },
+    mdp: { name: 'Le mot de passe oublié', em: '🔑', hp: 2, size: 36, score: 130, col: '#FBC303', atk: 'mdp', cd: [2.2, 3.0], voice: 1.3, spin: 2,
+      say: ['Mot de passe oublié ?', 'Au moins 12 caractères.', 'Doit contenir un symbole.', 'Ce mot de passe a déjà servi.'],
+      kill: ['Mot de passe réinitialisé', 'Lien envoyé par mail', 'Accès restauré'] },
+    quota: { name: 'Le quota', em: '💽', hp: 10, size: 50, score: 550, col: '#973A73', atk: 'quota', cd: [2.2, 3.0], tough: true, noChair: true, voice: 0.7,
+      say: ['Quota presque atteint.', 'Espace restant : 0 octet.', 'Pensez à vider la corbeille.', 'Votre stockage est plein à 100 %.'],
+      kill: ['Espace libéré ✔', 'Corbeille vidée', '+2 Go (miracle)'],
+      draw(ctx, e, api) {
+        const s = e.d.size, pr = 0.5 + 0.5 * (1 - e.hp / e.maxHp);
+        ctx.fillStyle = 'rgba(51,51,51,.15)'; ctx.beginPath(); ctx.ellipse(e.x + 10, e.y + 22, s * 0.5, 9, 0, 0, api.TAU); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = e.d.col; ctx.lineWidth = 3; api.rr(e.x - s * 0.5, e.y - s * 0.42, s, s * 0.84, 10); ctx.fill(); ctx.stroke();
+        api.emoji('💽', e.x, e.y - 6, s * 0.5);
+        ctx.fillStyle = '#E8EEF8'; api.rr(e.x - s * 0.4, e.y + s * 0.2, s * 0.8, 7, 3); ctx.fill();
+        ctx.fillStyle = pr > 0.85 ? '#FF3B3B' : e.d.col; api.rr(e.x - s * 0.4, e.y + s * 0.2, s * 0.8 * pr, 7, 3); ctx.fill();
+        if (e.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,.6)'; api.rr(e.x - s * 0.5, e.y - s * 0.42, s, s * 0.84, 10); ctx.fill(); }
+      } },
+    orage: { name: 'Le petit nuage', em: '🌧️', hp: 3, size: 42, score: 170, col: '#6A8FBF', atk: 'goutte', cd: [1.6, 2.4], noChair: true, voice: 0.9,
+      say: ['Je pleus des dossiers.', 'Chargement… des nuages.', 'Orage de fichiers prévu.'],
+      kill: ['Nuage dissipé', 'Éclaircie !', 'Ciel dégagé'] },
+  },
+  attacks: {
+    duplique(e, api) { api.fan(e.x, e.y + 14, api.aim(e.x, e.y), 2, 0.3, 160, '📄', 20); api.fan(e.x, e.y + 14, Math.PI / 2, 3, 1.0, 130, '📄', 18); api.SFX.mail(); },
+    conflit(e, api) {
+      const a = api.aim(e.x, e.y);
+      for (const d of [-0.3, 0.3]) { const s = api.eShot(e.x, e.y + 12, a + d, 150, '⚔️', 20); s.split = 0.5; }
+      api.SFX.ticket();
+    },
+    mdp(e, api) { api.eShot(e.x, e.y + 12, api.aim(e.x, e.y), 140, '🔑', 20, { homing: 1.4 }); api.SFX.usb(); },
+    quota(e, api) { for (let i = 0; i < 10; i++) api.eShot(e.x, e.y, i / 10 * api.TAU + e.t, 110, '💾', 18); api.fan(e.x, e.y + 14, api.aim(e.x, e.y), 3, 0.4, 175, '💽', 20); api.SFX.printer(); },
+    goutte(e, api) { api.fan(e.x, e.y + 12, Math.PI / 2, 3, 0.5, 150, '📁', 18); api.SFX.whoosh(); },
+  },
+  killLines: ['Synchronisé ✔', 'Fichier récupéré', 'Corbeille vidée', 'Version la plus récente ✔', 'Sauvegarde OK', 'Espace libéré'],
+  onUpdate(dt, api) {
+    const bs = api.bullets, n = bs.length;
+    for (let i = 0; i < n; i++) {
+      const s = bs[i];
+      if (s.split && s.t > s.split && !s.dead) {          // conflit : la version se sépare en deux
+        s.dead = true;
+        const sp = Math.hypot(s.vx, s.vy) || 120, a = Math.atan2(s.vy, s.vx);
+        for (const d of [-0.45, 0.45]) { const c = api.eShot(s.x, s.y, 0, 1, '📄', 20); c.vx = Math.cos(a + d) * sp; c.vy = Math.sin(a + d) * sp; }
+      }
+    }
+  },
+  script(api) {
+    const { at, banner, line, vform, stream, loopWave, spawn, W } = api;
+    at(0.3, () => banner('VENDREDI 9H00', 'Niveau 17 — Dans le cloud'));
+    at(2.5, () => { stream('mdp', 5, 'L', 90, 0.3, 'swoop'); line('stagiaire', 4, 'down', { vy: 130 }); });
+    at(5,   () => { spawn('copie', 120, -40, 'hover', { ty: 150, stay: 6 }); spawn('copie', 360, -40, 'hover', { ty: 180, stay: 6 }); });
+    at(8,   () => { stream('orage', 4, 'R', 110, 0.5, 'swoop'); stream('mdp', 4, 'L', 190, 0.35, 'swoop'); });
+    at(11,  () => { spawn('conflit', 140, -50, 'hover', { ty: 170, stay: 6 }); spawn('conflit', 340, -50, 'hover', { ty: 150, stay: 6, drop: 'weapon' }); });
+    at(14,  () => { stream('urgent', 6, 'T', 0, 0.35, 'kamikaze'); line('mdp', 4, 'sine', { vy: 95 }); });
+    at(17,  () => { for (let i = 0; i < 4; i++) spawn('orage', 70 + i * 110, -40 - (i % 2) * 40, 'hover', { ty: 130 + (i % 2) * 50, stay: 6 }); });
+    at(19,  () => banner('9H40', '« Mon fichier a disparu du cloud ! »'));
+    at(21,  () => { spawn('quota', 240, -60, 'hover', { ty: 160, stay: 8 }); stream('mdp', 5, 'R', 100, 0.3, 'swoop'); });
+    at(25,  () => { vform('copie', 5, 'down', { vy: 105 }); stream('stagiaire', 6, 'L', 80, 0.25, 'swoop'); });
+    at(29,  () => { spawn('conflit', 100, -50, 'hover', { ty: 160, stay: 6 }); spawn('conflit', 240, -90, 'hover', { ty: 210, stay: 6 }); spawn('conflit', 380, -50, 'hover', { ty: 160, stay: 6 }); });
+    at(32,  () => loopWave('mdp', 5, 'L'));
+    at(35,  () => { stream('urgent', 8, 'T', 0, 0.3, 'kamikaze'); stream('orage', 3, 'L', 90, 0.6, 'swoop'); });
+    at(38,  () => { spawn('quota', 120, -60, 'hover', { ty: 150, stay: 8, drop: 'coffee' }); spawn('quota', 360, -60, 'hover', { ty: 190, stay: 8 }); });
+    at(41,  () => banner('11H15', 'Synchronisation : 1 fichier sur 14 872'));
+    at(43,  () => { line('copie', 5, 'sine', { vy: 90 }); stream('mdp', 5, 'R', 70, 0.28, 'swoop'); });
+    at(47,  () => { for (let i = 0; i < 5; i++) spawn('orage', 50 + i * 95, -40 - (i % 2) * 50, 'hover', { ty: 130 + (i % 2) * 45, stay: 6 }); });
+    at(50,  () => { spawn('conflit', 130, -50, 'hover', { ty: 170, stay: 7, drop: 'life' }); spawn('conflit', 350, -50, 'hover', { ty: 170, stay: 7 }); stream('stagiaire', 6, 'R', 90, 0.25, 'swoop'); });
+    at(54,  () => { loopWave('mdp', 5, 'R'); loopWave('mdp', 5, 'L'); });
+    at(57,  () => { spawn('quota', 240, -60, 'hover', { ty: 150, stay: 9, drop: 'weapon' }); stream('copie', 3, 'L', 200, 0.7, 'swoop'); });
+    at(61,  () => { stream('urgent', 8, 'T', 0, 0.3, 'kamikaze'); vform('mdp', 7, 'down', { vy: 115 }); });
+    at(64,  () => banner('14H00', 'Le cloud est « temporairement indisponible »'));
+    at(66,  () => { for (let i = 0; i < 4; i++) spawn('copie', 70 + i * 110, -40 - (i % 2) * 40, 'hover', { ty: 140 + (i % 2) * 50, stay: 6 }); });
+    at(70,  () => { spawn('quota', 110, -60, 'hover', { ty: 150, stay: 8 }); spawn('quota', 370, -60, 'hover', { ty: 190, stay: 8, drop: 'bomb' }); stream('mdp', 5, 'L', 90, 0.28, 'swoop'); });
+    at(74,  () => { for (let i = 0; i < 5; i++) spawn('conflit', 60 + i * 90, -40 - (i % 2) * 50, 'hover', { ty: 140 + (i % 2) * 45, stay: 6 }); });
+    at(78,  () => { stream('orage', 4, 'R', 100, 0.45, 'swoop'); stream('orage', 4, 'L', 180, 0.45, 'swoop'); });
+    at(81,  () => { stream('urgent', 8, 'T', 0, 0.28, 'kamikaze'); line('copie', 5, 'sine', { vy: 95 }); });
+    at(84,  () => banner('16H30', 'Dernière synchro avant le week-end'));
+    at(86,  () => { spawn('quota', 240, -60, 'hover', { ty: 160, stay: 7 }); loopWave('mdp', 5, 'L'); loopWave('mdp', 5, 'R'); });
+    at(90,  () => { spawn('conflit', 100, -50, 'hover', { ty: 160, stay: 6 }); spawn('conflit', 380, -50, 'hover', { ty: 160, stay: 6 }); stream('stagiaire', 7, 'R', 90, 0.22, 'swoop'); });
+    at(94,  () => { stream('mdp', 6, 'L', 100, 0.25, 'swoop'); stream('orage', 4, 'R', 170, 0.4, 'swoop'); });
+    at(97,  () => line('stagiaire', 5, 'down', { vy: 140 }));
+    // renforts de densité
+    at(4,   () => stream('urgent', 4, 'T', 0, 0.45, 'kamikaze'));
+    at(9.5, () => line('stagiaire', 5, 'down', { vy: 135 }));
+    at(15.5, () => stream('mdp', 4, 'R', 140, 0.35, 'swoop'));
+    at(23,  () => stream('urgent', 5, 'T', 0, 0.4, 'kamikaze'));
+    at(27,  () => line('mdp', 5, 'sine', { vy: 100 }));
+    at(33.5, () => stream('stagiaire', 6, 'R', 70, 0.25, 'swoop'));
+    at(40,  () => line('stagiaire', 6, 'down', { vy: 140 }));
+    at(45,  () => stream('urgent', 6, 'T', 0, 0.35, 'kamikaze'));
+    at(52,  () => line('mdp', 5, 'sine', { vy: 95 }));
+    at(59,  () => stream('stagiaire', 7, 'L', 80, 0.22, 'swoop'));
+    at(67.5, () => stream('mdp', 5, 'R', 120, 0.3, 'swoop'));
+    at(72.5, () => line('stagiaire', 6, 'down', { vy: 145 }));
+    at(76,  () => stream('urgent', 6, 'T', 0, 0.35, 'kamikaze'));
+    at(83,  () => stream('stagiaire', 7, 'L', 100, 0.22, 'swoop'));
+    at(88,  () => line('mdp', 5, 'sine', { vy: 100 }));
+    at(92,  () => stream('urgent', 6, 'T', 0, 0.3, 'kamikaze'));
+    at(98,  () => stream('stagiaire', 5, 'R', 90, 0.25, 'swoop'));
+  },
+  warning: ['⚠ ORAGE DE DONNÉES ⚠', 'Un énorme nuage sombre ne veut plus synchroniser'],
+  boss: {
+    name: 'LE NUAGE',
+    quote: '« Je ne synchronise pas. »',
+    intro: ['LE NUAGE', 'Statut : synchronisation en attente (depuis 2019)'],
+    firstSay: 'Synchronisation… en attente.',
+    hp: 740,
+    y: 150,
+    hit: { w: 125, top: 60, bottom: 75 },
+    turrets: [[-100, 40], [100, 40]],
+    mouthY: 30,
+    sway: 0.9,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t;
+      const dark = dying ? 0 : ph === 1 ? 0.15 : ph === 2 ? 0.4 : 0.7;
+      const base = (a) => { const v = Math.round(255 - dark * a); return 'rgb(' + v + ',' + v + ',' + Math.min(255, v + 12) + ')'; };
+      ctx.fillStyle = 'rgba(51,51,51,.15)'; ctx.beginPath(); ctx.ellipse(10, 95, 125, 12, 0, 0, api.TAU); ctx.fill();
+      const puffs = [[-95, 30, 42], [-55, -2, 52], [0, -20, 62], [58, -4, 52], [98, 28, 42], [-52, 48, 40], [0, 52, 46], [52, 48, 40]];
+      ctx.strokeStyle = ph === 3 ? '#4B5A7A' : '#9FB4D8'; ctx.lineWidth = 4;
+      for (const p of puffs) { ctx.fillStyle = base(120); ctx.beginPath(); ctx.arc(p[0] + Math.sin(t * 1.5 + p[0]) * 2, p[1], p[2], 0, api.TAU); ctx.fill(); ctx.stroke(); }
+      for (const p of puffs) { ctx.fillStyle = base(120); ctx.beginPath(); ctx.arc(p[0] + Math.sin(t * 1.5 + p[0]) * 2, p[1], p[2] - 3, 0, api.TAU); ctx.fill(); }
+      // visage
+      api.emoji(dying ? '😌' : ph === 1 ? '😒' : ph === 2 ? '😠' : '😡', 0, 0, 52);
+      // jauge « espace »
+      ctx.fillStyle = '#fff'; api.rr(-70, 36, 140, 14, 7); ctx.fill();
+      const pc = dying ? 0.1 : ph === 1 ? 0.7 : ph === 2 ? 0.9 : 1;
+      ctx.fillStyle = pc > 0.95 ? '#FF3B3B' : '#2F6FE0'; api.rr(-70, 36, 140 * pc, 14, 7); ctx.fill();
+      api.txt(dying ? 'Espace libéré' : Math.floor(pc * 100) + ' % plein', 0, 43, 8, pc > 0.95 && !dying ? '#fff' : '#12306B', { align: 'center' });
+      // éclairs
+      if (ph >= 2 && !dying && Math.floor(t * 6) % 3 === 0) api.emoji('⚡', -90 + (Math.floor(t * 6) % 5) * 12, 72, 22);
+      if (ph === 3 && !dying) { api.emoji('⚡', 80, 74, 22); api.emoji('🌧️', 0, 82, 22); }
+    },
+    says: ['Synchronisation en attente…', 'Je garde vos fichiers. Tous. Pour toujours.', "Connexion expirée. Reconnectez-vous.", 'Votre espace est plein. Achetez-en plus.',
+      'Quelle version ? Je ne sais plus non plus.', 'Je suis le cloud. Je suis partout. Sauf ici.', 'Dernière synchro : jamais.', 'Mot de passe incorrect. Essayez le précédent.'],
+    phaseLines: [null, ['PHASE 2', 'Le ciel se couvre. Gros conflit de versions.', 'Version locale ou distante ?'],
+      ['PHASE 3', 'Espace plein : 100 %', 'Orage de dossiers sur le serveur !']],
+    phases: [
+      [{ type: 'custom', fn: pluieDossiers, cd: 1.6 },
+       { type: 'fan', em: '☁️', n: 5, spread: 1.0, speed: 175, size: 24, aimed: true, cd: 1.3 },
+       { type: 'custom', fn: conflitSynchro, cd: 1.8 },
+       { type: 'ring', em: '📄', n: 14, speed: 115, cd: 1.5 }],
+      [{ type: 'custom', fn: conflitSynchro, cd: 1.5 },
+       { type: 'spiral', em: '🔄', dur: 1.6, rate: 0.075, arms: 2, speed: 150, cd: 1.7 },
+       { type: 'custom', fn: pluieDossiers, cd: 1.4 },
+       { type: 'fan', em: '🔑', n: 7, spread: 1.3, speed: 180, aimed: true, cd: 1.2 },
+       { type: 'summon', enemy: 'mdp', pattern: 'kamikaze', offsets: [-100, 100], cd: 1.4 },
+       { type: 'ring', em: '💾', n: 16, speed: 130, from: 'turrets', cd: 1.3 }],
+      [{ type: 'beam', label: 'ESPACE PLEIN : 100 %', em: '⚡', say: 'ESPACE PLEIN. SYNCHRO IMPOSSIBLE.', cd: 1.0 },
+       { type: 'custom', fn: pluieDossiers, cd: 1.3 },
+       { type: 'custom', fn: conflitSynchro, cd: 1.3 },
+       { type: 'spiral', em: '🔄', dur: 2, rate: 0.06, arms: 3, speed: 160, cd: 1.6 },
+       { type: 'fan', em: '📁', n: 11, spread: 1.7, speed: 190, size: 20, aimed: true, cd: 1.1 },
+       { type: 'ring', em: '💽', n: 20, speed: 140, cd: 1.2 }],
+    ],
+    summon: { type: 'copie', from: 2, every: [8, 5], pattern: ['down', 'kamikaze'], offsets: [-110, 110] },
+    deathSay: 'Synchronisation… terminée ? Enfin…',
+    clear: ['SYNCHRO TERMINÉE ✔', 'Tous les fichiers sont sur la dernière version. Presque.'],
+    bonus: 35000,
+  },
+  report: {
+    headline: 'Vendredi 17h : tout est synchronisé ! ☁️',
+    rows: [['Fichiers synchronisés', '14 872 sur 14 872'], ['Copies supprimées', '(copie 47) comprise'], ['Mots de passe oubliés', '12 (réinitialisés)']],
+    stars: 4,
+    quote: '« Le cloud, c’est juste l’ordinateur de quelqu’un d’autre. »',
+  },
+});
