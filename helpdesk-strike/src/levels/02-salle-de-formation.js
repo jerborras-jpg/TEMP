@@ -98,7 +98,7 @@ HDS.registerLevel({
       kill: ['Ça rentre !', 'Dongle trouvé'],
     },
     matinal: {
-      name: 'Le Stagiaire en avance', em: '🧑‍💼', hp: 3, size: 38, score: 150, col: '#FBC303', atk: 'question', cd: [1.8, 2.8], voice: 1.1,
+      name: 'Le Participant en avance', em: '🧑‍💼', hp: 3, size: 38, score: 150, col: '#FBC303', atk: 'question', cd: [1.8, 2.8], voice: 1.1,
       say: ['« C’est ici, la formation Excel ? »', 'Je suis en avance !', 'Je peux m’asseoir ici ?', 'Il y a du café ?', 'Je me mets au premier rang !'],
       kill: ['Bienvenue ! Salle B.', 'Premier rang réservé'],
     },

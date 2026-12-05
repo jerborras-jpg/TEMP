@@ -571,7 +571,7 @@ setInterval(() => Music.tick(), 25);
    TEXTES (l'humour, c'est ici)
    ===================================================================== */
 const ET = {
-  stagiaire:  { name:'Le Stagiaire', em:'😰', hp:2, size:38, score:100, col:C.jaune, atk:'email', cd:[2.2, 3.6],
+  stagiaire:  { name:'Le Collègue pressé', em:'😰', hp:2, size:38, score:100, col:C.jaune, atk:'email', cd:[2.2, 3.6],
     say:["J'ai supprimé System32, c'est grave ?", "C'est où le bouton « Démarrer » ?", "J'ai renversé mon café dans le clavier !", "Mon écran est tout noir ! (il est éteint)", "J'ai mis à jour… tout. Sans redémarrer."] },
   compta:     { name:'La Compta', em:'😡', hp:3, size:40, score:150, col:C.rose, atk:'ticket', cd:[1.8, 2.8],
     say:["Excel a mangé mon tableau !", "Ma macro de 2003 ne marche plus !", "Il me faut les droits admin. Pour… des raisons.", "Pourquoi le PDF il s'imprime pas en Excel ?"] },
@@ -688,7 +688,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '4.1', GAME_BUILD = '05/12/2026';
+const GAME_VERSION = '4.1.1', GAME_BUILD = '05/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = '';
@@ -2205,13 +2205,13 @@ const INTRO_MUSIC = (() => {
 const INTRO_TECHS = [
   { id: 'dev', tag: "DUB'S", sub: 'rapide comme l’éclair', arr: 0.7, arrDur: 0.35, from: -1, fast: true, x: 82, y: 356, s: 0.9, skin: '#E9B895', shirt: '#3C4150',
     ring: 'mobile', pan: -0.7, phone: [-4, -3], handset: '#22252C', voice: { voice: 1, pitch: 0.8, rate: 1.3 } },
-  { id: 'chef', tag: "LE CHEF", sub: "d'équipe · café XXL", arr: 2.5, arrDur: 0.8, from: 1, x: 240, y: 356, s: 0.9, skin: '#8A5A3C', shirt: C.prune,
+  { id: 'chef', tag: "MARTINO", sub: "chef d'équipe · café XXL", arr: 2.5, arrDur: 0.8, from: 1, x: 240, y: 356, s: 0.9, skin: '#8A5A3C', shirt: C.prune,
     ring: 'notif', pan: 0, phone: [0, 0], handset: null, voice: { voice: 2, pitch: 0.9, rate: 1.1 } },
   { id: 'vet', tag: 'DOUDOU', sub: 'solide depuis Win 95', x: 398, y: 356, s: 0.9, skin: '#F2C9AA', shirt: '#9C7650',
     ring: 'bell', pan: 0.7, phone: [30, -4], handset: '#8E2430', voice: { voice: 3, pitch: 0.6, rate: 1.1 } },
   { id: 'net', tag: 'ROGERKOOL', sub: 'toujours serviable', arr: -1.2, arrDur: 0.9, from: -1, x: 152, y: 540, s: 1.04, skin: '#C28A62', shirt: '#2F7DBF',
     ring: 'desk', pan: -0.35, phone: [-42, -4], handset: '#5B6270', voice: { voice: 4, pitch: 1.0, rate: 1.25 } },
-  { id: 'stag', tag: 'LE STAGIAIRE', sub: 'procédure à l’envers', arr: 2.7, arrDur: 0.8, from: 1, x: 330, y: 540, s: 1.04, skin: '#F6D2B8', shirt: C.jaune,
+  { id: 'stag', tag: 'MARTIN', sub: 'stagiaire · plein d’énergie', arr: 2.7, arrDur: 0.8, from: 1, x: 330, y: 540, s: 1.04, skin: '#F6D2B8', shirt: C.jaune,
     ring: 'desk', pan: 0.35, phone: [40, -4], handset: '#5B6270', voice: { voice: 5, pitch: 1.5, rate: 1.3 } },
 ];
 const INTRO_POSTITS = [[22, 168, 'MOT DE PASSE ?'], [70, 182, 'URGENT'], [30, 214, 'REBOOT'], [86, 222, 'IMPRIMANTE'],
@@ -2321,7 +2321,7 @@ function introNew(idx) {
   ev(-1.0, () => say(3, 'Salut Doudou ! Je t’ai pris un café.', "Salut Doudou ! Je t'ai pris un café.", 1.6));
   ev(0.25, () => { caption('7h44.', 'Dub’s arrive… en coup de vent.'); SFX.whoosh(); });
   ev(0.8, () => say(0, 'Pas en retard !', null, 1.2));
-  ev(1.7, () => { walkSteps(1); walkSteps(4); });
+  ev(1.7, () => { walkSteps(1); walkSteps(4); caption('7h44.', 'Martino et Martin arrivent.'); });
   ev(3.0, () => { caption('7h45.', 'Ouverture des lignes.');
     const d = introDest(0); if (d) { tone(1046, 0.5, 'sine', 0.05, 0, 0, d); tone(784, 0.8, 'sine', 0.05, 0, 0.32, d); } });
   // 2. the phones ring, one after the other
@@ -2339,7 +2339,7 @@ function introNew(idx) {
   ev(11.6, () => { say(2, "Quel est le message d'erreur ?… « Ça marche pas » ? D'accord.", "Quel est le message d'erreur ? ... Ça marche pas ? ... D'accord.", 3.4); count(128); });
   ev(13.0, () => ringOn(4));
   ev(14.0, () => { pick(4); caller(4, "C'EST URGENT !!!"); });
-  ev(15.1, () => { say(4, 'Je… je vous ouvre un ticket !', 'Je, je vous ouvre un ticket !', 1.7); count(404); });
+  ev(15.1, () => { say(4, 'Je vous ouvre un ticket tout de suite !', null, 1.7); count(404); });
   // 3. crescendo: everything rings at once, the counter explodes, the giant bug shows up
   ev(16.0, () => { o.chaos = true; o.alarm = true; caption('7h48.', 'Tous les postes sonnent en même temps.');
     for (const T of techs) { T.ringing = true; T.mood = 2; } count(999); });
@@ -4214,7 +4214,7 @@ HDS.registerLevel({
       kill: ['Ça rentre !', 'Dongle trouvé'],
     },
     matinal: {
-      name: 'Le Stagiaire en avance', em: '🧑‍💼', hp: 3, size: 38, score: 150, col: '#FBC303', atk: 'question', cd: [1.8, 2.8], voice: 1.1,
+      name: 'Le Participant en avance', em: '🧑‍💼', hp: 3, size: 38, score: 150, col: '#FBC303', atk: 'question', cd: [1.8, 2.8], voice: 1.1,
       say: ['« C’est ici, la formation Excel ? »', 'Je suis en avance !', 'Je peux m’asseoir ici ?', 'Il y a du café ?', 'Je me mets au premier rang !'],
       kill: ['Bienvenue ! Salle B.', 'Premier rang réservé'],
     },
@@ -8000,7 +8000,7 @@ HDS.registerLevel({
     at(37, () => stream('cable', 6, 'T', 0, 0.35, 'serpent', { vy: 100 }));
     at(40, () => loopWave('boucle', 4, 'L'));
     at(43, () => { spawn('commut', 120, -50, 'hover', { ty: 160, stay: 7 }); spawn('commut', 360, -60, 'hover', { ty: 200, stay: 7 }); });
-    at(44.5, () => banner('10H30', 'Le stagiaire a « juste rebranché »'));
+    at(44.5, () => banner('10H30', "Quelqu'un a « juste rebranché »"));
     at(47, () => stream('urgent', 6, 'T', 0, 0.4, 'kamikaze'));
     at(50, () => { line('boucle', 3, 'anneau', { vy: 80 }); line('paquet', 5, 'zigzag', { vy: 125 }); });
     at(53, () => { spawn('hotspot', 130, -40, 'hover', { ty: 170, stay: 6, drop: 'life' }); stream('cable', 5, 'R', 90, 0.35, 'swoop'); });
