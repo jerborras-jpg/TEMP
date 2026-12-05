@@ -34,6 +34,22 @@ HDS.registerLevel({
 });
 ```
 
+## Panic before the boss: `panic` (optional)
+
+About 14 s before the boss (until the alert at `bossAt-4`), phones ring all over the screen and users shout
+(bubble + speech synthesis voice in French, a different pitch per user). The engine handles everything; the level only provides its lines:
+
+```js
+panic: {
+  lines: ["C'est pour le 4 !", 'Le micro ne marche pas !'],   // level-specific lines (mixed with "Ça marche pas !", "Vite !"…)
+  rings: ['bell', 'desk', 'mobile', 'dtmf', 'busy', 'fax', 'notif', 'vibrate', 'hold'],  // available sounds
+  lead: 14,          // optional: duration of the panic before the boss (seconds)
+  people: ['👩‍💼'],  // optional: emojis of the people shouting
+},
+// panic: false  -> no panic in this level
+```
+Short lines (under 45 characters), no emoji in the text (it is read aloud). Same content rules as everywhere else.
+
 ## Timeline: `script(api)`
 
 Called once at level start. Schedule everything with `at(seconds, fn)`; the boss arrives on its own at `bossAt`.

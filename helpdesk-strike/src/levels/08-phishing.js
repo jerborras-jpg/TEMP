@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: 'Jeudi 15h : la vague de phishing',
   clock: { day: 'JEU', from: 15 * 60, to: 17 * 60 + 30 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["J'ai gagné un téléphone !", "Ma banque me demande mon mot de passe !", "J'ai cliqué. C'est grave ?", "Le directeur me demande des cartes cadeaux !", "La pièce jointe s'appelle facture point exe !", "On m'a dit que mon colis était bloqué !"],
+    rings: ["notif", "notif", "mobile", "vibrate", "desk"],
+  },
   scrollSpeed: 55,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E8F4',

@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: 'Mardi 16h50 : 8 PC pour demain 8h',
   clock: { day: 'MAR', from: 16 * 60 + 50, to: 19 * 60 + 30 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Il en faut huit, pas sept !", "Les mises à jour sont bloquées à trois pour cent !", "C'est pour demain huit heures, pas huit heures cinq !", "Il manque un chargeur !", "Ils sont prêts les PC ? Et là ?", "On a une étiquette pour chacun ?"],
+    rings: ["desk", "mobile", "bell", "notif", "busy"],
+  },
   scrollSpeed: 58,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F4EAEF',

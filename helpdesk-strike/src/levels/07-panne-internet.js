@@ -33,6 +33,11 @@ HDS.registerLevel({
   name: "Jeudi 13h30 : Internet est tombé. Partout.",
   clock: { day: 'JEU', from: 13 * 60 + 30, to: 15 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Internet est cassé !", "Même Google ne marche pas !", "Vous pouvez redémarrer Internet ?", "Le Wi-Fi a disparu !", "J'ai débranché la box pour charger mon téléphone, c'est grave ?", "Je peux plus envoyer de mail pour dire que ça marche pas !"],
+    rings: ["bell", "busy", "dtmf", "vibrate", "desk"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E8F2',

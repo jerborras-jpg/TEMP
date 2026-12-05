@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: 'Jeudi 8h : la grande migration',
   clock: { day: 'JEU', from: 8 * 60, to: 12 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Où sont passés mes fichiers ?!", "Mon raccourci a disparu !", "C'était mieux avant !", "Le serveur ne répond plus !", "On migre aujourd'hui ? Personne m'a prévenu !", "Mon dossier « Divers 2 » a disparu !"],
+    rings: ["desk", "bell", "notif", "fax", "busy"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F3E5EE',

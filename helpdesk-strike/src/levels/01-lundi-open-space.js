@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: "Lundi 8h59 : l'open space se réveille",
   clock: { day: 'LUN', from: 8 * 60 + 59, to: 12 * 60 },
   bossAt: 92,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Mon PC fait un bruit de tracteur !", "J'ai plus mes mails depuis vendredi !", "L'imprimante a mangé mon contrat !", "Ma souris est morte. Enfin, elle bouge plus.", "Lundi matin, ça compte pas, si ?", "Qui a changé mon fond d'écran ?!"],
+    rings: ["bell", "desk", "mobile", "notif", "vibrate"],
+  },
   // Ennemis : ce niveau utilise ceux de base (stagiaire, compta, manager, accueil, urgent, commercial)
   bg: {
     plan: [['i', 'i'], ['m', 'i'], ['i', 'c'], ['s', 'i'], ['i', 'p'], ['i', 'm']],

@@ -297,6 +297,7 @@ function audioUnlock() {
       applySound();
     }
     if (AC.state !== 'running') AC.resume();
+    Voice.unlock();
     const b = AC.createBuffer(1, 1, 22050);
     const s = AC.createBufferSource();
     s.buffer = b; s.connect(master); s.start(0);
@@ -339,6 +340,78 @@ function noise(d, v = 0.15, freq = 1200, o = {}) {
   s.connect(f); f.connect(g); g.connect(o.dest || sfxBus);
   s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02);
 }
+/* --- Synthetic voices (speech synthesis of the browser / iPhone) --- */
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+const Voice = {
+  list: [], unlocked: false,
+  ok: () => typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined',
+  pick() { try { const v = speechSynthesis.getVoices() || []; this.list = v.filter(x => /^fr/i.test(x.lang)); } catch (_) {} },
+  unlock() {
+    if (this.unlocked || !this.ok()) return;
+    this.unlocked = true;
+    try {
+      const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);   // iOS: first sentence inside a tap
+      this.pick(); speechSynthesis.onvoiceschanged = () => this.pick();
+    } catch (_) {}
+  },
+  busy() { try { return this.ok() && (speechSynthesis.speaking || speechSynthesis.pending); } catch (_) { return false; } },
+  // o = { voice: index, pitch, rate }
+  say(text, o = {}) {
+    if (!this.ok() || soundMode === 2 || !this.unlocked) return false;
+    try {
+      if (speechSynthesis.pending) speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(text).replace(EMOJI_RE, '').replace(/[«»]/g, '').trim());
+      u.lang = 'fr-FR';
+      if (this.list.length) u.voice = this.list[(o.voice || 0) % this.list.length];
+      u.pitch = clamp(o.pitch || 1, 0.1, 2); u.rate = clamp(o.rate || 1.15, 0.5, 2); u.volume = 1;
+      speechSynthesis.speak(u);
+      return true;
+    } catch (_) { return false; }
+  },
+  stop() { try { if (this.ok()) speechSynthesis.cancel(); } catch (_) {} },
+};
+/* stereo position of a sound (-1 left … 1 right) */
+function panDest(p) {
+  if (!audioOk()) return null;
+  if (!AC.createStereoPanner) return sfxBus;
+  const n = AC.createStereoPanner(); n.pan.value = clamp(p, -1, 1); n.connect(sfxBus);
+  setTimeout(() => { try { n.disconnect(); } catch (_) {} }, 4000);
+  return n;
+}
+/* telephones and office noises (all synthesized, original sounds) */
+const RINGS = {
+  bell(d) {      // old mechanical bell: fast hammer between two bells, two rings
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 18; i++) {
+      const t = r * 1.05 + i * 0.042;
+      tone(i % 2 ? 1180 : 1420, 0.05, 'triangle', 0.03, 0, t, d); tone(i % 2 ? 2950 : 3550, 0.03, 'sine', 0.008, 0, t, d);
+    }
+  },
+  desk(d) {      // electronic desk phone: warbling chirp, two bursts
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 14; i++) tone(i % 2 ? 1750 : 1400, 0.026, 'square', 0.016, 0, r * 0.62 + i * 0.026, d);
+  },
+  mobile(d) {    // smartphone marimba (original melody)
+    const mel = pick([[0, 7, 12, 7, 4, 7, 12, 16], [12, 7, 9, 4, 7, 0, 4, 2], [0, 4, 7, 4, 9, 7, 12, 12]]);
+    mel.forEach((n, i) => { const f = 660 * Math.pow(2, n / 12); tone(f, 0.16, 'sine', 0.05, 0, i * 0.12, d); tone(f * 4, 0.05, 'sine', 0.012, 0, i * 0.12, d); });
+  },
+  dtmf(d) {      // someone dialling, again and again
+    const lo = [697, 770, 852, 941], hi = [1209, 1336, 1477];
+    for (let i = 0; i < 7; i++) { const t = i * 0.13; tone(pick(lo), 0.09, 'sine', 0.035, 0, t, d); tone(pick(hi), 0.09, 'sine', 0.03, 0, t, d); }
+  },
+  busy(d) { for (let i = 0; i < 4; i++) tone(440, 0.24, 'sine', 0.045, 0, i * 0.48, d); },
+  fax(d) {       // fax / modem handshake
+    tone(2100, 0.5, 'sine', 0.025, 0, 0, d);
+    for (let i = 0; i < 10; i++) tone(rand(900, 2400), 0.07, 'square', 0.01, rand(-300, 300), 0.5 + i * 0.07, d);
+    noise(0.7, 0.05, 2600, { type: 'bandpass', f1: 900, q: 3, delay: 0.55, dest: d });
+  },
+  notif(d) { tone(1318, 0.18, 'sine', 0.045, 0, 0, d); tone(988, 0.3, 'sine', 0.045, 0, 0.14, d); },
+  vibrate(d) { for (let i = 0; i < 3; i++) tone(150, 0.26, 'sawtooth', 0.02, 0, i * 0.4, d); },
+  hold(d) {      // hold music on loudspeaker (tinny)
+    [0, 4, 7, 11, 12, 11, 7, 4].forEach((n, i) => tone(523 * Math.pow(2, n / 12), 0.13, 'square', 0.012, 0, i * 0.14, d));
+  },
+};
+const RING_EMOJI = { bell: '☎️', desk: '☎️', mobile: '📱', dtmf: '📞', busy: '📞', fax: '📠', notif: '💬', vibrate: '📳', hold: '🎶' };
+function ring(kind, pan) { const d = panDest(pan); if (d && RINGS[kind]) RINGS[kind](d); }
+
 const limiter = {};
 function limit(name, ms) { const n = performance.now(); if (limiter[name] && n - limiter[name] < ms) return false; limiter[name] = n; return true; }
 
@@ -949,6 +1022,7 @@ function startLevel(idx) {
   boss = null; levelTime = 0; shake = 0; flashFx = null; bombFx = null; warnT = 0; events = [];
   stats = { kills: 0, blocked: 0, bombs: 0, hits: 0 };
   levelStartScore = score;
+  panicReset(); Voice.stop();
   Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, dead: false, deadT: 0, fireCd: 0 });
   buildBg(L.bg); resetSheets();
   try { L.script(api); } catch (err) { console.error('Erreur dans le script du niveau', L.id, err); }
@@ -978,7 +1052,7 @@ function retryLevel() {
 }
 function goTitle(view) {
   if (view) titleView = view;
-  state = 'title'; boss = null; enemies = []; eBullets = []; pBullets = []; pickups = []; banners = []; floaters = [];
+  state = 'title'; boss = null; enemies = []; panic = null; Voice.stop(); eBullets = []; pBullets = []; pickups = []; banners = []; floaters = [];
   L = null;
   buildBg(LEVELS[0] && LEVELS[0].bg); resetSheets();
   document.body.classList.remove('playing');
@@ -988,7 +1062,7 @@ function goTitle(view) {
 }
 function doPause() {
   if (state !== 'play') return;
-  state = 'pause'; SFX.pauseOn();
+  state = 'pause'; SFX.pauseOn(); Voice.stop();
   for (const k in keys) keys[k] = false;
   touch.active = false;
   showPauseMenu();
@@ -1006,11 +1080,11 @@ function levelClear() {
   if (best[L.id] == null || ls > best[L.id]) best[L.id] = ls;
   unlocked = Math.max(unlocked, Math.min(LEVELS.length, levelIdx + 2));
   store.set('hds_best', best); store.set('hds_unlocked', unlocked);
-  state = 'clear'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win();
+  state = 'clear'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win(); Voice.stop();
   document.body.classList.remove('playing');
 }
 function gameOver() {
-  state = 'over'; endT = 0; menuFor = null;
+  state = 'over'; endT = 0; menuFor = null; Voice.stop();
   epitaph = pick(((L && L.epitaphs) || []).concat(EPITAPHS));
   runScores[levelIdx] = { s: score - levelStartScore, done: false };
   saveHi(); recordRun(); SFX.lose();
@@ -1359,6 +1433,122 @@ function randomPick() {
 /* =====================================================================
    BOSS GÉNÉRIQUE : tout est décrit dans L.boss
    ===================================================================== */
+/* =====================================================================
+   PANIC BEFORE THE BOSS: phones ring everywhere, users shout (voices)
+   Lines: L.panic.lines (+ generic ones). L.panic = false disables it.
+   ===================================================================== */
+const PANIC_LINES = ['Ça marche pas !', 'Vite !', "C'est urgent !", "J'ai rien touché !", 'Ça marchait hier pourtant !',
+  'Vous pouvez passer ? Maintenant ?', 'Ça rame !', 'Mon écran est tout noir !', 'Allô ? Allô ? Le support ?',
+  'Il me demande un mot de passe !', 'Ça fait bip !', "Je vous ai envoyé un mail pour dire que je vous ai appelé !",
+  "C'est bloqué !", "J'ai redémarré. Deux fois. Enfin, je crois.", 'Ça clignote en rouge, c\'est normal ?',
+  "Vous êtes où ? Ça fait deux minutes !", 'Le Wi-Fi est parti !', "Ça m'a mis un message en anglais !"];
+const PANIC_PEOPLE = ['🧑‍💼', '👩‍💼', '👨‍💼', '🧑', '👩', '👨', '🧓', '👵', '👴'];
+const PANIC_RINGS = ['bell', 'desk', 'mobile', 'mobile', 'dtmf', 'notif', 'vibrate', 'busy', 'fax', 'hold'];
+let panic = null;   // { lineT, ringT, waiting, shouts, phones, used, on }
+function panicReset() { panic = { lineT: 0.2, ringT: 0, waiting: 0, shouts: [], phones: [], used: [], on: false, k: 0 }; }
+function panicCfg() { return L && L.panic === false ? null : (L && L.panic) || {}; }
+function panicWindow() {
+  const bt = (L && L.bossAt) || 92, cfg = panicCfg();
+  return cfg ? [bt - (cfg.lead || 14), bt - 4.3] : null;
+}
+function updatePanic(dt) {
+  if (!panic) return;
+  for (const o of panic.shouts) o.t += dt;
+  for (const o of panic.phones) o.t += dt;
+  panic.shouts = panic.shouts.filter(o => o.t < o.life);
+  panic.phones = panic.phones.filter(o => o.t < o.life);
+  const w = panicWindow();
+  panic.on = !!w && !boss && levelTime >= w[0] && levelTime < w[1];
+  if (!panic.on) return;
+  const cfg = panicCfg(), k = panic.k = clamp((levelTime - w[0]) / (w[1] - w[0]), 0, 1);   // 0 -> 1: rising panic
+  // telephones
+  panic.ringT -= dt;
+  if (panic.ringT <= 0) {
+    const kind = pick(cfg.rings && cfg.rings.length ? cfg.rings : PANIC_RINGS), side = Math.random() < 0.5 ? -1 : 1;
+    const x = side < 0 ? rand(24, 90) : rand(W - 90, W - 24), y = rand(120, H * 0.62);
+    panic.phones.push({ em: RING_EMOJI[kind] || '☎️', x, y, t: 0, life: 1.9 });
+    ring(kind, (x / W) * 1.6 - 0.8);
+    panic.waiting += 1 + ((Math.random() * (1 + k * 4)) | 0);
+    panic.ringT = (1.7 - k * 0.95) * rand(0.75, 1.25);
+  }
+  // shouts (voice + bubble)
+  panic.lineT -= dt;
+  if (panic.lineT <= 0 && !Voice.busy()) {
+    // the level's own lines + the classics
+    const pool = cfg.lines && cfg.lines.length ? cfg.lines.concat(['Ça marche pas !', 'Vite !', 'Vite, vite, vite !', "C'est urgent !", 'Allô ? Allô ?', pick(PANIC_LINES)]) : PANIC_LINES;
+    let line = pick(pool), tries = 0;
+    while (panic.used.includes(line) && tries++ < 12) line = pick(pool);
+    panic.used.push(line); if (panic.used.length > 6) panic.used.shift();
+    const who = (Math.random() * PANIC_PEOPLE.length) | 0, people = cfg.people && cfg.people.length ? cfg.people : PANIC_PEOPLE;
+    const side = panic.shouts.length && panic.shouts[panic.shouts.length - 1].side < 0 ? 1 : -1;
+    panic.shouts.push({ text: line, em: people[who % people.length], side, y: rand(130, H * 0.5), t: 0, life: 2.4 });
+    if (panic.shouts.length > 3) panic.shouts.shift();
+    // each user has his own voice (pitch / speed)
+    const spoke = Voice.say(line, { voice: who, pitch: [0.75, 1.35, 0.95, 1.15, 1.55, 0.6, 1.05, 1.45, 0.85][who % 9], rate: 1.12 + k * 0.3 });
+    if (!spoke) SFX.blabla(rand(0.8, 1.5));
+    panic.waiting += 1;
+    panic.lineT = (spoke ? 0.25 : 1.3) + (1.3 - k * 0.8) * rand(0.7, 1.2);
+  }
+}
+function drawPanic() {
+  if (!panic) return;
+  const w = panicWindow(), bt = (L && L.bossAt) || 92;
+  // red pulse at the edges when panic is high
+  if (panic.on && panic.k > 0.35) {
+    const a = (panic.k - 0.35) * 0.28 * (0.6 + 0.4 * Math.sin(time * 9));
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+    g.addColorStop(0, 'rgba(204,51,102,0)'); g.addColorStop(1, `rgba(204,51,102,${a.toFixed(3)})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // ringing phones
+  for (const o of panic.phones) {
+    const a = Math.min(1, o.t / 0.12, (o.life - o.t) / 0.3);
+    ctx.save(); ctx.globalAlpha = Math.max(0, a);
+    ctx.translate(o.x + Math.sin(o.t * 70) * 2.5, o.y); ctx.rotate(Math.sin(o.t * 55) * 0.28);
+    emoji(o.em, 0, 0, 28);
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = Math.max(0, a) * 0.9;
+    ctx.strokeStyle = C.rose; ctx.lineWidth = 2;
+    for (let i = 1; i <= 2; i++) {
+      const r = 18 + i * 6 + Math.sin(o.t * 20) * 1.5;
+      ctx.beginPath(); ctx.arc(o.x, o.y, r, -0.7, 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(o.x, o.y, r, Math.PI - 0.7, Math.PI + 0.7); ctx.stroke();
+    }
+    txt('DRIIING', o.x, o.y - 26, 9, C.rose, { strokeColor: '#fff', lw: 3 });
+    ctx.restore();
+  }
+  // shouts
+  for (const o of panic.shouts) {
+    const a = Math.min(1, o.t / 0.12, (o.life - o.t) / 0.35), slide = (1 - Math.min(1, o.t / 0.15)) * 60 * o.side;
+    const size = 13, font = `800 ${size}px ${F_UI}`;
+    const lines = wrap(o.text, W * 0.56, font);
+    ctx.font = font; let tw = 0; for (const l of lines) tw = Math.max(tw, ctx.measureText(l).width);
+    const bw = tw + 20, bh = lines.length * (size + 3) + 12;
+    const ex = o.side < 0 ? 24 : W - 24, bx = o.side < 0 ? 44 + slide : W - 44 - bw + slide, by = o.y - bh / 2;
+    ctx.save(); ctx.globalAlpha = Math.max(0, a) * 0.95;
+    ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.arc(ex + slide, o.y, 19, 0, TAU); ctx.fill();
+    emoji(o.em, ex + slide, o.y, 24);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = C.rose; ctx.lineWidth = 2.5;
+    rr(bx, by, bw, bh, 10); ctx.fill(); ctx.stroke();
+    const tx = o.side < 0 ? bx : bx + bw;
+    ctx.beginPath(); ctx.moveTo(tx, o.y - 6); ctx.lineTo(tx + (o.side < 0 ? -9 : 9), o.y); ctx.lineTo(tx, o.y + 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.texte; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + 6 + (size + 3) * i + size / 2 + 1));
+    ctx.restore();
+  }
+  // calls waiting
+  if (panic.waiting > 0 && w && levelTime < bt + 4) {
+    const a = levelTime < bt ? 1 : Math.max(0, 1 - (levelTime - bt) / 4);
+    ctx.save(); ctx.globalAlpha = a;
+    const label = `📞 Appels en attente : ${panic.waiting > 99 ? '99+' : panic.waiting}`;
+    ctx.font = `800 12px ${F_UI}`; const lw = ctx.measureText(label).width + 26;
+    ctx.fillStyle = panic.on && Math.floor(time * 4) % 2 ? C.rose : C.prune;
+    rr(W / 2 - lw / 2, 62, lw, 24, 12); ctx.fill();
+    txt(label, W / 2, 74, 12, '#fff', { stroke: false });
+    ctx.restore();
+  }
+}
+
 function spawnBoss() {
   const d = L.boss;
   const ev = d.summon && d.summon.every;
@@ -1609,6 +1799,7 @@ function updateFx(dt) {
   if (shake > 0) shake = Math.max(0, shake - dt);
   if (flashFx) { flashFx.t -= dt; if (flashFx.t <= 0) flashFx = null; }
   if (warnT > 0) warnT -= dt;
+  if (state === 'play') updatePanic(dt);
 }
 /* =====================================================================
    BOUCLE
@@ -1646,7 +1837,7 @@ function update(dt) {
     if (lk && state === 'play') { lockLine = pick(LOCK_LINES); doPause(); SFX.alarm(); lockKey = key; }
     else if (key !== lockKey) { lockKey = key; if (state === 'title') showTitleMenu(); else if (state === 'pause') showPauseMenu(); }
   }
-  musicDuck = state === 'pause';
+  musicDuck = state === 'pause' || !!(panic && panic.on && Voice.busy());
   applySound();
   Music.set(desiredTrack());
   if (state === 'play' && player && !player.dead) for (const e of enemies) if (e.blab && e.y > 20) { e.blab = false; SFX.blabla(e.d.voice || 1); }
@@ -2049,6 +2240,7 @@ function renderPlay() {
     ctx.globalAlpha = 1;
   }
   if (bombFx) drawBombFx();
+  drawPanic();
   if (warnT > 0) {
     const wn = (L && L.warning) || ['⚠ ALERTE ⚠', ''];
     if (Math.floor(time * 4) % 2) { ctx.fillStyle = 'rgba(204,51,102,.18)'; ctx.fillRect(0, 0, W, H); }
@@ -2278,6 +2470,7 @@ if (TEST) window.__hds = {
   get levels() { return LEVELS.map(l => l.name); }, get levelIndex() { return levelIdx; }, get enemies() { return enemies.length; },
   get bullets() { return eBullets.length; }, get lastMail() { return lastMailUrl; }, get time() { return levelTime; },
   get board() { return board; }, get lastRank() { return lastRank; }, workLock: () => workLock(),
+  get panic() { return panic; },
   get boardStatus() { return boardStatus; }, get retry() { return retryQ; }, get srv() { return srv; }, sync: () => syncBoard(), rankLine: () => rankLine(),
   setName(n) { nameInput.value = n; },
   startLevel(i) { nameInput.value = nameInput.value || 'Testeur'; if (!checkName()) return; player = newPlayer(); player.weapon = 2; score = 0; runScores = []; startLevel(i); },
@@ -2299,6 +2492,11 @@ HDS.registerLevel({
   name: "Lundi 8h59 : l'open space se réveille",
   clock: { day: 'LUN', from: 8 * 60 + 59, to: 12 * 60 },
   bossAt: 92,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Mon PC fait un bruit de tracteur !", "J'ai plus mes mails depuis vendredi !", "L'imprimante a mangé mon contrat !", "Ma souris est morte. Enfin, elle bouge plus.", "Lundi matin, ça compte pas, si ?", "Qui a changé mon fond d'écran ?!"],
+    rings: ["bell", "desk", "mobile", "notif", "vibrate"],
+  },
   // Ennemis : ce niveau utilise ceux de base (stagiaire, compta, manager, accueil, urgent, commercial)
   bg: {
     plan: [['i', 'i'], ['m', 'i'], ['i', 'c'], ['s', 'i'], ['i', 'p'], ['i', 'm']],
@@ -2384,6 +2582,11 @@ HDS.registerLevel({
   name: 'Mardi 7h45 : la salle de formation',
   clock: { day: 'MAR', from: 7 * 60 + 45, to: 9 * 60 },
   bossAt: 92,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["La formation commence dans cinq minutes !", "Le vidéoprojecteur dit « Pas de signal » !", "Il manque un câble HDMI !", "Les stagiaires arrivent dans le couloir !", "La télécommande n'a plus de piles !", "Le formateur cherche la prise !"],
+    rings: ["desk", "mobile", "notif", "dtmf", "vibrate"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E6EE',
@@ -2605,6 +2808,11 @@ HDS.registerLevel({
   name: 'Mardi 16h50 : 8 PC pour demain 8h',
   clock: { day: 'MAR', from: 16 * 60 + 50, to: 19 * 60 + 30 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Il en faut huit, pas sept !", "Les mises à jour sont bloquées à trois pour cent !", "C'est pour demain huit heures, pas huit heures cinq !", "Il manque un chargeur !", "Ils sont prêts les PC ? Et là ?", "On a une étiquette pour chacun ?"],
+    rings: ["desk", "mobile", "bell", "notif", "busy"],
+  },
   scrollSpeed: 58,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F4EAEF',
@@ -2868,6 +3076,11 @@ HDS.registerLevel({
   name: 'Mercredi : Ligny prête « pour le 4 » !',
   clock: { day: 'MER', from: 8 * 60, to: 12 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["C'est pour le 4 !", "Le 4 ! Pas le 5 ! Le 4 !", "On est le combien aujourd'hui ? Ah, le 2.", "Ligny rappelle, encore !", "C'est toujours pour le 4 ?", "Finalement on avait tout le temps…"],
+    rings: ["bell", "desk", "busy", "dtmf", "fax"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#EFE6F2',
@@ -3212,6 +3425,11 @@ HDS.registerLevel({
   name: "Mercredi 17h : Martin filme l'AG",
   clock: { day: 'MER', from: 17 * 60, to: 20 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Le micro ne marche pas !", "Martin a tout préparé, il manque juste le son !", "On est en direct là ?", "Le lien de la visio, vite !", "On entend l'écho… l'écho… l'écho…", "Martin demande si la caméra tourne !"],
+    rings: ["mobile", "notif", "vibrate", "desk", "hold"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E3EC',
@@ -3475,6 +3693,11 @@ HDS.registerLevel({
   name: 'Jeudi 8h : la grande migration',
   clock: { day: 'JEU', from: 8 * 60, to: 12 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Où sont passés mes fichiers ?!", "Mon raccourci a disparu !", "C'était mieux avant !", "Le serveur ne répond plus !", "On migre aujourd'hui ? Personne m'a prévenu !", "Mon dossier « Divers 2 » a disparu !"],
+    rings: ["desk", "bell", "notif", "fax", "busy"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F3E5EE',
@@ -3813,6 +4036,11 @@ HDS.registerLevel({
   name: "Jeudi 13h30 : Internet est tombé. Partout.",
   clock: { day: 'JEU', from: 13 * 60 + 30, to: 15 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Internet est cassé !", "Même Google ne marche pas !", "Vous pouvez redémarrer Internet ?", "Le Wi-Fi a disparu !", "J'ai débranché la box pour charger mon téléphone, c'est grave ?", "Je peux plus envoyer de mail pour dire que ça marche pas !"],
+    rings: ["bell", "busy", "dtmf", "vibrate", "desk"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E8F2',
@@ -4084,6 +4312,11 @@ HDS.registerLevel({
   name: 'Jeudi 15h : la vague de phishing',
   clock: { day: 'JEU', from: 15 * 60, to: 17 * 60 + 30 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["J'ai gagné un téléphone !", "Ma banque me demande mon mot de passe !", "J'ai cliqué. C'est grave ?", "Le directeur me demande des cartes cadeaux !", "La pièce jointe s'appelle facture point exe !", "On m'a dit que mon colis était bloqué !"],
+    rings: ["notif", "notif", "mobile", "vibrate", "desk"],
+  },
   scrollSpeed: 55,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E8F4',
@@ -4351,6 +4584,11 @@ HDS.registerLevel({
   name: "Vendredi 8h : le déménagement du service",
   clock: { day: 'VEN', from: 8 * 60, to: 11 * 60 },
   bossAt: 92,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Où est mon PC ?", "Il manque une prise !", "Mon téléphone n'a plus de tonalité !", "Qui a le carton des câbles ?", "Ma plante doit être près de la fenêtre !", "Il est où le bureau 12 bis ?"],
+    rings: ["bell", "desk", "busy", "vibrate", "dtmf"],
+  },
   scrollSpeed: 58,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E6DA',
@@ -4663,6 +4901,11 @@ HDS.registerLevel({
   name: 'Vendredi 11h : le nouveau standard',
   clock: { day: 'VEN', from: 11 * 60, to: 14 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Le standard ne répond plus !", "Ça sonne partout !", "Je suis en attente depuis vingt minutes !", "Tapez 1. Tapez 2. Tapez dièse !", "Qui a mis la musique d'attente à fond ?", "Je vous transfère. Ah non, raccroché."],
+    rings: ["bell", "desk", "mobile", "dtmf", "busy", "hold", "fax"],
+  },
   scrollSpeed: 55,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F3E8F0',
@@ -5008,6 +5251,11 @@ HDS.registerLevel({
   name: 'Vendredi 17h55 : la dernière ligne droite',
   clock: { day: 'VEN', from: 14 * 60, to: 17 * 60 + 59 },
   bossAt: 98,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["C'est vendredi, vite !", "Juste un petit truc avant de partir !", "Ça prendra deux minutes !", "Il est dix-sept heures cinquante-neuf !", "Le week-end n'attend pas !", "Vous partez déjà ? Non, attendez !"],
+    rings: ["bell", "desk", "mobile", "notif", "vibrate", "dtmf", "busy", "fax", "hold"],
+  },
   scrollSpeed: 60,
   bg: {
     floor: '#FBF6F1', floorAlt: '#F5E9E6',

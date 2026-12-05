@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: 'Vendredi 11h : le nouveau standard',
   clock: { day: 'VEN', from: 11 * 60, to: 14 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Le standard ne répond plus !", "Ça sonne partout !", "Je suis en attente depuis vingt minutes !", "Tapez 1. Tapez 2. Tapez dièse !", "Qui a mis la musique d'attente à fond ?", "Je vous transfère. Ah non, raccroché."],
+    rings: ["bell", "desk", "mobile", "dtmf", "busy", "hold", "fax"],
+  },
   scrollSpeed: 55,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F3E8F0',

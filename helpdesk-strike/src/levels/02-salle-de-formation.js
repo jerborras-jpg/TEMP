@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: 'Mardi 7h45 : la salle de formation',
   clock: { day: 'MAR', from: 7 * 60 + 45, to: 9 * 60 },
   bossAt: 92,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["La formation commence dans cinq minutes !", "Le vidéoprojecteur dit « Pas de signal » !", "Il manque un câble HDMI !", "Les stagiaires arrivent dans le couloir !", "La télécommande n'a plus de piles !", "Le formateur cherche la prise !"],
+    rings: ["desk", "mobile", "notif", "dtmf", "vibrate"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E6EE',

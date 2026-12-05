@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: 'Mercredi : Ligny prête « pour le 4 » !',
   clock: { day: 'MER', from: 8 * 60, to: 12 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["C'est pour le 4 !", "Le 4 ! Pas le 5 ! Le 4 !", "On est le combien aujourd'hui ? Ah, le 2.", "Ligny rappelle, encore !", "C'est toujours pour le 4 ?", "Finalement on avait tout le temps…"],
+    rings: ["bell", "desk", "busy", "dtmf", "fax"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#EFE6F2',

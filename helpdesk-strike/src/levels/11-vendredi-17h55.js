@@ -16,6 +16,11 @@ HDS.registerLevel({
   name: 'Vendredi 17h55 : la dernière ligne droite',
   clock: { day: 'VEN', from: 14 * 60, to: 17 * 60 + 59 },
   bossAt: 98,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["C'est vendredi, vite !", "Juste un petit truc avant de partir !", "Ça prendra deux minutes !", "Il est dix-sept heures cinquante-neuf !", "Le week-end n'attend pas !", "Vous partez déjà ? Non, attendez !"],
+    rings: ["bell", "desk", "mobile", "notif", "vibrate", "dtmf", "busy", "fax", "hold"],
+  },
   scrollSpeed: 60,
   bg: {
     floor: '#FBF6F1', floorAlt: '#F5E9E6',

@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: "Vendredi 8h : le déménagement du service",
   clock: { day: 'VEN', from: 8 * 60, to: 11 * 60 },
   bossAt: 92,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Où est mon PC ?", "Il manque une prise !", "Mon téléphone n'a plus de tonalité !", "Qui a le carton des câbles ?", "Ma plante doit être près de la fenêtre !", "Il est où le bureau 12 bis ?"],
+    rings: ["bell", "desk", "busy", "vibrate", "dtmf"],
+  },
   scrollSpeed: 58,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E6DA',

@@ -4,6 +4,11 @@ HDS.registerLevel({
   name: "Mercredi 17h : Martin filme l'AG",
   clock: { day: 'MER', from: 17 * 60, to: 20 * 60 },
   bossAt: 90,
+  // panic before the boss: phones and shouting users (voices)
+  panic: {
+    lines: ["Le micro ne marche pas !", "Martin a tout préparé, il manque juste le son !", "On est en direct là ?", "Le lien de la visio, vite !", "On entend l'écho… l'écho… l'écho…", "Martin demande si la caméra tourne !"],
+    rings: ["mobile", "notif", "vibrate", "desk", "hold"],
+  },
   scrollSpeed: 52,
   bg: {
     floor: '#FAF5F7', floorAlt: '#F1E3EC',
