@@ -856,6 +856,7 @@ function toGame(e) {
 }
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); audioUnlock();
+  if (state === 'intro') { introTap(); return; }
   if (state === 'hangar') { const q = toGame(e); hangarPtr = { id: e.pointerId, x: q.x, y: q.y }; return; }
   if (state !== 'play') return;
   const p = toGame(e);
@@ -1258,8 +1259,8 @@ function soundItem(refresh) {
 }
 function showTitleMenu() {
   const lk = workLock();
-  const items = [{ label: lk ? `⛔  Fermé jusqu'à ${lk.until}` : '▶  Nouvelle partie', fn: () => openHangar(0) }];
-  if (unlocked > 1 && LEVELS[unlocked - 1]) items.push({ label: `⏩  Continuer : niveau ${unlocked}`, fn: () => openHangar(unlocked - 1) });
+  const items = [{ label: lk ? `⛔  Fermé jusqu'à ${lk.until}` : '▶  Nouvelle partie', fn: () => playIntro(0) }];
+  if (unlocked > 1 && LEVELS[unlocked - 1]) items.push({ label: `⏩  Continuer : niveau ${unlocked}`, fn: () => playIntro(unlocked - 1) });
   items.push(titleView === 'scores'
     ? { label: '👥 Usagers', small: true, secondary: true, fn() { titleView = 'roster'; showTitleMenu(); } }
     : { label: '🏆 Scores', small: true, secondary: true, fn() { titleView = 'scores'; showTitleMenu(); } });
@@ -2159,10 +2160,825 @@ function updateFx(dt) {
   if (state === 'play') updatePanic(dt);
 }
 /* =====================================================================
+   INTRO — « Lundi, 8h58 » : petite cinématique en temps réel (canvas, pas de vidéo)
+   jouée entre l'écran titre et le hangar. Cinq techniciens, des téléphones qui sonnent,
+   un bug géant, puis on part régler ça en vol.
+   Branchements (minimes) : showTitleMenu → playIntro, update(), render(), desiredTrack(),
+   musicDuck, pointerdown du canvas, crochets de test.
+   ===================================================================== */
+const INTRO_SH = 700;      // height of the scene (logical units), scaled to fit above the HTML menu
+const INTRO_FIN = 22.6;    // the hangar doors close (a tap on the canvas jumps here)
+const INTRO_END = 25;      // the hangar opens
+const INTRO_MUSIC = (() => {
+  const lead = N(`E5 . . G5 . . B5 . A5 . G5 . E5 . . .   C5 . . E5 . . A5 . G5 . E5 . C5 . . .
+                  F5 . . A5 . . C6 . B5 . A5 . F5 . . .   D5 . . . G5 . . . F5 . . . D5 . B4 .`);
+  const bass = N(`C3 . . . G2 . . . C3 . . . E3 . . .   A2 . . . E3 . . . A2 . . . C3 . . .
+                  D3 . . . A2 . . . D3 . . . F3 . . .   G2 . . . D3 . . . G2 . . . B2 . . .`);
+  const arp = riff(['C5', 'A4', 'D5', 'G4'], [0, 4, 7, 11, 7, 4, 0, 4, 7, 11, 7, 4, 0, 4, 7, 4]).map((n, i) => i % 4 === 2 ? n : null);
+  // calm office groove (elevator bossa)…
+  const calm = { bpm: 96, swing: 0.16, lead, bass, arp, drums: Dr(`k . . h . . s . . h k . s . h .`),
+    leadType: 'triangle', leadVol: 0.14, bassType: 'triangle', bassVol: 0.24, arpType: 'square', arpVol: 0.02 };
+  return {
+    calm,
+    // …that speeds up with each phone call…
+    busy: Object.assign({}, calm, { bpm: 118, swing: 0.08, drums: Dr(`k . h . s . h . k . h k s . h h`), leadType: 'square', leadVol: 0.06, arpVol: 0.03 }),
+    rush: Object.assign({}, calm, { bpm: 140, swing: 0, drums: Dr(`k . h k s . h k k . h k s . s h`), leadType: 'square', leadVol: 0.065, bassType: 'square', bassVol: 0.08, arpVol: 0.035 }),
+    // …until the panic (A minor, everything rings)
+    panic: { bpm: 168, swing: 0,
+      lead: N(`A4 . C5 . E5 . A5 . G5 . E5 . C5 . E5 .   F4 . A4 . C5 . F5 . E5 . C5 . A4 . C5 .
+               G4 . B4 . D5 . G5 . F5 . D5 . B4 . D5 .   E5 . G#5 . B5 . E6 . D6 . B5 . G#5 . B5 .`),
+      bass: riff(['A1', 'F1', 'G1', 'E1'], [0, 12, 0, 12, 0, 12, 0, 12]), arp: null, drums: Dr(`k . h k s . h k k . h k s . s s`),
+      leadType: 'sawtooth', leadVol: 0.05, bassType: 'square', bassVol: 0.09, arpType: 'square', arpVol: 0 },
+  };
+})();
+/* the five heroes (archetypes, no real person): x,y = centre of the desk top in scene units */
+const INTRO_TECHS = [
+  { id: 'dev', tag: 'LE DEV DE NUIT', sub: '3 écrans · 0 sommeil', x: 82, y: 356, s: 0.9, skin: '#E9B895', shirt: '#3C4150',
+    ring: 'mobile', pan: -0.7, phone: [-4, -3], handset: '#22252C', voice: { voice: 1, pitch: 0.8, rate: 1.3 } },
+  { id: 'chef', tag: "LA CHEFFE", sub: "d'équipe · café XXL", x: 240, y: 356, s: 0.9, skin: '#8A5A3C', shirt: C.prune,
+    ring: 'notif', pan: 0, phone: [0, 0], handset: null, voice: { voice: 2, pitch: 1.2, rate: 1.15 } },
+  { id: 'vet', tag: 'LE VÉTÉRAN', sub: 'vu sous Windows 95', x: 398, y: 356, s: 0.9, skin: '#F2C9AA', shirt: '#9C7650',
+    ring: 'bell', pan: 0.7, phone: [30, -4], handset: '#8E2430', voice: { voice: 3, pitch: 0.6, rate: 1.1 } },
+  { id: 'net', tag: "L'ADMIN RÉSEAU", sub: 'câblé en permanence', x: 152, y: 540, s: 1.04, skin: '#C28A62', shirt: '#2F7DBF',
+    ring: 'desk', pan: -0.35, phone: [-42, -4], handset: '#5B6270', voice: { voice: 4, pitch: 1.0, rate: 1.25 } },
+  { id: 'stag', tag: 'LE STAGIAIRE', sub: 'procédure à l’envers', x: 330, y: 540, s: 1.04, skin: '#F6D2B8', shirt: C.jaune,
+    ring: 'desk', pan: 0.35, phone: [40, -4], handset: '#5B6270', voice: { voice: 5, pitch: 1.5, rate: 1.3 } },
+];
+const INTRO_POSTITS = [[22, 168, 'MOT DE PASSE ?'], [70, 182, 'URGENT'], [30, 214, 'REBOOT'], [86, 222, 'IMPRIMANTE'],
+  [372, 176, 'WI-FI ?'], [420, 170, 'TICKET'], [384, 216, 'CÂBLE'], [440, 212, 'ASAP']];
+const INTRO_CALLS = ["C'est urgent !", "L'imprimante !", 'Mon mot de passe ?', 'Le Wi-Fi !', "J'ai rien touché !", 'Ça marchait hier !', 'ÇA MARCHE PAS !'];
+let intro = null;          // running intro (null otherwise)
+let introOutAt = -1;       // time (global clock) the hangar doors started opening
+let introBus = null, introGfx = null;
+
+/* --- sound: everything goes through a bus that is faded out when the intro ends --- */
+function introDest(pan) {
+  if (!audioOk()) return null;
+  if (!introBus) { introBus = AC.createGain(); introBus.connect(sfxBus); }
+  if (!AC.createStereoPanner) return introBus;
+  const n = AC.createStereoPanner(); n.pan.value = clamp(pan || 0, -1, 1); n.connect(introBus);
+  setTimeout(() => { try { n.disconnect(); } catch (_) {} }, 4000);
+  return n;
+}
+function introBusOff() {
+  if (!introBus || !AC) { introBus = null; return; }
+  const b = introBus; introBus = null;
+  try { b.gain.setTargetAtTime(0, AC.currentTime, 0.04); } catch (_) {}
+  setTimeout(() => { try { b.disconnect(); } catch (_) {} }, 600);
+}
+function introRing(i) {   // a telephone rings at desk i (stereo position of the desk)
+  const T = intro.techs[i];
+  intro.rings++;
+  const d = introDest(T.pan);
+  if (d && RINGS[T.ring]) RINGS[T.ring](d);
+}
+function introSquawk(pan) {   // the caller's voice, tiny and nasal, in the handset
+  const d = introDest(pan); if (!d) return;
+  for (let i = 0; i < 7; i++) tone(rand(520, 980), 0.055, 'square', 0.012, rand(-260, 260), i * 0.07, d);
+}
+function introSting() {       // heroic fanfare (plays on into the hangar)
+  [[392, 0, 0.11], [523, 0.12, 0.11], [659, 0.24, 0.11], [784, 0.36, 0.42], [659, 0.82, 0.1], [784, 0.94, 1.1]]
+    .forEach(([f, t, d]) => { tone(f, d, 'square', 0.045, 0, t); tone(f / 2, d, 'triangle', 0.08, 0, t); });
+  [523, 659, 784, 1046].forEach(f => tone(f, 1.3, 'sawtooth', 0.016, 0, 0.94));
+  noise(0.8, 0.1, 5000, { type: 'highpass', f1: 9000, delay: 0.94 });
+}
+function introTrack() {
+  if (!intro) return null;
+  const t = intro.t;
+  if (t < 5) return INTRO_MUSIC.calm;
+  if (t < 10) return INTRO_MUSIC.busy;
+  if (t < 16) return INTRO_MUSIC.rush;
+  if (t < 19.3) return INTRO_MUSIC.panic;
+  return null;
+}
+const introDuck = () => !!intro && (Voice.busy() || intro.bubbles.some(b => b.who >= 0));
+
+/* --- start / leave --- */
+function playIntro(idx) {
+  if (!checkName()) return;
+  if (!canPlay()) return;
+  if (TEST && window.__hdsIntro !== true) { openHangar(idx); return; }   // tests: straight to the hangar
+  intro = introNew(idx);
+  state = 'intro';
+  menuMsg.textContent = '';
+  showMenu([{ label: "⏭  Passer l'intro", fn: skipIntro }], { msg: '' });
+}
+function skipIntro() {
+  if (state !== 'intro' || !intro) return;
+  const idx = intro.idx;
+  Voice.stop(); introBusOff();
+  intro = null; shake = 0;
+  openHangar(idx);
+  if (state === 'hangar') introOutAt = time;   // the doors open onto the hangar
+  else goTitle();                              // (office hours started in the meantime)
+}
+function introTap() {   // tap on the scene: jump to the transition (or, during it, to the hangar)
+  if (!intro) return;
+  if (intro.t >= INTRO_FIN - 0.05) { skipIntro(); return; }
+  Voice.stop();
+  intro.bubbles.length = 0; intro.caller = null; intro.jumped = true;
+  for (const T of intro.techs) { T.ringing = false; T.talkTo = 0; }
+  intro.chaos = false;
+  intro.t = INTRO_FIN - 0.01;
+  while (intro.k < intro.ev.length && intro.ev[intro.k][0] < INTRO_FIN - 0.02) intro.k++;
+}
+function introNew(idx) {
+  const techs = INTRO_TECHS.map(d => Object.assign({}, d, { ringing: false, ringT: 0, onPhone: false, pickT: -9, talkTo: 0,
+    stand: 0, goggles: -1, look: 0, mood: 0, blink: rand(1, 4) }));
+  const o = { idx, t: 0, k: 0, rings: 0, said: 0, techs, bubbles: [], caller: null, caption: null,
+    counter: 3, shown: 3, boomT: -1, chaos: false, chaosRing: 0, chaosCall: 0, callerI: 0, alarm: false, jumped: false,
+    postits: INTRO_POSTITS.map(([x, y, s], i) => ({ x, y, s, r: (i % 3 - 1) * 0.12, vx: 0, vy: 0, vr: 0, off: false, col: [C.jaune, '#FFB3C9', '#B8F0C0', '#FFE08A'][i % 4] })),
+    sparks: [], ev: [] };
+  const ev = (t, fn) => o.ev.push([t, fn]);
+  const caption = (s, sub) => { o.caption = { s, sub, t0: o.t }; };
+  const say = (i, show, speak, dur) => {
+    const T = techs[i];
+    T.talkTo = o.t + dur;
+    o.bubbles = o.bubbles.filter(b => b.who !== i);
+    o.bubbles.push(introBubbleMake(i, show, o.t, dur));
+    if (Voice.say(speak || show, T.voice)) o.said++;
+  };
+  const caller = (i, s) => { o.caller = { s, t0: o.t, who: i }; introSquawk(techs[i].pan); };
+  const ringOn = i => { techs[i].ringing = true; techs[i].ringT = 0; introRing(i); };
+  const pick = i => { const T = techs[i]; T.ringing = false; T.onPhone = true; T.pickT = o.t; tone(300, 0.05, 'square', 0.03, -120, 0, introDest(T.pan) || undefined); };
+  const count = n => { o.counter = n; };
+  // 1. calm open space
+  ev(0.25, () => { caption('Lundi, 8h58.', 'Service informatique.');
+    if (Voice.say('Lundi, 8 heures 58. Service informatique.', { voice: 0, pitch: 1, rate: 1.1 })) o.said++; });
+  ev(3.0, () => { caption('9h00.', 'Ouverture des lignes.');
+    const d = introDest(0); if (d) { tone(1046, 0.5, 'sine', 0.05, 0, 0, d); tone(784, 0.8, 'sine', 0.05, 0, 0.32, d); } });
+  // 2. the phones ring, one after the other
+  ev(3.4, () => ringOn(1));
+  ev(4.0, () => { pick(1); caller(1, 'Allô ? Ça marche pas !'); });
+  ev(4.5, () => { say(1, 'Support, bonjour !', null, 1.6); count(8); });
+  ev(5.0, () => ringOn(0));
+  ev(5.8, () => { pick(0); caller(0, 'Mon ordi fait une drôle de tête…'); });
+  ev(6.2, () => { say(0, "Avez-vous essayé de l'éteindre et de le rallumer ?", null, 2.8); count(17); });
+  ev(7.6, () => ringOn(3));
+  ev(8.5, () => { pick(3); caller(3, "Vous pouvez m'envoyer Internet par e-mail ?"); });
+  ev(9.1, () => { say(3, "Non, Internet n'est pas rangé dans la box.", null, 2.5); count(42); });
+  ev(10.0, () => ringOn(2));
+  ev(11.0, () => { pick(2); caller(2, 'Ça marche pas.'); });
+  ev(11.6, () => { say(2, "Quel est le message d'erreur ?… « Ça marche pas » ? D'accord.", "Quel est le message d'erreur ? ... Ça marche pas ? ... D'accord.", 3.4); count(128); });
+  ev(13.0, () => ringOn(4));
+  ev(14.0, () => { pick(4); caller(4, "C'EST URGENT !!!"); });
+  ev(15.1, () => { say(4, 'Je… je vous ouvre un ticket !', 'Je, je vous ouvre un ticket !', 1.7); count(404); });
+  // 3. crescendo: everything rings at once, the counter explodes, the giant bug shows up
+  ev(16.0, () => { o.chaos = true; o.alarm = true; caption('9h03.', 'Tous les postes sonnent en même temps.');
+    for (const T of techs) { T.ringing = true; T.mood = 2; } count(999); });
+  ev(16.4, () => { const d = introDest(0); if (d) { tone(70, 2.4, 'sawtooth', 0.07, -25, 0, d); noise(2.2, 0.12, 400, { dest: d, f1: 80 }); } });
+  ev(17.0, () => say(2, 'Bah. J’ai déjà vu ça sous Windows 95.', "Bah. J'ai déjà vu ça sous Windows 95.", 2.2));
+  ev(18.0, () => { o.boomT = o.t; introBoom(); });
+  // 4. silence. The team lead stands up.
+  ev(19.3, () => { o.chaos = false; o.caller = null; o.caption = null;
+    for (const T of techs) { T.ringing = false; T.mood = 1; }
+    const d = introDest(0); if (d) { tone(160, 0.25, 'square', 0.05, -100, 0, d); noise(0.3, 0.1, 900, { dest: d }); } });
+  ev(19.7, () => say(1, 'Bon. Les bugs, on va les régler… en vol.', 'Bon. Les bugs, on va les régler... en vol !', 2.8));
+  techs.forEach((T, i) => ev(21.6 + i * 0.12, () => { T.goggles = o.t; const d = introDest(T.pan); if (d) { tone(1400, 0.04, 'square', 0.04, 0, 0, d); tone(700, 0.08, 'triangle', 0.05, -200, 0.03, d); } }));
+  // 5. transition: the hangar doors
+  ev(INTRO_FIN, () => { o.bubbles.length = 0; o.alarm = false; SFX.whoosh(); });
+  ev(INTRO_FIN + 0.45, () => { const d = introDest(0); if (d) { noise(0.5, 0.25, 700, { dest: d }); tone(55, 0.5, 'square', 0.08, -15, 0, d); } introSting(); });
+  return o;
+}
+function introBoom() {   // the ticket counter blows up: 999+
+  if (!intro) return;
+  shake = Math.max(shake, 0.6);
+  for (let i = 0; i < 26; i++) {
+    const a = rand(0, TAU), v = rand(80, 260);
+    intro.sparks.push({ x: 416, y: 118, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, t: 0, life: rand(0.6, 1.2), col: pick([C.jaune, C.rose, '#fff', '#FF5A36']) });
+  }
+  const d = introDest(0.6); if (d) { noise(0.9, 0.3, 2200, { dest: d }); tone(220, 0.6, 'sawtooth', 0.06, -160, 0, d); }
+}
+const introNbsp = s => s.replace(/ ([!?:;»])/g, '\u00A0$1').replace(/« /g, '«\u00A0');   // French punctuation never alone on a line
+function introBubbleMake(who, s, t0, dur) {
+  const size = 16, font = `800 ${size}px ${F_UI}`;
+  const lines = wrap(introNbsp(s), 236, font);
+  let w = 0; for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
+  return { who, s, t0, dur, lines, w: w + 24, h: lines.length * (size + 4) + 16, size, font };
+}
+
+/* --- update --- */
+function updateIntro(dt) {
+  const o = intro;
+  if (!o) return;
+  if (pressed.start || pressed.pause) { skipIntro(); return; }
+  o.t += dt;
+  while (o.k < o.ev.length && o.ev[o.k][0] <= o.t) {
+    const fn = o.ev[o.k++][1];
+    try { fn(); } catch (err) { console.error('Intro', err); }
+  }
+  if (!intro) return;
+  // ticket counter: climbs toward its target (fast during the panic)
+  const rate = o.chaos ? 2.6 : 5;
+  o.shown += (o.counter - o.shown) * Math.min(1, dt * rate);
+  if (o.counter - o.shown < 0.5) o.shown = o.counter;
+  // panic: every phone rings, the callers all talk at once
+  if (o.chaos) {
+    o.chaosRing -= dt;
+    if (o.chaosRing <= 0) { o.chaosRing = 0.42; introRing(o.callerI % 5); o.callerI++; }
+    o.chaosCall -= dt;
+    if (o.chaosCall <= 0) { o.chaosCall = 0.7; const i = o.callerI % 5; o.caller = { s: INTRO_CALLS[(o.callerI >> 1) % INTRO_CALLS.length], t0: o.t, who: i }; }
+    shake = Math.max(shake, 0.08 + 0.16 * clamp((o.t - 16) / 3, 0, 1));
+    o.postits.forEach((p, i) => {
+      if (!p.off && o.t > 16.3 + i * 0.18) { p.off = true; p.vx = (p.x < 240 ? -1 : 1) * rand(20, 90); p.vy = rand(-160, -60); p.vr = rand(-5, 5); }
+    });
+  } else shake = Math.max(0, shake - dt * 2.5);
+  for (const p of o.postits) if (p.off) { p.vy += 420 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; }
+  for (const s of o.sparks) { s.t += dt; s.vy += 300 * dt; s.x += s.vx * dt; s.y += s.vy * dt; }
+  if (o.sparks.length && o.sparks.every(s => s.t > s.life)) o.sparks.length = 0;
+  o.bubbles = o.bubbles.filter(b => o.t < b.t0 + b.dur);
+  if (o.caller && o.t > o.caller.t0 + (o.chaos ? 0.9 : 2.6)) o.caller = null;
+  // the techs: blink, look at whoever speaks, the lead stands up
+  const speaker = o.bubbles.length ? o.bubbles[o.bubbles.length - 1].who : -1;
+  for (let i = 0; i < 5; i++) {
+    const T = o.techs[i];
+    T.ringT += dt;
+    T.blink -= dt; if (T.blink < -0.12) T.blink = rand(1.5, 4.5);
+    let lk = 0;
+    if (o.t > 19.3 && i !== 1) lk = T.x < 240 ? 1 : -1;              // everybody looks at the team lead
+    else if (speaker >= 0 && speaker !== i && !T.onPhone) lk = clamp((o.techs[speaker].x - T.x) / 80, -1, 1);
+    T.look += (lk - T.look) * Math.min(1, dt * 8);
+    if (i === 1 && o.t > 19.3) T.stand = Math.min(1, T.stand + dt * 2.6);
+    if (o.t > 19.3) T.onPhone = false;   // phones down
+  }
+  if (o.t >= INTRO_END) skipIntro();
+}
+
+/* --- drawing --- */
+function introGradients() {
+  if (introGfx) return introGfx;
+  const wall = ctx.createLinearGradient(0, 0, 0, 300);
+  wall.addColorStop(0, '#F7EEF3'); wall.addColorStop(1, '#EBDCE5');
+  const floor = ctx.createLinearGradient(0, 300, 0, INTRO_SH);
+  floor.addColorStop(0, '#CDBBC7'); floor.addColorStop(1, '#B9A3B3');
+  const sky = ctx.createLinearGradient(0, 70, 0, 232);
+  sky.addColorStop(0, '#8FD3FF'); sky.addColorStop(1, '#DDF3FF');
+  const red = ctx.createLinearGradient(0, 70, 0, 232);
+  red.addColorStop(0, '#2B0F2A'); red.addColorStop(1, '#8C1F3A');
+  introGfx = { wall, floor, sky, red };
+  return introGfx;
+}
+function introFace(T, hy, talking, t) {
+  // eyes, brows, mouth; T.mood: 0 calm, 1 determined, 2 panic
+  const lx = T.look * 2.2, ey = hy - 3, closed = T.blink < 0;
+  if (T.goggles >= 0 && T.goggles <= intro.t) {
+    const k = clamp((intro.t - T.goggles) / 0.22, 0, 1), gy = ey - (1 - k) * 60;
+    ctx.globalAlpha = k;
+    emoji('🥽', 0, gy, 30);
+    ctx.globalAlpha = 1;
+    if (k >= 1) { mouthSmile(hy); return; }
+  }
+  if (closed) {
+    ctx.strokeStyle = '#3A2A33'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-10, ey); ctx.lineTo(-4, ey); ctx.moveTo(4, ey); ctx.lineTo(10, ey); ctx.stroke();
+  } else {
+    const big = T.mood === 2 ? 5.6 : 4.6;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-7, ey, big, 0, TAU); ctx.arc(7, ey, big, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(58,42,51,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#2A1E26';
+    const pr = T.mood === 2 ? 1.7 : 2.3;
+    ctx.beginPath(); ctx.arc(-7 + lx, ey + 0.5, pr, 0, TAU); ctx.arc(7 + lx, ey + 0.5, pr, 0, TAU); ctx.fill();
+  }
+  // brows
+  ctx.strokeStyle = '#3A2A33'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  const b = T.mood === 2 ? -3 : T.mood === 1 ? 2.5 : 0;   // panic: raised in the middle; determined: frowning
+  ctx.beginPath();
+  ctx.moveTo(-12, ey - 8); ctx.lineTo(-3, ey - 8 + b);
+  ctx.moveTo(12, ey - 8); ctx.lineTo(3, ey - 8 + b);
+  ctx.stroke(); ctx.lineCap = 'butt';
+  // mouth
+  if (talking) {
+    const op = 2 + Math.abs(Math.sin(t * 17)) * 4;
+    ctx.fillStyle = '#5A1E2E'; ctx.beginPath(); ctx.ellipse(0, hy + 9, 5, op, 0, 0, TAU); ctx.fill();
+  } else if (T.mood === 2) {
+    ctx.strokeStyle = '#5A1E2E'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 4; i++) ctx.lineTo(-7 + i * 3.5, hy + 9 + (i % 2 ? -2 : 2));
+    ctx.stroke();
+  } else mouthSmile(hy);
+}
+function mouthSmile(hy) {
+  ctx.strokeStyle = '#5A1E2E'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, hy + 4, 6, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke(); ctx.lineCap = 'butt';
+}
+function introLimb(x1, y1, x2, y2, x3, y3, col, skin) {
+  ctx.strokeStyle = col; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(x3, y3, 5.5, 0, TAU); ctx.fill();
+}
+function introHandset(x, y, rot, col) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = col; rr(-4, -15, 8, 30, 4); ctx.fill();
+  rr(-7, -17, 11, 9, 4); ctx.fill(); rr(-7, 8, 11, 9, 4); ctx.fill();
+  ctx.restore();
+}
+function introRingFx(x, y, t, big) {   // ringing: waves + « DRING ! »
+  const a = 0.5 + 0.5 * Math.sin(t * 20);
+  ctx.strokeStyle = hexA(C.rose, 0.5 + 0.4 * a); ctx.lineWidth = 2.5;
+  for (let k = 1; k <= 2; k++) {
+    const r = 10 + k * 7 + a * 2;
+    ctx.beginPath(); ctx.arc(x, y, r, Math.PI + 0.35, Math.PI + 1.05); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r, -1.05, -0.35); ctx.stroke();
+  }
+  if (big !== false) {
+    const s = 1 + 0.12 * Math.sin(t * 30);
+    ctx.save(); ctx.translate(x, y - 32); ctx.scale(s, s); ctx.rotate(Math.sin(t * 13) * 0.12);
+    txt('DRING !', 0, 0, 15, C.rose, { font: F_TITLE, weight: 400, strokeColor: '#fff', lw: 5 });
+    ctx.restore();
+  }
+}
+function introTech(T, i, t) {
+  const o = intro, so = -40 * easeOutBack(clamp(T.stand, 0, 1));
+  const chaos = o.chaos;
+  const jit = chaos ? Math.sin(t * 47 + i * 3) * 1.6 : 0;
+  const talking = t < T.talkTo;
+  ctx.save();
+  ctx.translate(T.x, T.y); ctx.scale(T.s, T.s);
+  const sk = T.skin, sh = T.shirt;
+  // chair
+  ctx.fillStyle = '#4B3A49'; rr(-36, -78, 72, 70, 16); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.08)'; rr(-30, -72, 60, 20, 10); ctx.fill();
+  ctx.translate(jit, 0);
+  const hy = -88 + so;
+  // behind the body: hoodie hood / hair volume
+  if (T.id === 'dev') { ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, hy - 2, 27, 0, TAU); ctx.fill(); }
+  if (T.id === 'chef') { ctx.fillStyle = '#2B1B17'; ctx.beginPath(); ctx.arc(0, hy - 25, 10, 0, TAU); ctx.fill(); }
+  // torso
+  ctx.fillStyle = sh; rr(-31, -62 + so, 62, 120, 18); ctx.fill();
+  if (T.id === 'chef') {   // blazer + white shirt
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(9, -62 + so); ctx.lineTo(0, -36 + so); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C.prune2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -62 + so); ctx.lineTo(-2, -30 + so); ctx.moveTo(10, -62 + so); ctx.lineTo(2, -30 + so); ctx.stroke();
+  } else if (T.id === 'vet') {   // cardigan buttons
+    ctx.fillStyle = '#E8D9B8'; ctx.beginPath(); ctx.moveTo(-8, -62 + so); ctx.lineTo(8, -62 + so); ctx.lineTo(0, -40 + so); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5E4128'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(0, -34 + k * 11 + so, 2.2, 0, TAU); ctx.fill(); }
+  } else if (T.id === 'dev') {   // hoodie strings + pocket
+    ctx.strokeStyle = '#E8E8EE'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -60 + so); ctx.lineTo(-7, -42 + so); ctx.moveTo(6, -60 + so); ctx.lineTo(7, -42 + so); ctx.stroke();
+  } else if (T.id === 'stag') {  // lanyard + « BIENVENUE » badge
+    ctx.strokeStyle = C.rose; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(0, -40 + so); ctx.lineTo(9, -62 + so); ctx.stroke();
+    ctx.fillStyle = '#fff'; rr(-17, -42 + so, 34, 20, 3); ctx.fill(); ctx.strokeStyle = C.prune; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = C.prune; rr(-17, -42 + so, 34, 6, 3); ctx.fill();
+    txt('BIENVENUE', 0, -29 + so, 6.5, C.prune, { stroke: false });
+  } else if (T.id === 'net') {   // polo collar
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-12, -62 + so); ctx.lineTo(0, -52 + so); ctx.lineTo(12, -62 + so); ctx.closePath(); ctx.fill();
+  }
+  // neck + head
+  ctx.fillStyle = sk; rr(-7, hy + 12, 14, 12, 4); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, hy, 20, 0, TAU); ctx.fill();
+  // ears
+  ctx.beginPath(); ctx.arc(-20, hy + 2, 4.5, 0, TAU); ctx.arc(20, hy + 2, 4.5, 0, TAU); ctx.fill();
+  // hair & co.
+  if (T.id === 'dev') {
+    ctx.strokeStyle = shadeOf(sh); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, hy - 1, 22, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    ctx.fillStyle = '#4A3326'; ctx.beginPath(); ctx.ellipse(0, hy - 15, 15, 6, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,70,140,.55)'; ctx.lineWidth = 1.6;   // tired eyes
+    ctx.beginPath(); ctx.arc(-7, hy + 1, 4.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.moveTo(11.2, hy + 1.5); ctx.arc(7, hy + 1, 4.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  } else if (T.id === 'chef') {
+    ctx.fillStyle = '#2B1B17'; ctx.beginPath(); ctx.arc(0, hy - 4, 21, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-17, hy, 5, 11, 0.2, 0, TAU); ctx.ellipse(17, hy, 5, 11, -0.2, 0, TAU); ctx.fill();
+  } else if (T.id === 'vet') {
+    ctx.fillStyle = '#D9D4CF'; ctx.beginPath(); ctx.arc(-17, hy - 5, 7, 0, TAU); ctx.arc(17, hy - 5, 7, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-5, hy - 14, 6, 3, -0.3, 0, TAU); ctx.fill();
+  } else if (T.id === 'net') {
+    ctx.fillStyle = '#1F1A1A'; ctx.beginPath(); ctx.arc(0, hy - 5, 20.5, Math.PI * 1.08, Math.PI * 1.92); ctx.fill();
+    ctx.fillStyle = '#2A211E'; ctx.beginPath(); ctx.arc(0, hy + 6, 16, 0.08 * Math.PI, 0.92 * Math.PI); ctx.fill();   // beard
+  } else if (T.id === 'stag') {
+    ctx.fillStyle = '#B07A3E';
+    ctx.beginPath(); ctx.moveTo(-20, hy - 4);
+    for (let k = 0; k <= 6; k++) ctx.lineTo(-20 + k * 6.7, hy - 18 - (k % 2 ? 10 : 2) - (k === 3 ? 4 : 0));
+    ctx.lineTo(20, hy - 4); ctx.quadraticCurveTo(0, hy - 14, -20, hy - 4); ctx.fill();
+    if (o.t > 13 && o.t < 19.3) { emoji('💦', 24, hy - 16 + ((t * 30) % 10), 14); }
+  }
+  introFace(T, hy, talking, t);
+  if (T.id === 'net') { ctx.fillStyle = '#2A211E'; ctx.beginPath(); ctx.ellipse(0, hy + 6.5, 7, 2.6, 0, 0, TAU); ctx.fill(); if (talking) { ctx.fillStyle = '#5A1E2E'; ctx.beginPath(); ctx.ellipse(0, hy + 10, 4, 1.5 + Math.abs(Math.sin(t * 17)) * 3, 0, 0, TAU); ctx.fill(); } }
+  if (T.id === 'vet') {   // glasses + moustache
+    if (!(T.goggles >= 0 && T.goggles <= o.t - 0.2)) {
+      ctx.strokeStyle = '#4A3A2E'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(-7, hy - 3, 6.5, 0, TAU); ctx.moveTo(13.5, hy - 3); ctx.arc(7, hy - 3, 6.5, 0, TAU); ctx.moveTo(-0.5, hy - 3); ctx.lineTo(0.5, hy - 3); ctx.stroke();
+    }
+    ctx.fillStyle = '#CFC9C2'; ctx.beginPath(); ctx.ellipse(-5, hy + 6, 7, 3.2, 0.25, 0, TAU); ctx.ellipse(5, hy + 6, 7, 3.2, -0.25, 0, TAU); ctx.fill();
+  }
+  if (T.id === 'chef') {   // headset
+    ctx.strokeStyle = '#2E2E36'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, hy - 2, 23, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.fillStyle = '#2E2E36'; rr(-27, hy - 7, 8, 15, 3); ctx.fill(); rr(19, hy - 7, 8, 15, 3); ctx.fill();
+    ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(23, hy + 5); ctx.quadraticCurveTo(22, hy + 15, 8, hy + 13); ctx.stroke();
+    ctx.fillStyle = T.ringing ? (Math.sin(t * 20) > 0 ? '#FF3B30' : '#2E2E36') : T.onPhone ? '#34C759' : '#2E2E36';
+    ctx.beginPath(); ctx.arc(8, hy + 13, 3.2, 0, TAU); ctx.fill();
+  }
+  // arms
+  const shY = -54 + so;
+  const pickK = clamp((t - T.pickT) / 0.25, 0, 1);
+  const phoneArm = T.onPhone && T.id !== 'chef';
+  const chefTap = T.id === 'chef' && t - T.pickT < 0.9;
+  // left arm (screen left)
+  if (T.id === 'stag' && !phoneArm) introLimb(-27, shY, -40, -30 + so * 0.4, -30, -44 + so, sh, sk);   // holds the procedure
+  else if (T.id === 'dev' && t > 0.9 && t < 2.2) { introLimb(-27, shY, -36, -40, -14, hy + 16, sh, sk); introCan(-12, hy + 20, -0.5); }  // sip of energy drink
+  else introLimb(-27, shY, -36, -30, -20, -8, sh, sk);
+  // right arm
+  if (phoneArm) {
+    const hx = 22 + (1 - pickK) * 10, hyy = hy + 2 + (1 - pickK) * 60;
+    introLimb(27, shY, 38, shY - 6 * pickK, hx + 4, hyy + 8, sh, sk);
+    introHandset(hx, hyy, 0.25, T.handset);
+  } else if (chefTap) introLimb(27, shY, 38, shY - 8, 24, hy + 2, sh, sk);
+  else if (T.id === 'vet' && ((t > 0.5 && t < 1.8) || (t > 17.6 && t < 19.0))) {   // sip of coffee (even during the panic)
+    introLimb(27, shY, 36, -40, 12, hy + 12, sh, sk);
+    introMug(12, hy + 8, '#fff', false, t);
+  } else introLimb(27, shY, 36, -30, 20, -8, sh, sk);
+  if (T.id === 'stag' && !phoneArm) {   // the procedure, upside down (turned the right way up during the panic)
+    ctx.save(); ctx.translate(-34, -60 + so); ctx.rotate(-0.18 + (chaos ? Math.sin(t * 9) * 0.1 : 0));
+    ctx.fillStyle = '#fff'; ctx.fillRect(-17, -22, 34, 44); ctx.strokeStyle = '#9A8A94'; ctx.lineWidth = 1; ctx.strokeRect(-17, -22, 34, 44);
+    if (o.t < 15.5) ctx.rotate(Math.PI);
+    txt('PROCÉDURE', 0, -15, 5.5, C.rose, { stroke: false });
+    ctx.fillStyle = '#B9AEB5'; for (let k = 0; k < 5; k++) ctx.fillRect(-12, -8 + k * 5.5, k === 4 ? 14 : 24, 2);
+    ctx.restore();
+  }
+  // net admin: cables tangled around him
+  if (T.id === 'net') introCables(so, t, chaos);
+  ctx.restore();
+  // desk + items (not jittered)
+  ctx.save(); ctx.translate(T.x, T.y); ctx.scale(T.s, T.s);
+  introDesk(T, i, t);
+  ctx.restore();
+}
+function introCan(x, y, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = '#2FA35A'; rr(-6, -22, 12, 22, 3); ctx.fill();
+  ctx.fillStyle = '#C9D1D9'; ctx.fillRect(-6, -22, 12, 3);
+  ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.moveTo(1, -17); ctx.lineTo(-3, -9); ctx.lineTo(1, -9); ctx.lineTo(-1, -3); ctx.lineTo(4, -12); ctx.lineTo(0, -12); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function introFit(s, x, y, size, maxW, col, font, weight) {   // text shrunk to fit a width
+  ctx.font = `${weight} ${size}px ${font}`;
+  const w = ctx.measureText(s).width;
+  txt(s, x, y, w > maxW ? size * maxW / w : size, col, { stroke: false, font, weight });
+}
+function shadeOf(hex) { return hex === '#3C4150' ? '#2A2E3A' : C.prune2; }
+function introMug(x, y, col, xxl, t) {
+  const w = xxl ? 26 : 13, h = xxl ? 34 : 15;
+  ctx.fillStyle = col; rr(x - w / 2, y - h, w, h, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,50,70,.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = xxl ? 4 : 2.5; ctx.beginPath(); ctx.arc(x + w / 2, y - h / 2, xxl ? 8 : 4, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  if (xxl) { ctx.fillStyle = C.prune; ctx.fillRect(x - w / 2, y - h + 10, w, 11); txt('XXL', x, y - h + 15.5, 8, C.jaune, { stroke: false }); }
+  ctx.strokeStyle = 'rgba(150,130,140,.5)'; ctx.lineWidth = 1.5;   // steam
+  for (let k = -1; k <= 1; k += 2) {
+    ctx.beginPath();
+    for (let j = 0; j < 6; j++) ctx.lineTo(x + k * 4 + Math.sin(t * 4 + j + k) * 2.5, y - h - 3 - j * 3);
+    ctx.stroke();
+  }
+}
+function introCables(so, t, chaos) {
+  const cols = ['#FBC303', '#34C759', '#FF3B30'];
+  ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {   // from the switch, around the body, back down to the desk
+    const w = chaos ? Math.sin(t * 8 + k) * 5 : Math.sin(t * 1.5 + k) * 1.5;
+    ctx.strokeStyle = cols[k];
+    ctx.beginPath();
+    ctx.moveTo(24 + k * 10, -14);
+    ctx.bezierCurveTo(44 + k * 4, -40 + so, 30, -58 + k * 14 + so + w, -6 + k * 8, -50 + k * 16 + so);
+    ctx.bezierCurveTo(-34, -44 + k * 14 + so - w, -44, -20 + k * 8, -30 + k * 14, -6);
+    ctx.stroke();
+  }
+  // a coil of cable on the shoulder
+  ctx.strokeStyle = '#5AC8FA'; ctx.lineWidth = 2.5;
+  for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(-22 + k * 4, -60 + so, 7, 10, 0.3, 0, TAU); ctx.stroke(); }
+  // one around the neck
+  ctx.strokeStyle = '#FBC303'; ctx.beginPath(); ctx.ellipse(0, -64 + so, 16, 5, 0, 0, Math.PI); ctx.stroke();
+  // dangling RJ45 plugs
+  ctx.fillStyle = 'rgba(220,235,245,.95)'; ctx.strokeStyle = '#7A8A96'; ctx.lineWidth = 1;
+  for (const [x, y] of [[-30, -40 + so], [-36, -24 + so]]) { rr(x - 4, y - 3, 8, 7, 1.5); ctx.fill(); ctx.stroke(); }
+  ctx.lineCap = 'butt';
+}
+function introDesk(T, i, t) {
+  const o = intro, ring = T.ringing, px = T.phone[0], py = T.phone[1];
+  const shakeP = ring ? Math.sin(t * 60) * 2 : 0;
+  // items behind the desk edge first (monitors stand on the desk)
+  if (T.id === 'dev') {
+    for (const [mx, my, mw, mh] of [[-56, -52, 38, 28], [56, -52, 38, 28], [-52, -86, 34, 24]]) {
+      ctx.fillStyle = '#5AC8FA'; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 3 + mx); rr(mx - mw / 2 - 3, my - mh / 2 - 3, mw + 6, mh + 6, 6); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#2C2F38'; rr(mx - mw / 2, my - mh / 2, mw, mh, 4); ctx.fill();
+    }
+    ctx.fillStyle = '#4A4F5C'; ctx.fillRect(-55, -38, 6, 26); ctx.fillRect(53, -38, 6, 26);
+  } else if (T.id === 'chef') {
+    ctx.fillStyle = '#2C2F38'; rr(32, -66, 40, 30, 4); ctx.fill(); ctx.fillStyle = '#4A4F5C'; ctx.fillRect(49, -36, 6, 26);
+  } else if (T.id === 'vet') {   // beige CRT (seen from behind)
+    ctx.fillStyle = '#CFC3A6'; rr(-76, -58, 50, 46, 6); ctx.fill();
+    ctx.fillStyle = '#B9AC8E'; rr(-70, -50, 38, 38, 8); ctx.fill();
+    ctx.fillStyle = '#A2967A'; for (let k = 0; k < 4; k++) ctx.fillRect(-64, -44 + k * 7, 26, 2);
+    ctx.save(); ctx.translate(-51, -62); ctx.rotate(-0.08);
+    ctx.fillStyle = C.jaune; ctx.fillRect(-20, -9, 40, 14); txt('NE PAS ÉTEINDRE', 0, -2, 5, C.texte, { stroke: false }); ctx.restore();
+  } else if (T.id === 'net') {   // network switch with blinking LEDs
+    ctx.fillStyle = '#2C2F38'; rr(14, -24, 52, 16, 3); ctx.fill();
+    for (let k = 0; k < 8; k++) { ctx.fillStyle = (Math.sin(t * (7 + k) + k * 2) > (o.chaos ? -0.6 : 0.2)) ? (k % 3 ? '#34C759' : '#FF9500') : '#1A1C22'; ctx.fillRect(19 + k * 5.6, -20, 3.4, 3); }
+    ctx.fillStyle = '#4A4F5C'; for (let k = 0; k < 8; k++) ctx.fillRect(19 + k * 5.6, -14, 4, 3.6);
+  } else if (T.id === 'stag') {
+    ctx.fillStyle = '#2C2F38'; rr(-76, -62, 40, 30, 4); ctx.fill(); ctx.fillStyle = '#4A4F5C'; ctx.fillRect(-59, -32, 6, 22);
+  }
+  // desk top + front
+  ctx.fillStyle = '#FFFFFF'; rr(-74, -12, 148, 14, 4); ctx.fill();
+  ctx.fillStyle = '#D7C4D0'; ctx.fillRect(-70, 1, 140, 50);
+  ctx.fillStyle = '#C3ADBC'; ctx.fillRect(-70, 45, 140, 6);
+  ctx.strokeStyle = 'rgba(110,39,84,.25)'; ctx.lineWidth = 1.5; ctx.strokeRect(-70, 1, 140, 50);
+  // name plate
+  ctx.fillStyle = C.prune; rr(-64, 7, 128, 34, 8); ctx.fill();
+  ctx.fillStyle = C.jaune; rr(-64, 7, 6, 34, 3); ctx.fill();
+  introFit(T.tag, 3, 17, 12.5, 112, '#fff', F_UI, 800);
+  introFit(T.sub, 3, 32, 10, 112, C.jaune, F_FUN, 700);
+  // items on the desk
+  if (T.id === 'dev') {
+    if (!(t > 0.9 && t < 2.2)) introCan(36, -6, 0);   // energy drink (generic) + an empty one lying down
+
+    ctx.save(); ctx.translate(56, -6); ctx.rotate(Math.PI / 2); ctx.fillStyle = '#2FA35A'; rr(-5, -9, 10, 18, 3); ctx.fill(); ctx.restore();
+    if (!T.onPhone) {   // smartphone on the desk
+      ctx.save(); ctx.translate(px + shakeP, py - 3);
+      ctx.fillStyle = '#1C1E24'; rr(-9, -4, 18, 7, 2); ctx.fill();
+      if (ring) { ctx.fillStyle = '#5AC8FA'; rr(-7, -3, 14, 4, 1); ctx.fill(); }
+      ctx.restore();
+    }
+  } else if (T.id === 'chef') {
+    introMug(-46, -6, '#fff', true, t);
+  } else if (T.id === 'vet') {
+    ctx.save(); ctx.translate(px + shakeP, py);   // rotary phone
+    ctx.fillStyle = '#8E2430'; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(-12, -14); ctx.lineTo(12, -14); ctx.lineTo(16, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#F0E6D8'; ctx.beginPath(); ctx.arc(0, -7, 5.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8E2430'; ctx.beginPath(); ctx.arc(0, -7, 1.8, 0, TAU); ctx.fill();
+    if (!T.onPhone) { introHandset(0, -17 - (ring ? Math.abs(Math.sin(t * 25)) * 3 : 0), Math.PI / 2, '#8E2430'); }
+    ctx.restore();
+    if (!((t > 0.5 && t < 1.8) || (t > 17.6 && t < 19.0))) introMug(60, -6, '#fff', false, t);
+  } else if (T.id === 'net' || T.id === 'stag') {
+    ctx.save(); ctx.translate(px + shakeP, py);   // desk phone
+    ctx.fillStyle = '#7B8494'; rr(-15, -12, 30, 12, 3); ctx.fill();
+    ctx.fillStyle = '#C9D7E3'; ctx.fillRect(-11, -10, 10, 5);
+    ctx.fillStyle = '#E9EDF2'; for (let k = 0; k < 6; k++) ctx.fillRect(2 + (k % 3) * 4, -10 + ((k / 3) | 0) * 4, 3, 2.5);
+    if (!T.onPhone) introHandset(0, -15 - (ring ? Math.abs(Math.sin(t * 25)) * 3 : 0), Math.PI / 2, T.handset);
+    ctx.restore();
+    if (T.id === 'stag') { ctx.fillStyle = C.jaune; ctx.save(); ctx.translate(-12, -14); ctx.rotate(0.1); ctx.fillRect(-9, -9, 18, 18); ctx.restore(); }
+  }
+  if (ring) {
+    const rx = T.id === 'chef' ? 0 : px, ry = T.id === 'chef' ? -88 + -40 * (T.stand > 0 ? 1 : 0) : py - 14;
+    introRingFx(rx, ry, t + i, !o.chaos || i % 2 === ((t * 2) | 0) % 2);
+  }
+}
+function introBug(o, t) {   // the giant bug, in the window (original drawing)
+  const rise = clamp((o.t - 16.3) / 2.4, 0, 1);
+  if (rise <= 0) return;
+  const k = 1 - Math.pow(1 - rise, 3);
+  const cx = 240 + Math.sin(t * 1.3) * 6, cy = 330 - k * 190;
+  ctx.save();
+  ctx.translate(cx, cy);
+  // legs
+  ctx.strokeStyle = '#140814'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  for (let s = -1; s <= 1; s += 2) for (let j = 0; j < 3; j++) {
+    const w = Math.sin(t * 6 + j * 2 + s) * 6;
+    ctx.beginPath(); ctx.moveTo(s * 40, 20 + j * 22); ctx.lineTo(s * 86, 4 + j * 26 + w); ctx.lineTo(s * 104, 40 + j * 30 + w); ctx.stroke();
+  }
+  // antennae
+  ctx.lineWidth = 4;
+  for (let s = -1; s <= 1; s += 2) {
+    ctx.beginPath(); ctx.moveTo(s * 14, -40); ctx.quadraticCurveTo(s * 40, -90 + Math.sin(t * 4 + s) * 8, s * 66, -76); ctx.stroke();
+    ctx.fillStyle = '#FF3B30'; ctx.beginPath(); ctx.arc(s * 66, -76, 5, 0, TAU); ctx.fill();
+  }
+  ctx.lineCap = 'butt';
+  // body + head
+  ctx.fillStyle = '#1E0C22';
+  ctx.beginPath(); ctx.ellipse(0, 52, 56, 64, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -16, 40, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#3A1A40'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(0, 112); ctx.stroke();
+  for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(0, 40 + j * 22, 50 - j * 6, 10, 0, 0.1, Math.PI - 0.1); ctx.stroke(); }
+  // eyes
+  const glow = 0.7 + 0.3 * Math.sin(t * 8);
+  ctx.fillStyle = hexA('#FF3B30', 0.35 * glow); ctx.beginPath(); ctx.arc(-16, -20, 17, 0, TAU); ctx.arc(16, -20, 17, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#FF3B30'; ctx.beginPath(); ctx.arc(-16, -20, 10, 0, TAU); ctx.arc(16, -20, 10, 0, TAU); ctx.fill();
+  ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.arc(-14, -22, 3.5, 0, TAU); ctx.arc(18, -22, 3.5, 0, TAU); ctx.fill();
+  // mandibles
+  ctx.fillStyle = '#140814';
+  for (let s = -1; s <= 1; s += 2) { ctx.beginPath(); ctx.moveTo(s * 8, 8); ctx.quadraticCurveTo(s * 26, 22, s * 6, 30 + Math.sin(t * 10) * 3); ctx.lineTo(s * 4, 14); ctx.closePath(); ctx.fill(); }
+  // a little bit of code on its shell
+  txt('</>', 0, 74, 18, hexA(C.rose, 0.8), { stroke: false });
+  ctx.restore();
+}
+function introWall(o, t) {
+  const g = introGradients();
+  ctx.fillStyle = g.wall; ctx.fillRect(-60, 0, 600, 300);
+  ctx.fillStyle = g.floor; ctx.fillRect(-60, 296, 600, INTRO_SH - 296 + 400);
+  ctx.fillStyle = 'rgba(110,39,84,.10)'; for (let y = 330; y < INTRO_SH + 300; y += 46) ctx.fillRect(-60, y, 600, 2);
+  ctx.fillStyle = '#C9B2C1'; ctx.fillRect(-60, 292, 600, 8);   // skirting board
+  // window
+  const wx = 136, wy = 72, ww = 208, wh = 160;
+  ctx.save(); rr(wx, wy, ww, wh, 6); ctx.clip();
+  const red = clamp((o.t - 16) / 1.5, 0, 1) * (o.t < INTRO_FIN + 1 ? 1 : 0);
+  ctx.fillStyle = g.sky; ctx.fillRect(wx, wy, ww, wh);
+  if (red > 0) { ctx.globalAlpha = red; ctx.fillStyle = g.red; ctx.fillRect(wx, wy, ww, wh); ctx.globalAlpha = 1; }
+  ctx.fillStyle = hexA('#FFFFFF', 0.85 * (1 - red));
+  for (let k = 0; k < 3; k++) {
+    const cx = wx + ((k * 90 + t * 8) % (ww + 80)) - 40, cy = wy + 30 + k * 38;
+    ctx.beginPath(); ctx.arc(cx, cy, 13, 0, TAU); ctx.arc(cx + 15, cy - 6, 15, 0, TAU); ctx.arc(cx + 31, cy, 12, 0, TAU); ctx.fill();
+  }
+  // other office towers far away
+  ctx.fillStyle = hexA(red > 0.5 ? '#3A1530' : '#A9C9DE', 1);
+  for (const [bx, bh] of [[146, 60], [178, 92], [222, 48], [262, 80], [300, 64], [330, 96]]) ctx.fillRect(bx, wy + wh - bh, 26, bh);
+  introBug(o, t);
+  ctx.restore();
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 8; rr(wx, wy, ww, wh, 6); ctx.stroke();
+  ctx.strokeStyle = '#C9B2C1'; ctx.lineWidth = 2; rr(wx - 4, wy - 4, ww + 8, wh + 8, 8); ctx.stroke();
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(wx + ww / 2 - 3, wy, 6, wh);
+  // wall clock
+  const cx = 66, cy = 108;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 31, 0, TAU); ctx.fill();
+  ctx.strokeStyle = C.prune; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = C.prune; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; ctx.fillRect(cx + Math.cos(a) * 24 - 1.5, cy + Math.sin(a) * 24 - 1.5, 3, 3); }
+  const mins = o.t < 1.5 ? 58 : o.t < 3 ? 59 : o.t < 9 ? 60 : o.t < 13 ? 61 : o.t < 16 ? 62 : 63;
+  const mA = (mins % 60) / 60 * TAU - Math.PI / 2, hA = (8 + mins / 60) / 12 * TAU - Math.PI / 2;
+  ctx.strokeStyle = C.texte; ctx.lineCap = 'round';
+  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hA) * 14, cy + Math.sin(hA) * 14); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(mA) * 22, cy + Math.sin(mA) * 22); ctx.stroke();
+  ctx.lineCap = 'butt';
+  const hh = Math.floor((8 * 60 + mins) / 60), mm = (8 * 60 + mins) % 60;
+  txt(`${hh}h${String(mm).padStart(2, '0')}`, cx, cy + 46, 13, C.prune, { strokeColor: '#F7EEF3', lw: 4 });
+  // ticket counter (LED display) + alarm light
+  const bx = 360, by = 80, bw = 108, bh = 76, boom = o.boomT >= 0 ? o.t - o.boomT : -1;
+  const shk = boom >= 0 && boom < 0.5 ? (1 - boom / 0.5) * 6 : 0;
+  ctx.save(); ctx.translate(rand(-1, 1) * shk, rand(-1, 1) * shk);
+  ctx.fillStyle = '#2A1A28'; rr(bx, by, bw, bh, 10); ctx.fill();
+  ctx.strokeStyle = C.prune; ctx.lineWidth = 3; ctx.stroke();
+  txt('TICKETS EN ATTENTE', bx + bw / 2, by + 13, 8, '#E9D6E2', { stroke: false });
+  const n = boom >= 0 ? '999+' : String(Math.round(o.shown));
+  const big = boom >= 0 ? 1 + 0.15 * Math.max(0, 1 - boom * 3) + 0.04 * Math.sin(t * 14) : 1;
+  ctx.save(); ctx.translate(bx + bw / 2, by + 46); ctx.scale(big, big);
+  const col = o.shown > 300 || boom >= 0 ? (Math.sin(t * 16) > 0 || boom < 0 ? '#FF3B30' : C.jaune) : C.jaune;
+  txt(n, 0, 0, n.length > 3 ? 30 : 34, col, { font: F_TITLE, weight: 400, stroke: false });
+  ctx.restore();
+  if (boom >= 0) {   // cracked screen
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(bx + 80, by + 20); ctx.lineTo(bx + 66, by + 40); ctx.lineTo(bx + 74, by + 52); ctx.lineTo(bx + 58, by + 72);
+    ctx.moveTo(bx + 66, by + 40); ctx.lineTo(bx + 96, by + 46); ctx.stroke();
+  }
+  ctx.restore();
+  // alarm light
+  const lx = bx + bw / 2, ly = by - 4;
+  ctx.fillStyle = '#5B4A57'; rr(lx - 16, ly - 3, 32, 7, 2); ctx.fill();
+  const on = o.alarm;
+  ctx.fillStyle = on ? (Math.sin(t * 12) > 0 ? '#FF3B30' : '#FF7A6E') : '#B8A9B3';
+  ctx.beginPath(); ctx.arc(lx, ly - 3, 11, Math.PI, 0); ctx.fill();
+  // post-its
+  for (const p of o.postits) {
+    if (p.y > INTRO_SH + 40) continue;
+    ctx.save(); ctx.translate(p.x + 18, p.y + 16); ctx.rotate(p.r);
+    ctx.fillStyle = p.col; ctx.fillRect(-19, -17, 38, 34);
+    ctx.fillStyle = 'rgba(0,0,0,.06)'; ctx.fillRect(-19, 11, 38, 6);
+    const words = p.s.split(' ');
+    words.forEach((w, j) => txt(w, 0, -3 + (j - (words.length - 1) / 2) * 9, w.length > 8 ? 5.5 : 7.5, C.texte, { stroke: false, font: F_FUN, weight: 700 }));
+    ctx.restore();
+  }
+}
+function introAlarmBeams(o, t) {
+  if (!o.alarm) return;
+  const lx = 414, ly = 73, a = t * 5;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = 'rgba(255,40,40,.16)';
+  for (let k = 0; k < 2; k++) {
+    const b = a + k * Math.PI;
+    ctx.beginPath(); ctx.moveTo(lx, ly);
+    ctx.lineTo(lx + Math.cos(b - 0.22) * 700, ly + Math.sin(b - 0.22) * 700);
+    ctx.lineTo(lx + Math.cos(b + 0.22) * 700, ly + Math.sin(b + 0.22) * 700);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = `rgba(255,30,60,${0.06 + 0.06 * Math.sin(t * 12)})`; ctx.fillRect(-60, 0, 600, INTRO_SH + 300);
+}
+function introCaption(o) {
+  const c = o.caption; if (!c) return;
+  const age = o.t - c.t0, full = c.s + ' ' + c.sub;
+  const n = Math.min(full.length, Math.floor(age * 34));
+  const a = Math.min(1, age / 0.2);
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(42,26,40,.88)'; rr(20, 12, W - 40, 46, 14); ctx.fill();
+  ctx.fillStyle = C.jaune; rr(20, 12, 8, 46, 4); ctx.fill();
+  const shown = full.slice(0, n), head = shown.slice(0, c.s.length), tail = shown.slice(c.s.length);
+  ctx.font = `400 22px ${F_TITLE}`; const w1 = ctx.measureText(c.s + ' ').width;
+  ctx.font = `700 17px ${F_FUN}`; const w2 = ctx.measureText(c.sub).width;
+  const x0 = W / 2 - (w1 + w2) / 2;
+  txt(head, x0, 35, 22, C.jaune, { font: F_TITLE, weight: 400, stroke: false, align: 'left' });
+  if (tail) txt(tail.trim(), x0 + w1, 36, 17, '#fff', { font: F_FUN, weight: 700, stroke: false, align: 'left' });
+  if (n < full.length && Math.floor(o.t * 6) % 2) { ctx.fillStyle = '#fff'; ctx.fillRect(x0 + (n <= c.s.length ? ctx.measureText(head).width : w1 + ctx.measureText(tail.trim()).width) + 3, 26, 2, 20); }
+  ctx.restore();
+}
+function introBubbles(o) {
+  for (const b of o.bubbles) {
+    const T = o.techs[b.who];
+    const age = o.t - b.t0, pop = Math.min(1, age / 0.18);
+    const headX = T.x, headTop = T.y + (-88 - 26 - 40 * (T.stand > 0 ? easeOutBack(clamp(T.stand, 0, 1)) : 0)) * T.s;
+    const bx = clamp(headX - b.w / 2, 8, W - 8 - b.w), by = Math.max(64, headTop - 14 - b.h);
+    ctx.save();
+    ctx.translate(headX, by + b.h); ctx.scale(0.6 + 0.4 * pop, 0.6 + 0.4 * pop); ctx.translate(-headX, -(by + b.h));
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = C.prune; ctx.lineWidth = 3;
+    rr(bx, by, b.w, b.h, 14); ctx.fill(); ctx.stroke();
+    const tx = clamp(headX, bx + 18, bx + b.w - 18);
+    ctx.beginPath(); ctx.moveTo(tx - 9, by + b.h - 1.5); ctx.lineTo(tx + (headX - tx) * 0.5, by + b.h + 12); ctx.lineTo(tx + 9, by + b.h - 1.5); ctx.closePath();
+    ctx.fill(); ctx.beginPath(); ctx.moveTo(tx - 9, by + b.h); ctx.lineTo(tx + (headX - tx) * 0.5, by + b.h + 12); ctx.lineTo(tx + 9, by + b.h); ctx.stroke();
+    ctx.fillStyle = C.texte; ctx.font = b.font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    b.lines.forEach((l, j) => ctx.fillText(l, bx + b.w / 2, by + 8 + (b.size + 4) * j + b.size / 2 + 2));
+    ctx.restore();
+  }
+}
+function introCallerStrip(o, y) {   // what the caller says, at the other end of the line (subtitle)
+  const c = o.caller; if (!c) return;
+  const a = Math.min(1, (o.t - c.t0) / 0.15);
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(255,255,255,.94)'; rr(24, y, W - 48, 62, 16); ctx.fill();
+  ctx.strokeStyle = C.rose; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
+  emoji('📞', 54, y + 31, 26, Math.sin(o.t * 30) * 0.15);
+  txt("AU BOUT DU FIL", 80, y + 16, 10, C.rose, { stroke: false, align: 'left' });
+  txt(`« ${c.s} »`, 80, y + 40, c.s.length > 34 ? 14 : 17, C.texte, { font: F_FUN, weight: 700, stroke: false, align: 'left' });
+  ctx.restore();
+}
+function introSpotlight(o, t) {
+  const k = clamp((o.t - 19.3) / 0.4, 0, 1);
+  if (k <= 0 || o.t > INTRO_FIN + 0.5) return;
+  const T = o.techs[1];
+  ctx.save();
+  ctx.fillStyle = `rgba(20,8,20,${0.42 * k})`;
+  ctx.beginPath(); ctx.rect(-60, 0, 600, INTRO_SH + 300);
+  ctx.ellipse(T.x, T.y - 60, 92, 120, 0, 0, TAU, true);
+  ctx.fill('evenodd');
+  ctx.restore();
+}
+function introDoors(p, card, t) {   // hangar doors: p = 0 open … 1 closed (whole canvas)
+  if (p <= 0) return;
+  const half = W / 2, e = p < 1 ? 1 - Math.pow(1 - p, 3) : 1, dw = half * e;
+  for (let s = 0; s < 2; s++) {
+    const x0 = s ? W - dw : 0;
+    ctx.fillStyle = '#5E2449'; ctx.fillRect(x0, 0, dw, H);
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    for (let y = 30; y < H; y += 56) ctx.fillRect(x0, y, dw, 4);
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    for (let y = 58; y < H; y += 56) ctx.fillRect(x0, y, dw, 2);
+    // hazard stripes on the inner edge
+    const ex = s ? x0 : x0 + dw - 22;
+    ctx.save(); ctx.beginPath(); ctx.rect(ex, 0, 22, H); ctx.clip();
+    ctx.fillStyle = '#2A1A28'; ctx.fillRect(ex, 0, 22, H);
+    ctx.fillStyle = C.jaune;
+    for (let y = -30; y < H + 30; y += 28) { ctx.beginPath(); ctx.moveTo(ex, y); ctx.lineTo(ex + 22, y - 16); ctx.lineTo(ex + 22, y - 2); ctx.lineTo(ex, y + 14); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    // rivets
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    const rx = s ? x0 + 34 : x0 + dw - 40;
+    for (let y = 44; y < H; y += 56) { ctx.beginPath(); ctx.arc(rx, y, 3, 0, TAU); ctx.fill(); }
+  }
+  if (!card) return;
+  // title card
+  const k = clamp((t - 0.05) / 0.35, 0, 1), sc = easeOutBack(k);
+  const avail = Math.min(H, menuTopLogical() - 8), cy = avail * 0.46;
+  ctx.save();
+  ctx.globalAlpha = k;
+  ctx.translate(W / 2, cy); ctx.scale(sc, sc); ctx.translate(-W / 2, -cy);
+  panel(34, cy - 122, W - 68, 236);
+  txt('LE HANGAR', W / 2, cy - 54, 54, C.prune, { font: F_TITLE, weight: 400, strokeColor: C.jaune, lw: 10 });
+  txt('Choisissez votre appareil.', W / 2, cy - 2, 20, C.rose, { strokeColor: '#fff', lw: 5 });
+  wrapTxt('Les bugs ne vont pas se résoudre tout seuls !', W / 2, cy + 36, W - 130, 19, C.texte);
+  ctx.restore();
+  // the chosen plane crosses the card
+  const fx = -60 + (W + 120) * clamp((t - 0.25) / 1.9, 0, 1);
+  if (t > 0.25 && t < 2.3) drawPlane(fx, cy + 168 + Math.sin(t * 5) * 4, 0.35, 1.4, planeId);
+}
+function renderIntro() {
+  const o = intro;
+  if (!o) return;
+  const t = time, mt = menuTopLogical();
+  const avail = Math.max(300, mt - 6);
+  const k = Math.min(1, avail / INTRO_SH);
+  ctx.fillStyle = '#EBDCE5'; ctx.fillRect(0, 0, W, H);
+  const sw = W * k, ox = (W - sw) / 2, oy = Math.max(0, (avail - INTRO_SH * k) * 0.35);
+  ctx.save();
+  if (shake > 0) ctx.translate(rand(-1, 1) * shake * 10, rand(-1, 1) * shake * 10);
+  ctx.translate(ox, oy); ctx.scale(k, k);
+  introWall(o, t);
+  introAlarmBeams(o, t);
+  o.techs.forEach((T, i) => { if (T.y < 400) introTech(T, i, t); });
+  o.techs.forEach((T, i) => { if (T.y >= 400) introTech(T, i, t); });
+  introSpotlight(o, t);
+  for (const s of o.sparks) if (s.t < s.life) { ctx.globalAlpha = 1 - s.t / s.life; ctx.fillStyle = s.col; ctx.fillRect(s.x - 3, s.y - 3, 6, 6); }
+  ctx.globalAlpha = 1;
+  introBubbles(o);
+  introCaption(o);
+  introCallerStrip(o, 616);
+  ctx.restore();
+  // fill what lies under the scene (between the scene and the HTML menu)
+  if (o.t >= INTRO_FIN) introDoors((o.t - INTRO_FIN) / 0.45, o.t >= INTRO_FIN + 0.35, o.t - INTRO_FIN - 0.35);
+}
+function drawIntroOut() {   // over the hangar: the doors open
+  const p = (time - introOutAt) / 0.7;
+  if (p >= 1 || state !== 'hangar') { introOutAt = -1; return; }
+  introDoors(1 - p * p, false, 0);
+}
+
+/* =====================================================================
    BOUCLE
    ===================================================================== */
 function resolveTrack(x, def) { return (x && typeof x === 'object') ? x : (TRACKS[x || def] || TRACKS[def]); }
 function desiredTrack() {
+  if (state === 'intro') return introTrack();
   if (state === 'title' || state === 'hangar' || state === 'victory') return TRACKS.title;
   if ((state === 'play' || state === 'pause') && L) {
     if (boss) return boss.dying > 0 ? null : resolveTrack(L.bossMusic, 'boss');
@@ -2196,11 +3012,12 @@ function update(dt) {
     if (lk && state === 'play') { lockLine = pick(LOCK_LINES); doPause(); SFX.alarm(); lockKey = key; }
     else if (key !== lockKey) { lockKey = key; if (state === 'title') showTitleMenu(); else if (state === 'pause') showPauseMenu(); }
   }
-  musicDuck = state === 'pause' || !!(panic && panic.on && Voice.busy());
+  musicDuck = state === 'pause' || !!(panic && panic.on && Voice.busy()) || (state === 'intro' && introDuck());
   applySound();
   Music.set(desiredTrack());
   if (state === 'play' && player && !player.dead) for (const e of enemies) if (e.blab && e.y > 20) { e.blab = false; SFX.blabla(e.d.voice || 1); }
 
+  if (state === 'intro') { updateIntro(dt); return; }
   if (state === 'hangar') { updateHangar(dt); return; }
   if (state === 'title' || state === 'boot') { if (pressed.start && primaryAction) primaryAction(); return; }
   if (state === 'pause') { if (pressed.pause) resume(); else if (pressed.start && primaryAction) primaryAction(); return; }
@@ -3042,6 +3859,7 @@ function renderVictory() {
 }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (state === 'intro') { renderIntro(); return; }
   ctx.save();
   if (shake > 0) ctx.translate(rand(-1, 1) * shake * 14, rand(-1, 1) * shake * 14);
   drawBackground();
@@ -3056,6 +3874,7 @@ function render() {
   else if (state === 'clear' && endT > 0.3) renderClear();
   else if (state === 'victory') renderVictory();
   if (state === 'play' && soundMode) txt(SOUND_ICONS[soundMode], W - 22, 64, 14, C.prune, { stroke: false });
+  if (introOutAt >= 0) drawIntroOut();
 }
 
 /* =====================================================================
@@ -3113,6 +3932,10 @@ if (TEST) window.__hds = {
   get glpi() { return glpi; }, get rush() { return rushNow; }, get scroll() { return scroll; }, get pickups() { return pickups; },
   get audio() { return { mode: soundMode, ctx: AC && AC.state, gain: master ? master.gain.value : null, boost: soundBoost() }; },
   next: () => nextLevel(), send: () => sendScores(), clear: () => levelClear(),
+  get introT() { return intro ? intro.t : -1; }, skipIntro: () => skipIntro(),
+  get intro() { return intro ? { t: intro.t, rings: intro.rings, said: intro.said, caller: intro.caller && intro.caller.s,
+    bubbles: intro.bubbles.map(b => b.s), caption: intro.caption && intro.caption.s, jumped: intro.jumped } : null; },
+  introTap: () => introTap(),
 };
 })();
 
