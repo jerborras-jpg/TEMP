@@ -272,7 +272,7 @@ let musicDuck = false;
 function applySound() {
   if (!AC) return;
   const t = AC.currentTime;
-  master.gain.setTargetAtTime(soundMode === 2 ? 0 : 0.75, t, 0.05);
+  master.gain.setTargetAtTime(soundMode === 2 ? 0 : 0.75 * soundBoost(), t, 0.05);   // boost: boss rush (see rushK)
   musicBus.gain.setTargetAtTime(soundMode !== 0 ? 0 : musicDuck ? 0.08 : 0.3, t, 0.12);
 }
 function cycleSound() {
@@ -454,6 +454,14 @@ const SFX = {
   beamFire() { noise(1.3, 0.2, 3000, { type: 'bandpass', f1: 400, q: 1 }); tone(70, 1.3, 'sawtooth', 0.09, 30); },
   alarm()   { for (let i = 0; i < 4; i++) tone(880, 0.25, 'sawtooth', 0.05, -300, i * 0.5); },
   blocked() { if (limit('blocked', 50)) tone(rand(1100, 1400), 0.04, 'sine', 0.03, 400); },
+  glpi() {      // ticket printed: dot-matrix printer head, paper tear, little "ding"
+    for (let i = 0; i < 9; i++) noise(0.03, 0.12, 3200, { type: 'bandpass', f1: 2400, q: 6, delay: i * 0.045 });
+    for (let i = 0; i < 9; i++) tone(i % 2 ? 190 : 230, 0.03, 'square', 0.02, 0, i * 0.045);
+    noise(0.2, 0.09, 6000, { type: 'highpass', f1: 2500, delay: 0.46 });
+    tone(1568, 0.3, 'sine', 0.05, 0, 0.7); tone(2093, 0.4, 'sine', 0.03, 0, 0.78);
+  },
+  glpiClose() { if (limit('glpiClose', 70)) { tone(rand(700, 820), 0.05, 'triangle', 0.035, 500); tone(1760, 0.04, 'sine', 0.015, 0, 0.04); } },
+  glpiOff()   { tone(900, 0.12, 'triangle', 0.04, -300); tone(600, 0.2, 'triangle', 0.035, -250, 0.1); },
   win() {
     const m = [[523, 0], [659, .12], [784, .24], [1046, .36], [784, .6], [1046, .72], [1319, .96], [1568, 1.2]];
     m.forEach(([f, t]) => { tone(f, 0.22, 'square', 0.05, 0, t); tone(f / 2, 0.22, 'triangle', 0.08, 0, t); });
@@ -614,6 +622,7 @@ const PICKS = {
   battery: { em:'🔋', w:20, msg:'BOUCLIER RECHARGÉ' },
   bomb:    { em:'💣', w:12, msg:'+1 SUPER BOMBE' },
   life:    { em:'🍕', w:8,  msg:'PIZZA ! +1 PATIENCE' },
+  glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
 };
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
@@ -1024,13 +1033,14 @@ function startLevel(idx) {
   boss = null; levelTime = 0; shake = 0; flashFx = null; bombFx = null; warnT = 0; events = [];
   stats = { kills: 0, blocked: 0, bombs: 0, hits: 0 };
   levelStartScore = score;
-  panicReset(); Voice.stop();
+  panicReset(); Voice.stop(); glpi = null; rushNow = 0;
   Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, dead: false, deadT: 0, fireCd: 0 });
   buildBg(L.bg); resetSheets();
   try { L.script(api); } catch (err) { console.error('Erreur dans le script du niveau', L.id, err); }
   const bt = L.bossAt || 92;
   at(bt - 4, () => { warnT = 3.5; SFX.alarm(); });
   at(bt, spawnBoss);
+  at(Math.round(bt * 0.48), glpiDrop);   // GLPI met at least once per level
   hideMenu();
   state = 'play';
   document.body.classList.add('playing');
@@ -1054,7 +1064,7 @@ function retryLevel() {
 }
 function goTitle(view) {
   if (view) titleView = view;
-  state = 'title'; boss = null; enemies = []; panic = null; Voice.stop(); eBullets = []; pBullets = []; pickups = []; banners = []; floaters = [];
+  state = 'title'; boss = null; enemies = []; panic = null; glpi = null; Voice.stop(); eBullets = []; pBullets = []; pickups = []; banners = []; floaters = [];
   L = null;
   buildBg(LEVELS[0] && LEVELS[0].bg); resetSheets();
   document.body.classList.remove('playing');
@@ -1551,6 +1561,43 @@ function drawPanic() {
   }
 }
 
+/* =====================================================================
+   BOSS RUSH: as the boss approaches (panic window -> boss arrival) the
+   background scrolls faster and faster and the sound swells; once the boss
+   is there everything eases back to normal in RUSH_OUT seconds.
+   ===================================================================== */
+const RUSH_PEAK = 2.7, RUSH_VOL = 0.4, RUSH_BOSS_VOL = 0.08, RUSH_OUT = 2;
+let rushNow = 0;   // 0 = normal speed … 1 = peak (updated every frame)
+function rushK() {
+  if (state !== 'play' || !L) return 0;
+  const bt = L.bossAt || 92, cfg = panicCfg(), t0 = bt - ((cfg && cfg.lead) || 14);
+  if (levelTime <= t0) return 0;
+  if (levelTime < bt) { const k = (levelTime - t0) / (bt - t0); return k * k * (3 - 2 * k); }
+  const u = (levelTime - bt) / RUSH_OUT;
+  return u >= 1 ? 0 : 1 - u * u * (3 - 2 * u);
+}
+/* master volume multiplier: +40 % at the peak, a touch louder during the boss fight */
+function soundBoost() {
+  if (state !== 'play') return 1;
+  return 1 + Math.max(RUSH_VOL * rushNow, boss && !boss.dying ? RUSH_BOSS_VOL : 0);
+}
+/* speed lines at the screen edges, they follow the (accelerated) scroll */
+function drawRush() {
+  if (rushNow < 0.06) return;
+  const a = Math.min(1, (rushNow - 0.06) / 0.5), span = H + 260;
+  ctx.save(); ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const left = i % 2 === 0, j = i >> 1;
+    const x = left ? 8 + ((j * 23) % 52) : W - 8 - ((j * 31) % 52);
+    const y = ((scroll * (2.2 + (i % 4) * 0.45) + i * 157) % span) - 130;
+    const len = (45 + ((i * 53) % 60)) * (0.5 + rushNow);
+    ctx.strokeStyle = i % 3 === 0 ? hexA(C.jaune, 0.75 * a) : hexA(C.prune, 0.3 * a);   // visible on the pale office floor
+    ctx.lineWidth = i % 3 === 0 ? 3.5 : 2.5;
+    ctx.beginPath(); ctx.moveTo(x, y - len); ctx.lineTo(x, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function spawnBoss() {
   const d = L.boss;
   const ev = d.summon && d.summon.every;
@@ -1741,6 +1788,7 @@ function collisions() {
     if (!b.dead && bossHit(b.x, b.y)) { b.dead = true; damageBoss(1); sparkle(b.x, b.y, C.jaune, 2); }
   }
   if (p.dead) return;
+  glpiBlock();
   const shieldR = 46;
   for (const b of eBullets) {
     const dx = b.x - p.x, dy = b.y - p.y, d2 = dx * dx + dy * dy;
@@ -1772,10 +1820,96 @@ function applyPickup(type) {
   if (type === 'battery') { p.shieldCd = 0; if (p.shield > 0) p.shield = 5; }
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
   if (type === 'life') p.lives = Math.min(5, p.lives + 1);
+  if (type === 'glpi') startGlpi();
   score += 100;
-  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum })[type]();
+  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
+/* =====================================================================
+   GLPI: curved barrier IN FRONT of the plane only (pickup 'glpi').
+   Enemy bullets reaching the arc from the front become closed tickets.
+   Rule: lasts GLPI_DUR seconds (picking it again refreshes it).
+   Enemy bodies are not blocked, only bullets.
+   ===================================================================== */
+const GLPI_DUR = 10, GLPI_R = 62, GLPI_SPAN = 55 * Math.PI / 180, GLPI_PTS = 15;
+const GLPI_LINE = "Ouvrez un ticket, s'il vous plaît.";
+let glpi = null;   // { t: time left, n: tickets closed, flash, sayT, age, spoke }
+const glpiRadius = p => GLPI_R * ((p && p.scale) || 1);   // follows the plane size
+function startGlpi() {
+  glpi = { t: GLPI_DUR, n: glpi ? glpi.n : 0, flash: 0.3, sayT: 3.2, age: 0, spoke: false };
+  // calm, slightly robotic voice; if speech is unavailable the bubble is enough
+  glpi.spoke = Voice.say(GLPI_LINE, { voice: 2, pitch: 0.8, rate: 1.0 });
+}
+function glpiDrop() {
+  if (glpi || pickups.some(k => k.type === 'glpi')) return;
+  dropPickup(rand(W * 0.3, W * 0.7), -20, 'glpi');
+}
+function updateGlpi(dt) {
+  if (!glpi) return;
+  const g = glpi;
+  g.age += dt; g.sayT -= dt; g.flash = Math.max(0, g.flash - dt); g.t -= dt;
+  if (g.t <= 0) {
+    glpi = null; SFX.glpiOff();
+    if (player && !player.dead) floater(player.x, player.y - 50, `GLPI fermé · ${g.n} ticket${g.n > 1 ? 's' : ''} clos`, C.prune, 12);
+  }
+}
+function glpiBlock() {
+  if (!glpi) return;
+  const p = player, R = glpiRadius(p);
+  let n = 0;
+  for (const b of eBullets) {
+    if (b.dead) continue;
+    const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
+    if (Math.abs(d - R) > b.r + 10) continue;                     // not on the arc ring
+    if (Math.abs(Math.atan2(dx, -dy)) > GLPI_SPAN) continue;      // outside ±55° around straight up
+    if (b.vx * dx + b.vy * dy >= 0) continue;                     // moving outwards (from behind): not blocked
+    b.dead = true; b.closed = true; n++;
+    glpi.n++; glpi.flash = 0.18; score += GLPI_PTS;
+    sparkle(b.x, b.y, C.jaune, 4);
+    particles.push({ x: b.x, y: b.y, vx: 0, vy: -50, t: 0, life: 0.55, em: '✅', size: 13 });
+    if (limit('glpiTxt', 700)) floater(b.x, b.y - 14, `Ticket clos +${GLPI_PTS}`, C.prune, 11);
+  }
+  if (n) { SFX.glpiClose(); eBullets = eBullets.filter(b => !b.dead); }
+}
+function glpiArc(r) { ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2 - GLPI_SPAN, -Math.PI / 2 + GLPI_SPAN); ctx.stroke(); }
+function drawGlpi(p) {
+  if (!glpi || p.dead) return;
+  const g = glpi, s = p.scale || 1, R = glpiRadius(p);
+  const r = R * (0.55 + 0.45 * easeOutBack(Math.min(1, g.age / 0.3)));
+  const blink = g.t < 2 && Math.floor(time * 8) % 2 === 0;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.globalAlpha = blink ? 0.4 : 1;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = hexA(C.jaune, Math.min(0.85, 0.3 + g.flash * 3)); ctx.lineWidth = 18 * s; glpiArc(r);
+  ctx.strokeStyle = C.prune; ctx.lineWidth = 5 * s; glpiArc(r);
+  ctx.setLineDash([7 * s, 5 * s]); ctx.lineDashOffset = -time * 30;
+  ctx.strokeStyle = C.jaune; ctx.lineWidth = 2.2 * s; glpiArc(r);
+  ctx.setLineDash([]);
+  // ends of the barrier
+  for (const a of [-Math.PI / 2 - GLPI_SPAN, -Math.PI / 2 + GLPI_SPAN]) {
+    ctx.fillStyle = C.rose; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 4 * s, 0, TAU); ctx.fill();
+  }
+  // label
+  const fs = Math.max(8, Math.round(9 * s)), lw = 34 * s, lh = 14 * s;
+  ctx.fillStyle = C.prune; rr(-lw / 2, -r - lh / 2, lw, lh, lh / 2); ctx.fill();
+  ctx.strokeStyle = C.jaune; ctx.lineWidth = 1.5; ctx.stroke();
+  txt('GLPI', 0, -r + 0.5, fs, C.jaune, { stroke: false });
+  ctx.restore();
+  // bubble high enough not to cover the "GLPI ACTIVÉ" floater rising from the plane
+  if (g.sayT > 0 && g.sayT < 2.7) drawBubble(p.x, p.y - r - 48 * s, GLPI_LINE);
+}
+function drawGlpiHud() {
+  if (!glpi || !player || player.dead) return;
+  const g = glpi, x = 8, w = 160, h = 28, y = boss && !boss.entering ? H - 130 : H - 80;
+  const low = g.t < 2 && Math.floor(time * 6) % 2 === 0;
+  ctx.fillStyle = hexA(C.prune, 0.9); rr(x, y, w, h, 14); ctx.fill();
+  emoji('🗃️', x + 17, y + h / 2, 15);
+  txt(`GLPI ${g.t.toFixed(1)}s · ${g.n} clos`, x + 32, y + 9, 9, '#fff', { align: 'left', stroke: false });
+  ctx.fillStyle = 'rgba(255,255,255,.2)'; rr(x + 32, y + 16, w - 44, 6, 3); ctx.fill();
+  ctx.fillStyle = low ? C.rose : C.jaune; rr(x + 32, y + 16, Math.max(6, (w - 44) * g.t / GLPI_DUR), 6, 3); ctx.fill();
+}
+
 function explosion(x, y, n, col) {
   for (let i = 0; i < n; i++) {
     const a = rand(0, TAU), s = rand(40, 260);
@@ -1819,8 +1953,10 @@ function desiredTrack() {
 }
 function update(dt) {
   time += dt;
-  scroll += dt * (state === 'play' ? ((L && L.scrollSpeed) || 55) : 30);
-  for (const s of sheets) { s.y += s.v * dt; s.r += s.vr * dt; if (s.y > H + 40) { s.y = -40 - rand(0, 300); s.x = rand(0, W); } }
+  rushNow = rushK();
+  const rm = 1 + (RUSH_PEAK - 1) * rushNow;   // speed multiplier, integrated (no jump in scroll)
+  scroll += dt * (state === 'play' ? ((L && L.scrollSpeed) || 55) * rm : 30);
+  for (const s of sheets) { s.y += s.v * rm * dt; s.r += s.vr * dt; if (s.y > H + 40) { s.y = -40 - rand(0, 300); s.x = rand(0, W); } }
   if (pressed.mute) {
     cycleSound();
     if (state === 'title') showTitleMenu();
@@ -1864,6 +2000,7 @@ function update(dt) {
   if (L.onUpdate) { try { L.onUpdate(dt, api); } catch (err) { console.error(err); L.onUpdate = null; } }
 
   updatePlayer(dt);
+  updateGlpi(dt);
   updateBomb(dt);
   updateEnemies(dt);
   updateBoss(dt);
@@ -2212,9 +2349,11 @@ function drawPickup(k) {
   ctx.beginPath(); ctx.arc(k.x, k.y, 19 * pulse, 0, TAU); ctx.fill();
   ctx.strokeStyle = C.prune; ctx.lineWidth = 2.5; ctx.stroke();
   emoji(info.em, k.x, k.y, 24 * pulse);
+  if (k.type === 'glpi') txt('GLPI', k.x, k.y + 22, 9, C.prune, { strokeColor: '#fff', lw: 3 });
 }
 
 function renderPlay() {
+  drawRush();
   for (const k of pickups) drawPickup(k);
   if (L && L.drawUnder) { try { L.drawUnder(ctx, api); } catch (err) { console.error(err); L.drawUnder = null; } }
   for (const e of enemies) drawEnemy(e);
@@ -2227,6 +2366,7 @@ function renderPlay() {
   }
   const p = player;
   if (!p.dead && !(p.inv > 0 && !bombFx && Math.floor(time * 14) % 2 === 0)) drawPlane(p.x, p.y, p.bank);
+  drawGlpi(p);
   if (!p.dead && p.shield > 0) drawShield(p);
   for (const q of particles) {
     const a = 1 - q.t / q.life;
@@ -2255,6 +2395,7 @@ function renderPlay() {
   }
   drawBanners();
   drawHUD();
+  drawGlpiHud();
 }
 
 function panel(x, y, w, h) {
@@ -2486,6 +2627,9 @@ if (TEST) window.__hds = {
   killBoss() { if (boss) { boss.entering = false; damageBoss(boss.hp + 1); } },
   setBossHp(f) { if (boss) boss.hp = Math.max(1, boss.maxHp * f); },
   god(on = true) { if (player) player.inv = on ? 1e9 : 0; },
+  give(type) { if (player && PICKS[type]) applyPickup(type); },
+  get glpi() { return glpi; }, get rush() { return rushNow; }, get scroll() { return scroll; }, get pickups() { return pickups; },
+  get audio() { return { mode: soundMode, ctx: AC && AC.state, gain: master ? master.gain.value : null, boost: soundBoost() }; },
   next: () => nextLevel(), send: () => sendScores(), clear: () => levelClear(),
 };
 })();

@@ -50,6 +50,10 @@ panic: {
 ```
 Short lines (under 45 characters), no emoji in the text (it is read aloud). Same content rules as everywhere else.
 
+**Boss rush** (automatic): from the start of the panic window until `bossAt`, the background scroll (and the falling
+sheets) accelerates up to ×2.7 `scrollSpeed` with speed lines at the edges, and the master volume rises up to +40 %;
+both ease back to normal within 2 s after the boss arrives. With `panic: false` the rush still starts 14 s before the boss.
+
 ## Timeline: `script(api)`
 
 Called once at level start. Schedule everything with `at(seconds, fn)`; the boss arrives on its own at `bossAt`.
@@ -70,7 +74,8 @@ Make waves from 0.3 s to ~85 s, about **one event every 2–4 s**, with an incre
 **Base trajectories (pattern):** `down`, `sine`, `swoop` (horizontal crossing, for stream L/R), `dive` (comes down to `ty`, pauses, then charges the player),
 `hover` (comes down to `ty`, sways for `stay` s, then leaves), `kamikaze` (homes in on the player), `loop`.
 **Useful opts:** `vy` (vertical speed, default 110), `ty` (stop height, e.g. 140–220), `stay`, `drop` (guaranteed bonus:
-`'weapon'` 🔧, `'coffee'` ☕, `'battery'` 🔋, `'bomb'` 💣, `'life'` 🍕), `say` (forced speech bubble), `dir`, `stagger`.
+`'weapon'` 🔧, `'coffee'` ☕, `'battery'` 🔋, `'bomb'` 💣, `'life'` 🍕, `'glpi'` 🗃️ front barrier that closes enemy bullets as tickets for 10 s;
+the engine already drops one GLPI around the middle of every level), `say` (forced speech bubble), `dir`, `stagger`.
 Recommended: 2–3 `drop: 'weapon'` and at least one `'life'` per level.
 
 **Base enemy types** (usable as-is): `stagiaire` (2 HP, emails), `compta` (3 HP, tickets), `manager` (7 HP, calls),
