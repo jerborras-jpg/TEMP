@@ -231,7 +231,7 @@ HDS.registerLevel({
          },
        },
        { type: 'fan', em: '💿', n: 7, spread: 1.3, speed: 160, spin: 8, cd: 1.5 }],
-      [{ type: 'beam', label: 'REDÉMARRAGE FORCÉ', em: '⏻', say: 'REDÉMARRAGE FORCÉ !!!', cd: 1 },
+      [{ type: 'beam', label: 'REDÉMARRAGE FORCÉ', em: '🔌', say: 'REDÉMARRAGE FORCÉ !!!', cd: 1 },
        { type: 'spiral', em: '🔄', dur: 2.0, rate: 0.06, step: -0.4, arms: 3, speed: 135, cd: 2.3 },
        {
          type: 'custom', fn(b, api) {

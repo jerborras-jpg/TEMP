@@ -28,8 +28,8 @@ HDS.registerLevel({
         h.label('FRAGILE', x + 123, y + 130, '#CC3366', 9);
         h.label('SERVICE COMPTA', x + 67, y + 118, '#7A5A2E', 8);
         h.em('🖱️', x + 150, y + 190, 16);
-        h.em('🗑️', x + 20, y + 40, 26);
-        h.label('(souris dedans)', x + 20, y + 62, '#973A73', 8);
+        h.em('🗑️', x + 20, y + 52, 26);
+        h.label('(souris dedans)', x + 52, y + 74, '#973A73', 8);
       },
       // Monte-charge
       monte(g, x, y, h) {

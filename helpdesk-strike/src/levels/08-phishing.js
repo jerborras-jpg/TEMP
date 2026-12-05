@@ -160,7 +160,7 @@ HDS.registerLevel({
     mouthY: 30,
     move(b, dt) {
       b.mt += dt;
-      b.tx = 240 + Math.sin(b.mt * 0.5) * (b.phase === 3 ? 105 : 88);
+      b.tx = 240 + Math.sin(b.mt * 0.5) * (b.phase === 3 ? 92 : 80);
       b.x += (b.tx - b.x) * Math.min(1, dt * 2);
       b.y = b.ty + Math.sin(b.t * 1.5) * 12;
     },
