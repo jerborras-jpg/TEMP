@@ -252,12 +252,14 @@ HDS.registerLevel({
     intro: ['LE SERVEUR DE 2009', 'SRV-2009 · uptime : 5 800 jours'],
     firstSay: 'ZZZZZZZZZZZZ… (ventilateur)',
     hp: 600,
-    y: 135,
-    hit: { w: 82, top: 68, bottom: 108 },
-    turrets: [[-68, 50], [68, 50]],
-    mouthY: 70,
+    y: 152,
+    hit: { w: 103, top: 85, bottom: 135 },
+    turrets: [[-85, 62], [85, 62]],
+    mouthY: 88,
     sway: 0.8,
-    draw(ctx, b, api) {
+    // final boss: drawing enlarged by 25 %
+    draw(ctx, b, api) { ctx.save(); ctx.scale(1.25, 1.25); this.drawTower(ctx, b, api); ctx.restore(); },
+    drawTower(ctx, b, api) {
       const ph = b.phase, dying = b.dying > 0, t = b.t;
       const rr = api.rr;
       const spin = t * (ph === 1 ? 7 : ph === 2 ? 15 : 28) * (dying ? 0.3 : 1);

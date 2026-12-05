@@ -143,6 +143,7 @@ boss: {
   },
   draw(ctx, b, api) {},               // OPTIONAL: full custom drawing (ctx already translated to the boss center). Then also set hit.
   hit: { w: 125, top: 55, bottom: 75 },   // hitbox (half-width, top, bottom) if the drawing differs
+                                       // the engine keeps the boss on screen: x stays in [0.9·w, 480 − 0.9·w] (also during the beam)
   turrets: [[-100, 16], [100, 16]],    // shot origins for from:'turrets' / 'aimed'
   mouthY: 50,
   move(b, dt, api) {},                 // optional: custom movement (otherwise sway)

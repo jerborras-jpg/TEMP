@@ -222,6 +222,7 @@ function sprite(ch, size) {
   return s;
 }
 function emoji(ch, x, y, size, rot = 0, alpha = 1) {
+  if (!(size >= 2) || !ch) return;  // guard: a 0-size sprite makes drawImage throw
   const s = sprite(ch, size);
   if (!rot && alpha === 1) { ctx.drawImage(s.c, x - s.box / 2, y - s.box / 2, s.box, s.box); return; }
   ctx.save();
@@ -1909,7 +1910,7 @@ function renderOver() {
   ctx.fillStyle = 'rgba(51,51,51,.55)'; ctx.fillRect(0, 0, W, H);
   const y0 = H * 0.1;
   panel(30, y0, W - 60, 330);
-  emoji('🫠', W / 2, y0 + 56, 56);
+  emoji('😵‍💫', W / 2, y0 + 56, 56);
   txt('BURN-OUT !', W / 2, y0 + 120, 52, C.rose, { font: F_TITLE, weight: 400, strokeColor: C.jaune, lw: 8 });
   wrapTxt(epitaph, W / 2, y0 + 170, W - 120, 16, C.prune);
   txt(`Niveau ${levelIdx + 1} : ${L ? L.name : ''}`, W / 2, y0 + 238, 12, C.texte, { stroke: false });
