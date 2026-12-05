@@ -2197,8 +2197,8 @@ const INTRO_MUSIC = (() => {
 const INTRO_TECHS = [
   { id: 'dev', tag: "DUB'S", sub: 'rapide comme l’éclair', arr: 0.7, arrDur: 0.35, from: -1, fast: true, x: 82, y: 356, s: 0.9, skin: '#E9B895', shirt: '#3C4150',
     ring: 'mobile', pan: -0.7, phone: [-4, -3], handset: '#22252C', voice: { voice: 1, pitch: 0.8, rate: 1.3 } },
-  { id: 'chef', tag: "LA CHEFFE", sub: "d'équipe · café XXL", arr: 2.5, arrDur: 0.8, from: 1, x: 240, y: 356, s: 0.9, skin: '#8A5A3C', shirt: C.prune,
-    ring: 'notif', pan: 0, phone: [0, 0], handset: null, voice: { voice: 2, pitch: 1.2, rate: 1.15 } },
+  { id: 'chef', tag: "LE CHEF", sub: "d'équipe · café XXL", arr: 2.5, arrDur: 0.8, from: 1, x: 240, y: 356, s: 0.9, skin: '#8A5A3C', shirt: C.prune,
+    ring: 'notif', pan: 0, phone: [0, 0], handset: null, voice: { voice: 2, pitch: 0.9, rate: 1.1 } },
   { id: 'vet', tag: 'DOUDOU', sub: 'solide depuis Win 95', x: 398, y: 356, s: 0.9, skin: '#F2C9AA', shirt: '#9C7650',
     ring: 'bell', pan: 0.7, phone: [30, -4], handset: '#8E2430', voice: { voice: 3, pitch: 0.6, rate: 1.1 } },
   { id: 'net', tag: 'ROGERKOOL', sub: 'toujours serviable', arr: -1.2, arrDur: 0.9, from: -1, x: 152, y: 540, s: 1.04, skin: '#C28A62', shirt: '#2F7DBF',
@@ -2528,11 +2528,11 @@ function introTech(T, i, t) {
   const hy = -88 + so;
   // behind the body: hoodie hood / hair volume
   if (T.id === 'dev') { ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, hy - 2, 27, 0, TAU); ctx.fill(); }
-  if (T.id === 'chef') { ctx.fillStyle = '#2B1B17'; ctx.beginPath(); ctx.arc(0, hy - 25, 10, 0, TAU); ctx.fill(); }
   // torso
   ctx.fillStyle = sh; rr(-31, -62 + so, 62, 120, 18); ctx.fill();
-  if (T.id === 'chef') {   // blazer + white shirt
+  if (T.id === 'chef') {   // blazer + white shirt + tie
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(9, -62 + so); ctx.lineTo(0, -36 + so); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.moveTo(-3, -61 + so); ctx.lineTo(3, -61 + so); ctx.lineTo(4, -40 + so); ctx.lineTo(0, -34 + so); ctx.lineTo(-4, -40 + so); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = C.prune2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -62 + so); ctx.lineTo(-2, -30 + so); ctx.moveTo(10, -62 + so); ctx.lineTo(2, -30 + so); ctx.stroke();
   } else if (T.id === 'vet') {   // cardigan buttons
     ctx.fillStyle = '#E8D9B8'; ctx.beginPath(); ctx.moveTo(-8, -62 + so); ctx.lineTo(8, -62 + so); ctx.lineTo(0, -40 + so); ctx.closePath(); ctx.fill();
@@ -2559,8 +2559,7 @@ function introTech(T, i, t) {
     ctx.strokeStyle = 'rgba(120,70,140,.55)'; ctx.lineWidth = 1.6;   // tired eyes
     ctx.beginPath(); ctx.arc(-7, hy + 1, 4.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.moveTo(11.2, hy + 1.5); ctx.arc(7, hy + 1, 4.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   } else if (T.id === 'chef') {
-    ctx.fillStyle = '#2B1B17'; ctx.beginPath(); ctx.arc(0, hy - 4, 21, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(-17, hy, 5, 11, 0.2, 0, TAU); ctx.ellipse(17, hy, 5, 11, -0.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2B1B17'; ctx.beginPath(); ctx.arc(0, hy - 5, 20.5, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();   // short hair
   } else if (T.id === 'vet') {
     ctx.fillStyle = '#D9D4CF'; ctx.beginPath(); ctx.arc(-17, hy - 5, 7, 0, TAU); ctx.arc(17, hy - 5, 7, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-5, hy - 14, 6, 3, -0.3, 0, TAU); ctx.fill();
