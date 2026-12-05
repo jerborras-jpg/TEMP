@@ -2089,7 +2089,7 @@ function drawSatellites(x, y, s, id, layer) {
       ctx.beginPath(); ctx.arc(x + Math.cos(a) * SAT_ORBIT * s, y + Math.sin(a) * SAT_ORBIT * s * ry, (3.2 - k * 0.35) * s, 0, TAU); ctx.fill();
     }
     const rot = Math.atan2(Math.cos(q.a) * ry, -Math.sin(q.a)) + Math.PI / 2;
-    drawSatDrone(q.x, q.y, s * 0.95, rot);
+    drawSatDrone(q.x, q.y, s * 1.25, rot);
   }
 }
 function glpiArc(r) { ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2 - GLPI_SPAN, -Math.PI / 2 + GLPI_SPAN); ctx.stroke(); }
