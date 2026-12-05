@@ -30,10 +30,10 @@ HDS.registerLevel({
         g.lineWidth = 5; g.strokeStyle = h.C.rose; g.stroke();
         g.strokeStyle = h.C.texte; g.lineWidth = 2;
         for (let i = 0; i < 12; i++) { const a = i / 12 * h.TAU; g.beginPath(); g.moveTo(x + 88 + Math.cos(a) * 52, y + 100 + Math.sin(a) * 52); g.lineTo(x + 88 + Math.cos(a) * 58, y + 100 + Math.sin(a) * 58); g.stroke(); }
-        g.lineWidth = 5; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(x + 88, y + 100); g.lineTo(x + 88 + 30 * Math.cos(-0.5 * h.TAU / 12 * 1 + 0.2), y + 100 + 30 * Math.sin(-1.2)); g.stroke();
+        g.lineWidth = 5; g.lineCap = 'round'; g.strokeStyle = h.C.texte;
+        g.beginPath(); g.moveTo(x + 88, y + 100); g.lineTo(x + 88 - 4, y + 100 + 28); g.stroke();
         g.lineWidth = 3; g.strokeStyle = h.C.rose;
-        g.beginPath(); g.moveTo(x + 88, y + 100); g.lineTo(x + 88 + 4, y + 100 - 46); g.stroke();
+        g.beginPath(); g.moveTo(x + 88, y + 100); g.lineTo(x + 88 - 22, y + 100 - 40); g.stroke();
         g.lineCap = 'butt';
         h.label('17H55', x + 88, y + 26, h.C.rose, 11);
         h.label('« encore 5 petites minutes »', x + 88, y + 184, h.C.prune, 8);
@@ -208,13 +208,42 @@ HDS.registerLevel({
     at(72, () => banner('17H', 'Le calme avant la tempête du week-end'));
     at(74, () => stream('urgent', 8, 'T', 0, 0.3, 'kamikaze'));
     at(76, () => { for (let i = 0; i < 5; i++) spawn('compta', 60 + i * 90, -40 - (i % 2) * 50, 'dive', { ty: 150 + (i % 2) * 40 }); });
-    at(79, () => banner('17H30', 'Personne ne part.'));
+    at(85.5, () => banner('17H30', 'Personne ne part.'));
     at(80, () => { spawn('deuxmin', 100, -40, 'accoste', { ty: 170, stay: 6 }); spawn('deuxmin', 240, -80, 'accoste', { ty: 220, stay: 6 }); spawn('deuxmin', 380, -40, 'accoste', { ty: 170, stay: 6 }); });
     at(83, () => { spawn('maj', 240, -60, 'hover', { ty: 150, stay: 8, drop: 'life' }); stream('stagiaire', 8, 'L', 90, 0.25, 'swoop'); });
     at(86, () => { stream('valise', 6, 'R', 90, 0.25, 'swoop'); stream('absent', 3, 'L', 190, 0.5, 'swoop'); });
-    at(89, () => banner('17H55', '« Tu as 2 minutes ? »'));
+    at(90.5, () => banner('17H55', '« Tu as 2 minutes ? »'));
     at(90, () => { spawn('deuxmin', 90, -40, 'accoste', { ty: 160, stay: 6 }); spawn('deuxmin', 390, -40, 'accoste', { ty: 160, stay: 6, say: "Tu as 2 minutes ?" }); line('urgent', 4, 'kamikaze', { stagger: true }); });
     at(93, () => { spawn('manager', 120, -50, 'hover', { ty: 180, stay: 4 }); spawn('manager', 360, -50, 'hover', { ty: 180, stay: 4 }); });
+    // renforts de densité (le vendredi, tout arrive en même temps)
+    at(4.5, () => stream('urgent', 3, 'T', 0, 0.5, 'kamikaze'));
+    at(7.5, () => line('stagiaire', 4, 'down', { vy: 130 }));
+    at(10.5, () => stream('stagiaire', 5, 'R', 70, 0.3, 'swoop'));
+    at(13.5, () => line('valise', 4, 'sine', { vy: 95 }));
+    at(16.5, () => stream('commercial', 3, 'L', 140, 0.5, 'swoop'));
+    at(19.5, () => vform('stagiaire', 5, 'down', { vy: 120 }));
+    at(23.5, () => stream('absent', 3, 'R', 80, 0.5, 'swoop'));
+    at(26.5, () => stream('urgent', 4, 'T', 0, 0.4, 'kamikaze'));
+    at(31.5, () => line('commercial', 4, 'sine', { vy: 85 }));
+    at(34.5, () => stream('stagiaire', 6, 'R', 100, 0.25, 'swoop'));
+    at(37.5, () => stream('valise', 4, 'L', 150, 0.4, 'swoop'));
+    at(40.5, () => line('stagiaire', 5, 'down', { vy: 135 }));
+    at(43.5, () => stream('commercial', 4, 'R', 120, 0.4, 'swoop'));
+    at(46.5, () => spawn('manager', 300, -50, 'hover', { ty: 170, stay: 6, drop: 'coffee' }));
+    at(50.5, () => stream('stagiaire', 6, 'L', 80, 0.25, 'swoop'));
+    at(53.5, () => stream('urgent', 5, 'T', 0, 0.4, 'kamikaze'));
+    at(56.5, () => stream('absent', 4, 'L', 130, 0.45, 'swoop'));
+    at(59.5, () => line('valise', 5, 'sine', { vy: 100 }));
+    at(62.5, () => stream('commercial', 4, 'L', 70, 0.4, 'swoop'));
+    at(66, () => vform('stagiaire', 7, 'down', { vy: 130 }));
+    at(70, () => stream('valise', 5, 'R', 120, 0.3, 'swoop'));
+    at(73, () => line('commercial', 4, 'sine', { vy: 90 }));
+    at(77.5, () => stream('stagiaire', 7, 'R', 90, 0.22, 'swoop'));
+    at(81.5, () => stream('urgent', 5, 'T', 0, 0.35, 'kamikaze'));
+    at(85, () => line('stagiaire', 5, 'down', { vy: 140 }));
+    at(88, () => stream('commercial', 4, 'R', 100, 0.4, 'swoop'));
+    at(91.5, () => stream('valise', 5, 'L', 130, 0.3, 'swoop'));
+    at(94.5, () => line('stagiaire', 4, 'down', { vy: 140 }));
   },
   warning: ['⚠ ALERTE VENDREDI 17H59 ⚠', 'Le serveur du placard fait un drôle de bruit'],
   boss: {

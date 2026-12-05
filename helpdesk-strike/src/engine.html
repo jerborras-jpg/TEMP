@@ -1213,12 +1213,13 @@ function updateBoss(dt) {
   // déplacement (personnalisable avec d.move(b, dt, api))
   if (d.move && !b.beam) { try { d.move(b, dt, api); } catch (err) { console.error(err); d.move = null; } }
   else {
-    if (b.beam) b.tx = b.beam.warn > 0 ? b.beam.x : b.x;
+    if (b.beam) b.tx = clamp(b.beam.x, 150, W - 150);  // the boss follows the beam without leaving the screen
     else { b.mt += dt; b.tx = W / 2 + Math.sin(b.mt * 0.55) * (b.phase === 3 ? 140 : 115) * (d.sway || 1); }
     b.x += (b.tx - b.x) * Math.min(1, dt * (b.beam ? 5 : 2));
     b.y = b.ty + Math.sin(b.t * 1.3) * 14;
   }
 
+  { const hw = Math.min(200, (d.hit && d.hit.w) || 125) * 0.9; b.x = clamp(b.x, hw, W - hw); }  // stays on screen
   const ph = b.hp / b.maxHp > 0.66 ? 1 : b.hp / b.maxHp > 0.33 ? 2 : 3;
   if (ph > b.phase) {
     b.phase = ph; b.atkCd = 1.5; b.atkIdx = 0;
@@ -1258,7 +1259,7 @@ function updateBoss(dt) {
   // rayon
   if (b.beam) {
     const bm = b.beam;
-    if (bm.warn > 0) { bm.warn -= dt; if (bm.warn <= 0) { SFX.beamFire(); shake = 0.4; bm.x = b.x; } }
+    if (bm.warn > 0) { bm.warn -= dt; if (bm.warn <= 0) { SFX.beamFire(); shake = 0.4; } }
     else {
       bm.fire -= dt;
       if (Math.abs(player.x - bm.x) < 24 && player.y > b.y) {
@@ -1681,7 +1682,7 @@ function drawBoss(b) {
   }
   if (b.flash > 0) {
     const h = d.hit || {};
-    ctx.globalAlpha = 0.45; ctx.fillStyle = '#fff';
+    ctx.globalAlpha = d.draw ? 0.2 : 0.45; ctx.fillStyle = '#fff';  // light flash on custom-drawn bosses
     ctx.beginPath(); ctx.ellipse(0, ((h.bottom || 75) - (h.top || 55)) / 2, (h.w || 125), ((h.top || 55) + (h.bottom || 75)) / 2, 0, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -1694,10 +1695,10 @@ function drawBeam(b) {
   if (bm.warn > 0) {
     if (Math.floor(time * 12) % 2) {
       ctx.strokeStyle = hexA(C.rose, 0.8); ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
-      ctx.beginPath(); ctx.moveTo(b.x, top); ctx.lineTo(b.x, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bm.x, top); ctx.lineTo(bm.x, H); ctx.stroke();
       ctx.setLineDash([]);
     }
-    txt(`⚠ ${bm.label} ⚠`, clamp(b.x, 120, W - 120), top + 40, 15, C.rose);
+    txt(`⚠ ${bm.label} ⚠`, clamp(bm.x, 120, W - 120), top + 40, 15, C.rose);
   } else {
     const g = ctx.createLinearGradient(bm.x - 26, 0, bm.x + 26, 0);
     g.addColorStop(0, 'rgba(204,51,102,0)'); g.addColorStop(0.3, 'rgba(204,51,102,.85)');

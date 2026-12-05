@@ -122,19 +122,19 @@ HDS.registerLevel({
     at(9,  () => stream('barre', 5, 'L', 90, 0.4, 'swoop'));
     at(12, () => stream('pilote', 5, 'R', 140, 0.35, 'swoop'));
     at(15, () => { spawn('alim', 110, -40, 'dive', { ty: 170 }); spawn('alim', 370, -80, 'dive', { ty: 190 }); });
-    at(19, () => stream('pilote', 6, 'T', 0, 0.4, 'kamikaze'));
+    at(19, () => { stream('pilote', 6, 'T', 0, 0.4, 'kamikaze'); line('barre', 3, 'sine', { vy: 80 }); });
     at(22, () => banner('17H15', '« Le master ? C’est le v14_FINAL_vrai. »'));
     at(24, () => vform('rh', 5, 'down', { vy: 95 }));
     at(28, () => spawn('carton', W / 2, -60, 'hover', { ty: 160, stay: 8, drop: 'weapon' }));
     at(31, () => stream('barre', 6, 'R', 100, 0.3, 'swoop'));
-    at(34, () => line('pilote', 5, 'sine', { vy: 85 }));
+    at(34, () => { line('pilote', 5, 'sine', { vy: 85 }); spawn('carton', 100, -60, 'hover', { ty: 130, stay: 8 }); });
     at(37, () => { spawn('alim', 100, -40, 'hover', { ty: 140, stay: 6 }); spawn('alim', 380, -40, 'hover', { ty: 190, stay: 6, drop: 'coffee' }); });
     at(41, () => loopWave('rh', 4, 'L'));
     at(44, () => banner('18H05', '« Windows : mise à jour 1 sur 14 »'));
     at(46, () => stream('barre', 7, 'L', 70, 0.28, 'swoop'));
     at(49, () => { spawn('carton', 120, -60, 'hover', { ty: 140, stay: 8, drop: 'battery' }); spawn('carton', 360, -60, 'hover', { ty: 190, stay: 8 }); });
     at(53, () => stream('pilote', 7, 'T', 0, 0.35, 'kamikaze'));
-    at(56, () => vform('barre', 7, 'down', { vy: 85 }));
+    at(56, () => { vform('barre', 7, 'down', { vy: 85 }); line('rh', 3, 'sine', { vy: 75 }); });
     at(60, () => { for (let i = 0; i < 5; i++) spawn('alim', 60 + i * 90, -40 - (i % 2) * 50, 'dive', { ty: 150 + (i % 2) * 40 }); });
     at(64, () => banner('18H40', '« Ah et il leur faut un téléphone. » 📱'));
     at(66, () => { stream('rh', 6, 'L', 80, 0.3, 'swoop'); stream('rh', 6, 'R', 150, 0.3, 'swoop'); });
@@ -205,7 +205,7 @@ HDS.registerLevel({
       // visage de secours dans le coin : l'emoji de l'humeur
       api.emoji(dying ? '🥳' : (ph === 1 ? '😐' : ph === 2 ? '😬' : '😱'), -118, -48, 24);
     },
-    move(b, dt) { b.mt += dt; b.tx = 240 + Math.sin(b.mt * (b.phase === 1 ? 0.5 : 0.7)) * (b.phase === 3 ? 110 : 90); b.x += (b.tx - b.x) * Math.min(1, dt * 2); },
+    move(b, dt) { b.mt += dt; b.tx = 240 + Math.sin(b.mt * (b.phase === 1 ? 0.5 : 0.7)) * (b.phase === 1 ? 70 : b.phase === 2 ? 80 : 88); b.x += (b.tx - b.x) * Math.min(1, dt * 2); },
     says: ['99 %. Je suis à 99 %. Laissez-moi finir.', 'Ne pas éteindre votre ordinateur !', 'Cela peut prendre plusieurs minutes. Ou heures.',
       'Je télécharge 14 mises à jour. Pardon, 15.', 'Les PC sont prêts ? Pas avant que je finisse.', 'Redémarrage requis. Dans un instant.',
       'Je suis à 99 % depuis 17h02.', 'Un petit café ? J’en ai pour un moment.'],

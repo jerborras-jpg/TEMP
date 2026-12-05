@@ -8,7 +8,7 @@ const WAIT_MUSIC = {
   bass: HDS.api.N(`C3 . . . . . G3 . . . E3 . . . G3 .   A2 . . . . . E3 . . . C3 . . . E3 .
                    D3 . . . . . A3 . . . F3 . . . A3 .   G2 . . . . . D3 . . . B2 . . . D3 .`),
   arp: HDS.api.riff(['C4', 'A3', 'D4', 'G3'], [0, 7, 12, 7]).map((n, i) => i % 4 === 2 ? n : null),
-  drums: HDS.api.Dr(`k . . h . . s h . . k . s . h .`.repeat(1) + `   k . . h . . s h . . k . s . h .   k . . h . . s h . . k . s . h .   k . . h . . s h . k k . s . s s`),
+  drums: HDS.api.Dr(`k . . h . . s h . . k . s . h .   k . . h . . s h . . k . s . h .   k . . h . . s h . . k . s . h .   k . . h . . s h . k k . s . s s`),
   leadType: 'triangle', leadVol: 0.16, bassType: 'triangle', bassVol: 0.26, arpType: 'square', arpVol: 0.02,
 };
 const WAIT_BOSS = {
@@ -179,7 +179,8 @@ HDS.registerLevel({
     firstSay: 'Votre appel est important pour nous.',
     hp: 440,
     y: 150,
-    hit: { w: 150, top: 80, bottom: 85 },
+    sway: 0.55,
+    hit: { w: 140, top: 80, bottom: 85 },
     turrets: [[-120, 30], [120, 30]],
     mouthY: 60,
     draw(ctx, b, api) {
@@ -193,8 +194,8 @@ HDS.registerLevel({
       ctx.stroke();
       // standard : caisse
       ctx.fillStyle = C.prune2; ctx.strokeStyle = C.jaune; ctx.lineWidth = 4;
-      api.rr(-170, -20, 340, 110, 26); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.12)'; api.rr(-158, -12, 316, 10, 5); ctx.fill();
+      api.rr(-155, -20, 310, 110, 26); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; api.rr(-143, -12, 286, 10, 5); ctx.fill();
       // combiné qui vibre au-dessus
       const sh = ph === 2 ? Math.sin(t * 40) * 3 : ph === 1 ? Math.sin(t * 24) * 1.5 : 0;
       ctx.save(); ctx.translate(sh, 0);
@@ -209,18 +210,17 @@ HDS.registerLevel({
       ctx.fillStyle = C.pale; ctx.strokeStyle = C.prune; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, -4, 44, 0, api.TAU); ctx.fill(); ctx.stroke();
       api.emoji(dying ? '😵' : ['🎧', '🎧', '🤯'][ph], 0, -8, 56);
-      if (ph === 0) api.emoji('😌', 0, 10, 0.1);
       // clavier de touches 1-2-3 / 4-5-6 sur les côtés
       for (const sd of [-1, 1]) for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) {
         const bx = sd * (88 + k * 26), by = 22 + r * 26;
         ctx.fillStyle = '#fff'; ctx.strokeStyle = C.prune; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(bx, by, 11, 0, api.TAU); ctx.fill(); ctx.stroke();
-        const n = sd < 0 ? 1 + r * 2 + k : 5 + r * 2 + k - 0;
-        api.txt(String(n > 9 ? 0 : n), bx, by + 0.5, 11, C.prune, { stroke: false });
+        const n = r * 4 + (sd < 0 ? 1 - k : 2 + k) + 1;
+        api.txt(String(n), bx, by + 0.5, 11, C.prune, { stroke: false });
       }
       // voyants de lignes : saturés en phase 3
       for (let i = 0; i < 6; i++) {
-        const on = ph === 2 ? Math.floor(t * 8 + i) % 2 === 0 || true : (Math.floor(t * 3 + i * 1.7) % 3 !== 0);
+        const on = ph === 2 ? Math.floor(t * 8 + i) % 2 === 0 : (Math.floor(t * 3 + i * 1.7) % 3 !== 0);
         ctx.fillStyle = ph === 2 ? '#FF2255' : on ? C.jaune : '#6E2754';
         ctx.beginPath(); ctx.arc(-50 + i * 20, 70, 5, 0, api.TAU); ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -236,7 +236,7 @@ HDS.registerLevel({
       const nt = ['🎵', '🎶'];
       for (let i = 0; i < 4; i++) {
         const k = (t * 0.6 + i * 0.25) % 1;
-        api.emoji(nt[i % 2], (i % 2 ? 1 : -1) * (150 + Math.sin(k * 9 + i) * 14), 20 - k * 90, 20);
+        api.emoji(nt[i % 2], (i % 2 ? 1 : -1) * (140 + Math.sin(k * 9 + i) * 10), 20 - k * 90, 20);
       }
       if (b.dying > 0) api.emoji('📵', 0, -40, 40);
     },

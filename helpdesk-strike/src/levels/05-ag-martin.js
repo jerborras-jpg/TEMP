@@ -123,7 +123,7 @@ HDS.registerLevel({
   script(api) {
     const { at, banner, line, vform, stream, loopWave, spawn, W } = api;
     at(0.3, () => banner('MERCREDI 17H', "Martin installe l'AG : tenez la salle !"));
-    at(1.5, () => api.say(spawn('larsen', 120, -40, 'down', { vy: 110 }), 'MARTIN : « Encore 5 minutes et c\'est bon ! »', 3));
+    at(1.5, () => api.say(spawn('larsen', 120, -40, 'down', { vy: 110 }), '« Un, deux… » (Martin teste le son)', 3));
     at(3, () => { line('larsen', 4, 'down', { vy: 115 }); });
     at(6.5, () => stream('xlr', 5, 'L', 90, 0.35, 'swoop'));
     at(9.5, () => { spawn('camera', 130, -40, 'hover', { ty: 150, stay: 6 }); spawn('camera', 350, -80, 'hover', { ty: 190, stay: 6 }); });
@@ -159,7 +159,7 @@ HDS.registerLevel({
     intro: ['LE GRAND LARSEN', 'Une table de mixage. Tous les curseurs en haut.'],
     firstSay: 'Tchhh… Un, deux… SSSSIIIIFFFFFFF !',
     hp: 480,
-    y: 150,
+    y: 182,
     hit: { w: 150, top: 70, bottom: 70 },
     turrets: [[-120, 30], [120, 30]],
     mouthY: 40,

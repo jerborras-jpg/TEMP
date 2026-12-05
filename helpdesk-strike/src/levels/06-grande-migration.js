@@ -46,7 +46,7 @@ HDS.registerLevel({
           const yy = y + 52 + i * 26;
           g.strokeStyle = '#973A73'; g.lineWidth = 2; g.strokeRect(x + 18, yy - 7, 14, 14);
           if (ok) { g.strokeStyle = '#2E9E5B'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 20, yy); g.lineTo(x + 25, yy + 5); g.lineTo(x + 31, yy - 8); g.stroke(); }
-          h.label(t, x + 44, yy, '#333', 10, 'left');
+          g.font = '800 10px ' + h.F_UI; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#333'; g.fillText(t, x + 40, yy);
         });
         h.em('🖊️', x + 150, y + 168, 16);
       },
@@ -191,6 +191,7 @@ HDS.registerLevel({
     draw(ctx, b, api) {
       const ph = b.phase - 1, dying = b.dying > 0, t = b.t;
       const F = api.F_UI;
+      ctx.translate(api.clamp(b.x, 142, 338) - b.x, 0);   // reste dans l'écran quand le rayon l'aligne sur le joueur
       // ombre
       ctx.fillStyle = 'rgba(51,51,51,.18)';
       ctx.beginPath(); ctx.ellipse(14, 92, 140, 18, 0, 0, api.TAU); ctx.fill();
@@ -282,7 +283,7 @@ HDS.registerLevel({
   },
   report: {
     headline: 'Midi : le nouvel OS tient debout 🪟',
-    rows: [['Cause racine', 'Habitudes de 12 ans'], ['Solution appliquée', 'Machine virtuelle dans un placard'], ['Temps de résolution', '4h00 (+ 3 raccourcis retrouvés)']],
+    rows: [['Cause racine', 'Habitudes de 12 ans'], ['Solution appliquée', 'Machine virtuelle dans un placard'], ['Temps de résolution', '4h00 (+ 3 raccourcis)']],
     stars: 4,
     quote: '« Ah, finalement il est mieux, ce menu ! »',
   },
@@ -296,7 +297,7 @@ function compat(b, api) {
     s.compat = 1; s.bvx = s.vx; s.bvy = s.vy;
   }
   api.floater(b.x, b.y + 100, 'MODE COMPATIBILITÉ', api.C.rose, 16);
-  api.bossSay('MODE COMPATIBILITÉ ACTIVÉ !');
+  api.bossSay('MODE COMPATIBILITÉ !');
   api.SFX.whoosh();
   return b.phase === 3 ? 2.4 : 2.8;
 }
