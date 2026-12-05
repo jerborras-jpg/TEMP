@@ -1,95 +1,241 @@
 /**
- * HELPDESK STRIKE — online scoreboard (Google Apps Script + Google Sheets)
+ * HELPDESK STRIKE — classement en ligne mensuel, contrôlé par le serveur
+ * (Google Apps Script + Google Sheets)
  *
- * Setup (5 minutes, on a computer):
- *  1. Create a Google Sheets spreadsheet (e.g. "HELPDESK STRIKE - Scores").
- *  2. Menu Extensions > Apps Script. Delete the contents of Code.gs and paste this file in.
- *  3. Save, then Deploy > New deployment > type "Web app":
- *       - Execute as: Me
- *       - Who has access: Anyone
- *     Deploy, authorize access (Advanced > Go to project), then copy the "Web app" URL
- *     (it ends in /exec).
- *  4. Put that URL in SCORE_API in src/engine.html, then rebuild the game.
+ * INSTALLATION (5 minutes, sur un ordinateur) :
+ *  1. Créer une feuille Google Sheets (par ex. « HELPDESK STRIKE - Scores »).
+ *  2. Menu Extensions > Apps Script. Effacer le contenu de Code.gs et coller ce fichier.
+ *  3. Enregistrer, puis Déployer > Nouveau déploiement > type « Application Web » :
+ *       - Exécuter en tant que : Moi
+ *       - Qui a accès : Tout le monde
+ *     Déployer, autoriser l'accès (Paramètres avancés > Accéder au projet),
+ *     puis copier l'URL de l'application Web (elle finit par /exec).
+ *  4. Mettre cette URL dans SCORE_API (src/engine.html) et reconstruire le jeu.
+ *  Après une modification de ce script : Déployer > Gérer les déploiements > modifier >
+ *  Version : « Nouvelle version » (l'URL reste la même).
  *
- * The spreadsheet then lists every game (tab "Scores"). The game shows the top 10.
+ * ANTI-TRICHE (le score n'est jamais pris tel quel) :
+ *  - Le serveur ouvre chaque partie (heure officielle de Paris : refus pendant les heures de bureau)
+ *    et chronomètre lui-même la partie.
+ *  - Chaque niveau terminé est envoyé séparément et vérifié : ordre des niveaux, une seule fois,
+ *    score du niveau plafonné, durée minimale du niveau, temps réel écoulé côté serveur
+ *    cohérent avec le temps de jeu (impossible d'accélérer le jeu).
+ *  - Score officiel = somme des niveaux terminés et validés (les niveaux perdus ne comptent pas).
+ *  - Chaque nom de joueur est réservé à l'appareil qui l'a utilisé en premier (clé secrète).
+ *  - Les scores inhabituellement hauts sont marqués « à vérifier » (colonne Alertes).
+ *  - Les joueurs ne voient pas la feuille : seul son propriétaire peut la lire et la modifier.
+ *  - Pour disqualifier une partie : écrire « exclu » dans la colonne Décision.
+ *
+ * GAGNANTS : menu « 🏆 HELPDESK STRIKE » de la feuille > « Gagnants du mois dernier »
+ * (ou « du mois en cours ») : crée l'onglet « Gagnants » avec le classement détaillé.
  */
-const SHEET_NAME = 'Scores';
-const HEADERS = ['id', 'Nom', 'Score', 'Niveaux terminés', 'Semaine terminée', 'Date (jeu)', 'Reçu le'];
+const TZ = 'Europe/Paris';
+const RUNS = 'Parties', PLAYERS = 'Joueurs';
+const RUN_HEADERS = ['Partie', 'Joueur', 'Mois', 'Début (serveur)', 'Niveau de départ', 'Niveaux terminés',
+  'Score officiel', 'Détail des niveaux', 'Alertes', 'Dernière activité', 'Décision'];
+const PLAYER_HEADERS = ['Nom', 'Nom normalisé', 'Empreinte de la clé', 'Créé le'];
+const C = { id: 0, name: 1, month: 2, start: 3, from: 4, cleared: 5, score: 6, detail: 7, flags: 8, last: 9, decision: 10 };
 
-function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET_NAME);
+// Paramètres des 11 niveaux. BOSS_AT : seconde d'arrivée du boss (durée minimale d'un niveau).
+// CAP : score maximal accepté pour un niveau ; FLAG : au-delà, la partie est marquée « à vérifier ».
+// (mesurés avec un joueur invincible, arme au maximum, qui balaie tout l'écran : 41 000 à 68 000)
+const LEVEL_COUNT = 11;
+const BOSS_AT = [92, 92, 90, 90, 90, 90, 90, 90, 92, 90, 98];
+const CAP =  [70000, 70000, 80000, 75000, 75000, 75000, 70000, 70000, 76000, 60000, 110000];
+const FLAG = [42000, 44000, 50000, 47000, 46000, 47000, 44000, 45000, 48000, 36000, 68000];
+const WORK_SLOTS = [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]];
+const RUN_MAX_HOURS = 6;
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+/* ---------- utilities ---------- */
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function sheet_(name, headers) {
+  let sh = ss_().getSheetByName(name);
   if (!sh) {
-    sh = ss.insertSheet(SHEET_NAME);
-    sh.appendRow(HEADERS);
+    sh = ss_().insertSheet(name);
+    sh.appendRow(headers);
     sh.setFrozenRows(1);
-    sh.getRange('A:B').setNumberFormat('@');   // text: id and name
-    sh.getRange('F:F').setNumberFormat('@');   // text: date dd/mm/yyyy
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    sh.getRange('A:C').setNumberFormat('@');
   }
   return sh;
 }
-
-function top_(n) {
-  const sh = sheet_();
+function rows_(sh, width) {
   const last = sh.getLastRow();
-  if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 6).getValues()
-    .filter(r => r[0] !== '' && Number(r[2]) > 0)
-    .map(r => ({ id: String(r[0]), name: String(r[1]), score: Number(r[2]), lv: Number(r[3]) || 0,
-                 win: r[4] === 'oui' || r[4] === true, date: String(r[5]) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, n);
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, width).getValues();
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function fail_(code, error) { return { ok: false, code: code, error: error }; }
+function norm_(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function hash_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'hds:' + s)
+    .map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+}
+function monthKey_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM'); }
+function monthLabel_(key) { const p = key.split('-'); return MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
+function prevMonthKey_(key) {
+  const p = key.split('-').map(Number), y = p[1] === 1 ? p[0] - 1 : p[0], m = p[1] === 1 ? 12 : p[1] - 1;
+  return y + '-' + ('0' + m).slice(-2);
+}
+function officeHours_(d) {
+  const day = Number(Utilities.formatDate(d, TZ, 'u'));   // 1 = Monday … 7 = Sunday
+  if (day >= 6) return null;
+  const m = Number(Utilities.formatDate(d, TZ, 'H')) * 60 + Number(Utilities.formatDate(d, TZ, 'm'));
+  for (const s of WORK_SLOTS) if (m >= s[0] && m < s[1]) return Math.floor(s[1] / 60) + 'h' + ('0' + s[1] % 60).slice(-2);
+  return null;
+}
+function cleanName_(s) {
+  return String(s || '').replace(/[\u0000-\u001f<>"]/g, '').replace(/^[=+\-@\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 24);
 }
 
-function clean_(r) {
-  if (!r || typeof r !== 'object') return null;
-  const id = String(r.id || '').replace(/[^\w.-]/g, '').slice(0, 40);
-  const name = String(r.name || '').replace(/[\u0000-\u001f<>]/g, '').replace(/^[=+\-@\s]+/, '').trim().slice(0, 24);
-  const score = Math.round(Number(r.score));
-  const lv = Math.round(Number(r.lv));
-  const date = String(r.date || '').replace(/[^\d/]/g, '').slice(0, 10);
-  if (!id || !name || !(score > 0 && score <= 2000000) || !(lv >= 0 && lv <= 20)) return null;
-  return { id: id, name: name, score: score, lv: lv, win: r.win === true, date: date };
+/* ---------- monthly ranking ---------- */
+// Best official score per player for the month (excluded games and zero scores ignored).
+function ranking_(month, n) {
+  const best = {};
+  rows_(sheet_(RUNS, RUN_HEADERS), RUN_HEADERS.length).forEach(r => {
+    if (String(r[C.month]) !== month || Number(r[C.score]) <= 0) return;
+    if (/exclu/i.test(String(r[C.decision]))) return;
+    const k = norm_(r[C.name]), sc = Number(r[C.score]);
+    if (!best[k] || sc > best[k].score) {
+      const start = r[C.start] instanceof Date ? r[C.start] : new Date(r[C.start]);
+      best[k] = { name: String(r[C.name]), score: sc, lv: Number(r[C.cleared]) || 0,
+        win: Number(r[C.from]) === 0 && Number(r[C.cleared]) >= LEVEL_COUNT,
+        date: Utilities.formatDate(start, TZ, 'dd/MM/yyyy'), run: String(r[C.id]), flags: String(r[C.flags] || '') };
+    }
+  });
+  return Object.keys(best).map(k => best[k]).sort((a, b) => b.score - a.score).slice(0, n);
+}
+function board_(n, playerName) {
+  const now = new Date(), month = monthKey_(now), prev = prevMonthKey_(month);
+  const all = ranking_(month, 1000);
+  const pub = x => ({ name: x.name, score: x.score, lv: x.lv, win: x.win, date: x.date });
+  const out = { ok: true, month: month, monthLabel: monthLabel_(month), top: all.slice(0, n).map(pub),
+    prevLabel: monthLabel_(prev), prevTop: ranking_(prev, 3).map(pub) };
+  if (playerName) {
+    const i = all.findIndex(x => norm_(x.name) === norm_(playerName));
+    out.rank = i >= 0 ? i + 1 : 0;
+    out.best = i >= 0 ? all[i].score : 0;
+  }
+  return out;
 }
 
-function json_(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+/* ---------- players ---------- */
+// Returns { key } (new key if the player is new) or an error if the name belongs to another device.
+function player_(name, key) {
+  const sh = sheet_(PLAYERS, PLAYER_HEADERS), nn = norm_(name);
+  if (!nn) return fail_('bad_name', 'Nom invalide.');
+  const rows = rows_(sh, 3);
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][1]) !== nn) continue;
+    if (key && String(rows[i][2]) === hash_(key)) return { ok: true, key: key, name: String(rows[i][0]) };
+    return fail_('name_taken', 'Ce nom est déjà utilisé par un autre joueur. Choisissez-en un autre (ou ajoutez l\'initiale de votre nom).');
+  }
+  const k = key && /^[\w-]{20,64}$/.test(key) ? key : Utilities.getUuid() + '-' + Utilities.getUuid().slice(0, 8);
+  sh.appendRow([name, nn, hash_(k), new Date()]);
+  return { ok: true, key: k, name: name, created: true };
 }
 
-// GET ?n=10 -> { ok, top: [...] }
+function keyOk_(name, key) {
+  if (!key) return false;
+  const nn = norm_(name), h = hash_(key);
+  return rows_(sheet_(PLAYERS, PLAYER_HEADERS), 3).some(r => String(r[1]) === nn && String(r[2]) === h);
+}
+
+/* ---------- actions ---------- */
+function start_(d) {
+  const now = new Date();
+  const name = cleanName_(d.name);
+  if (!name) return fail_('bad_name', 'Nom invalide.');
+  const closed = officeHours_(now);
+  if (closed) return fail_('office_hours', 'Heures de bureau (heure officielle) : le jeu rouvre à ' + closed + '.');
+  const from = Math.round(Number(d.startLevel) || 0);
+  if (!(from >= 0 && from < LEVEL_COUNT)) return fail_('bad_level', 'Niveau de départ invalide.');
+  const p = player_(name, String(d.key || ''));
+  if (!p.ok) return p;
+  const run = Utilities.getUuid();
+  sheet_(RUNS, RUN_HEADERS).appendRow([run, p.name, monthKey_(now), now, from, 0, 0, '[]', '', now, '']);
+  const out = board_(10, p.name);
+  out.run = run; out.key = p.key; out.name = p.name;
+  return out;
+}
+
+function level_(d) {
+  const now = new Date();
+  const sh = sheet_(RUNS, RUN_HEADERS);
+  const rows = rows_(sh, RUN_HEADERS.length);
+  const i = rows.findIndex(r => String(r[C.id]) === String(d.run || ''));
+  if (i < 0) return fail_('bad_run', 'Partie inconnue.');
+  const r = rows[i], rowNum = i + 2;
+  // the player's key
+  if (!keyOk_(String(r[C.name]), String(d.key || ''))) return fail_('bad_run', 'Clé du joueur invalide.');
+  const start = r[C.start] instanceof Date ? r[C.start] : new Date(r[C.start]);
+  const elapsed = (now - start) / 1000;
+  if (elapsed > RUN_MAX_HOURS * 3600) return fail_('rejected', 'Partie trop ancienne.');
+  if (/exclu/i.test(String(r[C.decision]))) return fail_('rejected', 'Partie exclue.');
+  const from = Number(r[C.from]), cleared = Number(r[C.cleared]);
+  const detail = JSON.parse(String(r[C.detail] || '[]'));
+  const lv = Math.round(Number(d.level));
+  if (lv !== from + cleared || lv >= LEVEL_COUNT) return fail_('rejected', 'Niveau inattendu (ordre des niveaux non respecté).');
+  const s = Math.round(Number(d.levelScore)), gt = Number(d.gameTime);
+  if (!(s > 0 && s <= CAP[lv])) return fail_('rejected', 'Score de niveau impossible.');
+  if (!(gt >= BOSS_AT[lv] - 1 && gt < 3600)) return fail_('rejected', 'Niveau terminé trop vite.');
+  const gameTotal = detail.reduce((a, x) => a + x.t, 0) + gt;
+  if (elapsed < gameTotal * 0.97 - 6) return fail_('rejected', 'Le temps réel ne correspond pas au temps de jeu (jeu accéléré ?).');
+  // alerts for the owner (the game still counts)
+  const flags = String(r[C.flags] || '').split(' | ').filter(Boolean);
+  if (s > FLAG[lv]) flags.push('niv. ' + (lv + 1) + ' : score très élevé, à vérifier');
+  if (officeHours_(now)) flags.push('niv. ' + (lv + 1) + ' terminé pendant les heures de bureau');
+  const kills = Math.round(Number(d.kills) || 0);
+  if (kills < 5 && s > 26000) flags.push('niv. ' + (lv + 1) + ' : beaucoup de points pour peu d\'ennemis');
+  detail.push({ n: lv + 1, s: s, t: Math.round(gt), k: kills, h: Math.round(Number(d.hits) || 0),
+    b: Math.round(Number(d.bombs) || 0), at: Math.round(elapsed) });
+  const total = detail.reduce((a, x) => a + x.s, 0);
+  sh.getRange(rowNum, C.cleared + 1, 1, 5).setValues([[detail.length, total, JSON.stringify(detail), flags.join(' | '), now]]);
+  const out = board_(10, String(r[C.name]));
+  out.official = total; out.cleared = detail.length;
+  return out;
+}
+
+/* ---------- web entry points ---------- */
+// GET ?n=10 (&name=…) -> monthly ranking
 function doGet(e) {
-  const n = Math.min(50, Math.max(1, Number(e && e.parameter && e.parameter.n) || 10));
-  return json_({ ok: true, top: top_(n) });
+  const q = (e && e.parameter) || {};
+  const n = Math.min(50, Math.max(1, Number(q.n) || 10));
+  return json_(board_(n, q.name ? cleanName_(q.name) : ''));
 }
-
-// POST {"action":"submit","runs":[{id,name,score,lv,win,date}],"n":10} -> { ok, top }
+// POST {"action":"start"|"level", …}
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
   try {
-    const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const runs = Array.isArray(data.runs) ? data.runs.slice(0, 20) : [];
-    const sh = sheet_();
-    const last = sh.getLastRow();
-    const ids = last >= 2 ? sh.getRange(2, 1, last - 1, 1).getValues().map(r => String(r[0])) : [];
-    runs.forEach(r => {
-      const c = clean_(r);
-      if (!c) return;
-      const i = ids.indexOf(c.id);
-      if (i >= 0) {
-        const row = i + 2, old = sh.getRange(row, 1, 1, 5).getValues()[0];
-        const lv = Math.max(c.lv, Number(old[3]) || 0), win = c.win || old[4] === 'oui';
-        if (c.score >= Number(old[2])) sh.getRange(row, 2, 1, 6).setValues([[c.name, c.score, lv, win ? 'oui' : 'non', c.date, new Date()]]);
-        else sh.getRange(row, 4, 1, 2).setValues([[lv, win ? 'oui' : 'non']]);
-      } else {
-        sh.appendRow([c.id, c.name, c.score, c.lv, c.win ? 'oui' : 'non', c.date, new Date()]);
-        ids.push(c.id);
-      }
-    });
-    return json_({ ok: true, top: top_(Math.min(50, Number(data.n) || 10)) });
+    lock.waitLock(20000);
+    const d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (d.action === 'start') return json_(start_(d));
+    if (d.action === 'level') return json_(level_(d));
+    return json_(fail_('bad_action', 'Action inconnue.'));
   } catch (err) {
-    return json_({ ok: false, error: String(err) });
+    return json_(fail_('error', String(err)));
   } finally {
-    lock.releaseLock();
+    try { lock.releaseLock(); } catch (_) {}
   }
+}
+
+/* ---------- menu for the sheet owner ---------- */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('🏆 HELPDESK STRIKE')
+    .addItem('Gagnants du mois dernier', 'gagnantsMoisDernier')
+    .addItem('Gagnants du mois en cours', 'gagnantsMoisEnCours')
+    .addToUi();
+}
+function gagnantsMoisDernier() { gagnants_(prevMonthKey_(monthKey_(new Date()))); }
+function gagnantsMoisEnCours() { gagnants_(monthKey_(new Date())); }
+function gagnants_(month) {
+  const list = ranking_(month, 20);
+  let sh = ss_().getSheetByName('Gagnants');
+  if (!sh) sh = ss_().insertSheet('Gagnants'); else sh.clear();
+  sh.appendRow(['Classement de ' + monthLabel_(month) + ' (meilleure partie de chaque joueur, parties « exclu » ignorées)']);
+  sh.appendRow(['Rang', 'Joueur', 'Score officiel', 'Niveaux terminés', 'Date', 'Alertes (à vérifier avant de remettre un lot)', 'Partie']);
+  list.forEach((x, i) => sh.appendRow([i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' + (i + 1) : i + 1, x.name, x.score, x.lv, x.date, x.flags || 'aucune', x.run]));
+  sh.getRange(1, 1, 2, 7).setFontWeight('bold');
+  sh.autoResizeColumns(1, 7);
+  ss_().setActiveSheet(sh);
 }

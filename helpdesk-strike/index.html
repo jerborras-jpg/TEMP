@@ -763,7 +763,7 @@ let runId = 0, lastRank = 0, titleView = 'scores';
 
 /* --- Office hours: no playing Monday to Friday 8:00–12:00 and 13:30–17:30 --- */
 const WORK_SLOTS = [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]];
-function nowDate() { return window.__hdsFakeNow ? new Date(window.__hdsFakeNow) : new Date(); }
+function nowDate() { return window.__hdsTest && window.__hdsFakeNow ? new Date(window.__hdsFakeNow) : new Date(); }
 const hhmm = m => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
 function workLock() {
   const d = nowDate(), day = d.getDay();
@@ -791,67 +791,128 @@ function canPlay() {
 
 /* --- Scoreboard --- */
 function recordRun() {
+  if (scoreApi()) return 0;             // online: the server keeps the official ranking
   if (!runId || score <= 0) return 0;
   const done = runScores.filter(r => r && r.done).length;
   const d = nowDate();
   const e = { id: runId, name: playerName || 'Anonyme', score: Math.round(score), lv: done, win: state === 'victory',
     date: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` };
   const old = board.find(x => x.id === runId);
-  let rec = e;
-  if (old) { if (e.score >= old.score) Object.assign(old, e); else { old.lv = Math.max(old.lv, done); old.win = old.win || e.win; } rec = { ...old }; }
+  if (old) { if (e.score >= old.score) Object.assign(old, e); else { old.lv = Math.max(old.lv, done); old.win = old.win || e.win; } }
   else board.push(e);
   board.sort((a, b) => b.score - a.score);
   board = board.slice(0, 10);
   store.set('hds_board', board);
   const i = board.findIndex(x => x.id === runId);
   lastRank = i >= 0 ? i + 1 : 0;
-  queueRun(rec);
   return lastRank;
 }
-/* --- Online scoreboard (Google Sheets via Apps Script) --- */
-const scoreApi = () => (window.__hdsScoreApi != null ? window.__hdsScoreApi : SCORE_API);
+/* --- Online monthly ranking (Google Sheets via Apps Script, see server/scores.gs) ---
+   The server opens each game and validates each finished level (order, duration, score cap,
+   real time vs game time). Official score = sum of the validated levels. */
+const TEST = !!window.__hdsTest;
+const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const scoreApi = () => (TEST && window.__hdsScoreApi != null ? window.__hdsScoreApi : SCORE_API);
 let boardStatus = scoreApi() ? 'sync' : 'local';   // online | sync | offline | local
-let pending = store.get('hds_pending', []);        // games not yet sent (no network)
-let syncBusy = false, syncT = 0, boardFetchedAt = 0;
-function setBoard(list) {
-  if (!Array.isArray(list)) return;
-  board = list.filter(b => b && b.name && b.score > 0).map(b => ({ id: String(b.id), name: String(b.name).slice(0, 24),
-    score: Math.round(+b.score) || 0, lv: Math.round(+b.lv) || 0, win: !!b.win, date: String(b.date || '').slice(0, 10) }));
-  // games still waiting to be sent stay visible
-  for (const p of pending) if (!board.some(b => b.id === String(p.id))) board.push({ ...p, id: String(p.id) });
-  board.sort((a, b) => b.score - a.score);
-  board = board.slice(0, 10);
+let boardMonth = '', prevTop = [], myBest = 0;
+let playerKey = store.get('hds_key', '');
+let srv = null;                                     // current game on the server: { id, ranked, why, official, chain, sent }
+let retryQ = store.get('hds_retry', []);            // validated levels to resend (network down)
+let syncBusy = false, syncT = 0;
+function setBoard(j) {
+  if (!j || !Array.isArray(j.top)) return;
+  board = j.top.filter(b => b && b.name).map(b => ({ name: String(b.name).slice(0, 24), score: Math.round(+b.score) || 0,
+    lv: Math.round(+b.lv) || 0, win: !!b.win, date: String(b.date || '').slice(0, 10) }));
+  boardMonth = String(j.monthLabel || ''); prevTop = Array.isArray(j.prevTop) ? j.prevTop.slice(0, 3) : [];
+  if (j.rank != null) { lastRank = +j.rank || 0; myBest = +j.best || 0; }
   store.set('hds_board', board);
-  if (runId) { const i = board.findIndex(x => x.id === String(runId)); lastRank = i >= 0 ? i + 1 : 0; }
+  boardStatus = 'online';
 }
 function apiCall(body) {
   const url = scoreApi();
   const opt = body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) } : { cache: 'no-store' };
   const ctl = window.AbortController ? new AbortController() : null;
-  if (ctl) { opt.signal = ctl.signal; setTimeout(() => ctl.abort(), 12000); }
-  return fetch(body ? url : url + (url.includes('?') ? '&' : '?') + 'n=10&t=' + Date.now(), opt)
+  if (ctl) { opt.signal = ctl.signal; setTimeout(() => ctl.abort(), 15000); }
+  const q = 'n=10&t=' + Date.now() + (playerName ? '&name=' + encodeURIComponent(playerName) : '');
+  return fetch(body ? url : url + (url.includes('?') ? '&' : '?') + q, opt)
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(j => { if (!j || !j.ok) throw new Error((j && j.error) || 'réponse invalide'); return j; });
+    .then(j => { if (!j) throw new Error('réponse vide'); return j; });
 }
 function syncBoard() {
   if (!scoreApi() || syncBusy) return;
   syncBusy = true; syncT = 0;
   if (boardStatus !== 'online') boardStatus = 'sync';
-  const sent = pending.slice();
-  (sent.length ? apiCall({ action: 'submit', runs: sent, n: 10 }) : apiCall(null))
-    .then(j => {
-      pending = pending.filter(p => !sent.includes(p)); store.set('hds_pending', pending);
-      setBoard(j.top); boardStatus = 'online'; boardFetchedAt = Date.now();
-    })
+  apiCall(null).then(j => { if (j.ok) setBoard(j); else boardStatus = 'offline'; })
     .catch(() => { boardStatus = 'offline'; })
-    .then(() => { syncBusy = false; if (pending.length && boardStatus === 'online') syncBoard(); });
+    .then(() => { syncBusy = false; flushRetry(); });
 }
-function queueRun(e) {
+function unrank(why) { if (srv) { srv.ranked = false; srv.why = why; } }
+/* a new game: the server opens it (and reserves the player's name) */
+function srvStart(idx) {
+  srv = null;
   if (!scoreApi()) return;
-  pending = pending.filter(p => String(p.id) !== String(e.id));
-  pending.push({ ...e, id: String(e.id) });
-  store.set('hds_pending', pending);
-  syncBoard();
+  const me = srv = { id: null, ranked: null, why: '', official: 0, chain: null, sent: 0 };
+  const ask = tries => apiCall({ action: 'start', name: playerName, key: playerKey, startLevel: idx })
+    .then(j => {
+      if (srv !== me) return;
+      if (!j.ok) {
+        unrank(j.error || 'Partie refusée par le serveur.');
+        // name taken / office hours (official time): back to the title, the game would not count
+        if (j.code === 'name_taken' || j.code === 'office_hours') {
+          if (state === 'play' || state === 'pause') goTitle();
+          menuMsg.textContent = '⚠️ ' + j.error; SFX.denied();
+        }
+        return;
+      }
+      if (j.key && j.key !== playerKey) { playerKey = j.key; store.set('hds_key', playerKey); }
+      me.id = j.run; me.ranked = true; setBoard(j);
+    })
+    .catch(() => {
+      if (srv !== me) return;
+      if (tries > 0) return new Promise(r => setTimeout(r, 1500)).then(() => ask(tries - 1));
+      unrank('Pas de réseau au début de la partie : partie non classée.'); boardStatus = 'offline';
+    });
+  me.chain = ask(1);
+}
+/* a finished level: sent to the server for validation (in order) */
+function srvLevel(lvIdx, levelScore) {
+  const me = srv;
+  if (!me) return;
+  const data = { action: 'level', level: lvIdx, levelScore: Math.round(levelScore), gameTime: Math.round(levelTime * 10) / 10,
+    kills: stats.kills, hits: stats.hits, bombs: stats.bombs };
+  me.chain = (me.chain || Promise.resolve()).then(() => {
+    if (me.ranked !== true) return;
+    const body = { ...data, run: me.id, key: playerKey };
+    if (retryQ.some(b => b.run === me.id)) { retryQ.push(body); store.set('hds_retry', retryQ); return; }  // keep the order
+    return apiCall(body).then(j => {
+      if (!j.ok) { unrank('Partie non classée : ' + (j.error || 'refusée par le serveur.')); return; }
+      me.official = j.official; me.sent++; setBoard(j);
+    }).catch(() => {
+      // network down: kept and resent later (the server only checks that enough time has passed)
+      retryQ.push(body); store.set('hds_retry', retryQ); boardStatus = 'offline';
+    });
+  });
+}
+function flushRetry() {
+  if (!retryQ.length || !scoreApi() || flushRetry.busy) return;
+  flushRetry.busy = true;
+  const body = retryQ[0];
+  apiCall(body).then(j => {
+    retryQ.shift(); store.set('hds_retry', retryQ);
+    if (j.ok) { setBoard(j); if (srv && srv.id === body.run) { srv.official = j.official; srv.sent++; } }
+    else if (srv && srv.id === body.run) unrank('Partie non classée : ' + (j.error || 'refusée par le serveur.'));
+  }).catch(() => { boardStatus = 'offline'; })
+    .then(() => { flushRetry.busy = false; if (retryQ.length && boardStatus === 'online') flushRetry(); });
+}
+/* line shown at the end of a level / game */
+function rankLine() {
+  if (!scoreApi()) return lastRank ? `${lastRank <= 3 ? RANK_ICONS[lastRank - 1] + ' ' : ''}${rankTxt(lastRank)} au tableau des scores` : '';
+  if (!srv) return '';
+  if (srv.ranked === false) return '⚠️ ' + srv.why;
+  if (srv.ranked == null || retryQ.some(b => b.run === srv.id)) return '⏳ Envoi au classement en ligne…';
+  if (!srv.sent) return '🌐 Partie classée : seuls les niveaux terminés comptent';
+  const r = lastRank ? `${lastRank <= 3 ? RANK_ICONS[lastRank - 1] + ' ' : ''}${rankTxt(lastRank)} en ${boardMonth || 'ce mois-ci'}` : '';
+  return `🌐 Score officiel : ${fmt(srv.official)} pts${r ? '  ·  ' + r : ''}`;
 }
 const RANK_ICONS = ['🥇', '🥈', '🥉'];
 const rankTxt = r => r === 1 ? '1er' : r + 'e';
@@ -875,6 +936,7 @@ function startRun(idx) {
   if (!checkName()) return;
   if (!canPlay()) return;
   runId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); lastRank = 0;
+  srvStart(idx);
   player = newPlayer();
   if (idx > 0) player.weapon = 2;
   score = 0; runScores = [];
@@ -940,6 +1002,7 @@ function levelClear() {
   if (state !== 'play') return;
   const ls = score - levelStartScore;
   runScores[levelIdx] = { s: ls, done: true };
+  srvLevel(levelIdx, ls);
   if (best[L.id] == null || ls > best[L.id]) best[L.id] = ls;
   unlocked = Math.max(unlocked, Math.min(LEVELS.length, levelIdx + 2));
   store.set('hds_best', best); store.set('hds_unlocked', unlocked);
@@ -1060,7 +1123,7 @@ function scoreReport() {
     out.push('');
   }
   if (board.length) {
-    out.push(boardStatus === 'local' ? 'Tableau des scores (cet appareil) :' : `Tableau des scores (en ligne${boardStatus === 'online' ? '' : ' — dernière version reçue'}) :`);
+    out.push(boardStatus === 'local' ? 'Tableau des scores (cet appareil) :' : `Classement de ${boardMonth || 'ce mois-ci'} (en ligne${boardStatus === 'online' ? '' : ' — dernière version reçue'}) :`);
     board.forEach((b, i) => out.push(`  ${String(i + 1).padStart(2, ' ')}. ${b.name} : ${fmt(b.score)} pts — ${b.win ? 'semaine terminée 🏆' : b.lv + ' niveau' + (b.lv > 1 ? 'x' : '') + ' terminé' + (b.lv > 1 ? 's' : '')} — ${b.date}`));
     out.push('');
   }
@@ -1574,7 +1637,7 @@ function update(dt) {
     syncT += dt;
     // retry sending every 20 s; refresh the board every 30 s on screens that show it
     const shows = state === 'title' || state === 'over' || state === 'clear' || state === 'victory';
-    if ((pending.length && syncT > 20) || (shows && syncT > 30)) syncBoard();
+    if ((retryQ.length && syncT > 20) || (shows && syncT > 30)) syncBoard();
   }
   lockCheckT += dt;
   if (lockCheckT > 0.5) {
@@ -1621,7 +1684,7 @@ let last = performance.now();
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
   if (dt > 0.05) dt = 0.05; if (dt < 0) dt = 0;
-  try { const n = window.__hdsTimeScale || 1; for (let i = 0; i < n; i++) { update(dt); if (i < n - 1) for (const k in pressed) delete pressed[k]; } render(); } catch (err) { console.error(err); }
+  try { const n = (TEST && window.__hdsTimeScale) || 1; for (let i = 0; i < n; i++) { update(dt); if (i < n - 1) for (const k in pressed) delete pressed[k]; } render(); } catch (err) { console.error(err); }
   for (const k in pressed) delete pressed[k];
   requestAnimationFrame(frame);
 }
@@ -2047,17 +2110,17 @@ function renderTitle() {
 }
 /* Scoreboard (panel 236 px tall starting at y0) */
 function drawBoard(y0, ph = 236) {
-  txt('🏆 TABLEAU DES SCORES', W / 2, y0 + 20, 12, C.rose, { stroke: false });
-  const st = { online: '🌐 en ligne · tous les joueurs', sync: '⏳ connexion au tableau en ligne…',
-    offline: '📴 hors ligne · scores envoyés dès le retour du réseau', local: '📱 scores de cet appareil' }[boardStatus];
-  txt(st + (pending.length && boardStatus !== 'local' ? ` (${pending.length} en attente)` : ''), W / 2, y0 + 35, 9, '#888', { stroke: false, weight: 600 });
+  txt(boardStatus === 'local' ? '🏆 TABLEAU DES SCORES' : `🏆 CLASSEMENT ${boardMonth ? 'DE ' + boardMonth.toUpperCase() : 'DU MOIS'}`, W / 2, y0 + 20, 12, C.rose, { stroke: false });
+  const st = { online: '🌐 tous les joueurs · 3 premiers récompensés en fin de mois', sync: '⏳ connexion au classement en ligne…',
+    offline: '📴 hors ligne · classement de la dernière connexion', local: '📱 scores de cet appareil' }[boardStatus];
+  txt(st, W / 2, y0 + 35, 9, '#888', { stroke: false, weight: 600 });
   if (!board.length) {
-    wrapTxt("Personne n'a encore survécu à la semaine. Soyez le premier !", W / 2, y0 + 100, W - 140, 15, C.prune);
+    wrapTxt(boardStatus === 'local' ? "Personne n'a encore survécu à la semaine. Soyez le premier !" : "Personne n'est encore classé ce mois-ci. La première place vous attend !", W / 2, y0 + 100, W - 140, 15, C.prune);
     return;
   }
   const rowH = 18.5, maxRows = Math.max(3, Math.floor((ph - 52) / rowH));
   board.forEach((b, i) => {
-    const y = y0 + 52 + i * rowH, me = runId && b.id === String(runId);
+    const y = y0 + 52 + i * rowH, me = scoreApi() ? norm(b.name) === norm(playerName) : runId && b.id === String(runId);
     if (i >= maxRows) return;
     if (me) { ctx.fillStyle = hexA(C.jaune, 0.35); rr(40, y - 9, W - 80, 18, 6); ctx.fill(); }
     if (i < 3) emoji(RANK_ICONS[i], 56, y, 14);
@@ -2112,12 +2175,13 @@ function renderOver() {
   txt(`Niveau ${levelIdx + 1} : ${L ? L.name : ''}`, W / 2, y0 + 238, 12, C.texte, { stroke: false });
   txt(`SCORE : ${fmt(score)}`, W / 2, y0 + 266, 20, C.texte, { stroke: false });
   txt(`Usagers dépannés : ${stats.kills}  •  Menaces bloquées : ${stats.blocked}`, W / 2, y0 + 294, 11, C.texte, { stroke: false });
-  if (lastRank) txt(`${lastRank <= 3 ? RANK_ICONS[lastRank - 1] + ' ' : ''}${rankTxt(lastRank)} au tableau des scores`, W / 2, y0 + 316, 12, C.rose, { stroke: false });
+  const rl = rankLine();
+  if (rl) wrapTxt(rl, W / 2, y0 + 318, W - 90, 11, C.rose);
 }
 function renderClear() {
   ctx.fillStyle = 'rgba(151,58,115,.45)'; ctx.fillRect(0, 0, W, H);
   const y0 = 60, rp = (L && L.report) || {};
-  panel(22, y0, W - 44, 420);
+  panel(22, y0, W - 44, 456);
   txt(`NIVEAU ${levelIdx + 1} TERMINÉ !`, W / 2, y0 + 44, 36, C.prune, { font: F_TITLE, weight: 400, strokeColor: C.jaune, lw: 8 });
   txt(rp.headline || 'Incident clos.', W / 2, y0 + 80, 15, C.rose, { font: F_FUN, weight: 700, stroke: false });
   ctx.fillStyle = C.pale; rr(42, y0 + 100, W - 84, 252, 14); ctx.fill();
@@ -2137,6 +2201,8 @@ function renderClear() {
   txt(`Satisfaction usager : ${'⭐'.repeat(rp.stars || 5)}`, W / 2, y0 + 316, 12, C.texte, { stroke: false });
   wrapTxt(rp.quote || '« Merci ! »', W / 2, y0 + 340, W - 110, 13, C.rose);
   txt(`SCORE TOTAL : ${fmt(score)}`, W / 2, y0 + 392, 24, C.prune, { font: F_TITLE, weight: 400, stroke: false });
+  const rl = rankLine();
+  if (rl) wrapTxt(rl, W / 2, y0 + 424, W - 80, 11, C.rose);
 }
 function renderVictory() {
   ctx.fillStyle = 'rgba(251,195,3,.35)'; ctx.fillRect(0, 0, W, H);
@@ -2151,7 +2217,9 @@ function renderVictory() {
   });
   const yb = y0 + 140 + LEVELS.length * 20;
   txt(`SCORE FINAL : ${fmt(score)}`, W / 2, yb + 22, 26, C.prune, { font: F_TITLE, weight: 400, stroke: false });
-  txt(`Bravo ${playerName || ''} ! 🏆${lastRank ? '  ·  ' + rankTxt(lastRank) + ' au tableau des scores' : ''}`, W / 2, yb + 52, 13, C.rose, { stroke: false });
+  txt(`Bravo ${playerName || ''} ! 🏆`, W / 2, yb + 52, 13, C.rose, { stroke: false });
+  const rl = rankLine();
+  if (rl) wrapTxt(rl, W / 2, yb + 74, W - 80, 11, C.rose);
 }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -2200,15 +2268,17 @@ window.HDS = {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { spriteCache = new Map(); buildBg((L && L.bg) || (LEVELS[0] && LEVELS[0].bg)); });
     goTitle();
     requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+    // outside tests, no console access to the game's internals
+    if (!TEST) { try { delete window.HDS; delete window.__hds; } catch (_) { window.HDS = undefined; window.__hds = undefined; } }
   },
 };
-// Accès de test (Playwright)
-window.__hds = {
+// Accès de test (Playwright) : uniquement si window.__hdsTest est défini avant le chargement
+if (TEST) window.__hds = {
   get state() { return state; }, get score() { return score; }, get boss() { return boss; }, get player() { return player; },
   get levels() { return LEVELS.map(l => l.name); }, get levelIndex() { return levelIdx; }, get enemies() { return enemies.length; },
   get bullets() { return eBullets.length; }, get lastMail() { return lastMailUrl; }, get time() { return levelTime; },
   get board() { return board; }, get lastRank() { return lastRank; }, workLock: () => workLock(),
-  get boardStatus() { return boardStatus; }, get pending() { return pending; }, sync: () => syncBoard(),
+  get boardStatus() { return boardStatus; }, get retry() { return retryQ; }, get srv() { return srv; }, sync: () => syncBoard(), rankLine: () => rankLine(),
   setName(n) { nameInput.value = n; },
   startLevel(i) { nameInput.value = nameInput.value || 'Testeur'; if (!checkName()) return; player = newPlayer(); player.weapon = 2; score = 0; runScores = []; startLevel(i); },
   skipTo(t) { levelTime = t - 0.01; events = events.filter(e => e.t >= t - 0.01); },

@@ -14,7 +14,7 @@ const path = require('path'), fs = require('fs');
   p.on('pageerror', e => errors.push('pageerror: ' + e.message));
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
   // fixed time outside office hours (Saturday) so tests don't depend on the real time
-  await p.addInitScript(() => { window.__hdsFakeNow = '2026-12-05T10:00:00'; });
+  await p.addInitScript(() => { window.__hdsTest = true; window.__hdsFakeNow = '2026-12-05T10:00:00'; });
   await p.goto('file://' + path.resolve(file));
   await p.waitForTimeout(800);
   const levels = await p.evaluate(() => window.__hds && window.__hds.levels);

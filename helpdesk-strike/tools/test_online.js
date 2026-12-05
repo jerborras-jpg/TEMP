@@ -1,81 +1,107 @@
-// Online scoreboard test (simulated server): node tools/test_online.js <file.html> <captures folder>
-// The Apps Script server is emulated by Playwright (route) with the same rules as server/scores.gs.
+// Online ranking test, game + real server script (server/scores.gs run by tools/gas_mock.js):
+// node tools/test_online.js <file.html> <captures folder>
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
+const { load } = require('./gas_mock');
 (async () => {
   const [file, outDir = '.'] = process.argv.slice(2);
   fs.mkdirSync(outDir, { recursive: true });
-  const API = 'https://scores.test/macros/s/X/exec';
-  const rows = [
-    { id: 'a1', name: 'Martin', score: 180000, lv: 8, win: false, date: '01/12/2026' },
-    { id: 'a2', name: 'Quentin', score: 265795, lv: 11, win: true, date: '05/12/2026' },
-    { id: 'a3', name: 'Sophie', score: 22000, lv: 1, win: false, date: '03/12/2026' },
-  ];
-  let online = true, posts = [];
-  const top = () => rows.slice().sort((a, b) => b.score - a.score).slice(0, 10);
+  const API = 'https://script.test/macros/s/X/exec';
+  const S = load('2026-12-05T10:00:00+01:00');
+  // other players already ranked
+  for (const [name, sc] of [['Sophie', 26000], ['Quentin', 61000]]) {
+    const a = S.post({ action: 'start', name, startLevel: 0 }); S.clock.advance(120);
+    S.post({ action: 'level', run: a.run, key: a.key, level: 0, levelScore: sc, gameTime: 115, kills: 90 });
+  }
+  let online = true;
   const b = await chromium.launch();
-  const c = await b.newContext({ ...devices['iPhone 13'] });
-  const p = await c.newPage();
   const errors = [];
-  p.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
-  await p.route('https://scores.test/**', async route => {
-    if (!online) return route.abort();
-    const req = route.request();
-    if (req.method() === 'POST') {
-      const data = JSON.parse(req.postData() || '{}'); posts.push(data);
-      for (const r of data.runs || []) {
-        const o = rows.find(x => x.id === r.id);
-        if (o) { if (r.score >= o.score) Object.assign(o, r); else { o.lv = Math.max(o.lv, r.lv); o.win = o.win || r.win; } }
-        else rows.push({ id: r.id, name: r.name, score: r.score, lv: r.lv, win: r.win, date: r.date });
-      }
-    }
-    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, top: top() }) });
-  });
-  await p.addInitScript(api => { window.__hdsFakeNow = '2026-12-05T10:00:00'; window.__hdsScoreApi = api; }, API);
-  await p.goto('file://' + path.resolve(file));
-  await p.waitForTimeout(1500);
-  const t0 = await p.evaluate(() => ({ st: window.__hds.boardStatus, n: window.__hds.board.length, first: window.__hds.board[0] && window.__hds.board[0].name }));
-  await p.screenshot({ path: `${outDir}/01-titre-en-ligne.png` });
+  const page = async () => {
+    const c = await b.newContext({ ...devices['iPhone 13'] });
+    const p = await c.newPage();
+    p.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errors.push(m.text()); });
+    await c.route('https://script.test/**', route => {
+      if (!online) return route.abort();
+      const req = route.request(), u = new URL(req.url());
+      const out = req.method() === 'POST' ? S.post(req.postData() || '') : S.get(Object.fromEntries(u.searchParams));
+      route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(out) });
+    });
+    await p.addInitScript(api => { window.__hdsTest = true; window.__hdsFakeNow = '2026-12-05T10:00:00'; window.__hdsScoreApi = api; }, API);
+    await p.goto('file://' + path.resolve(file));
+    await p.waitForTimeout(1500);
+    return p;
+  };
+  const clearLevel = async (p, serverSecs) => {
+    await p.evaluate(() => { window.__hds.god(true); const L = window.HDS.api.level; window.__hds.skipTo((L.bossAt || 92) - 1); });
+    for (let k = 0; k < 60 && !(await p.evaluate(() => !!window.__hds.boss)); k++) await p.waitForTimeout(200);
+    await p.waitForTimeout(1200);
+    S.clock.advance(serverSecs);
+    await p.evaluate(() => window.__hds.killBoss());
+    for (let k = 0; k < 60 && (await p.evaluate(() => window.__hds.state)) !== 'clear'; k++) await p.waitForTimeout(200);
+    await p.waitForTimeout(1800);
+    return p.evaluate(() => ({ state: window.__hds.state, line: window.__hds.rankLine(), rank: window.__hds.lastRank, st: window.__hds.boardStatus, retry: window.__hds.retry.length }));
+  };
+  const res = [];
+  const check = (name, cond, info) => res.push({ ok: !!cond, name, info: cond ? undefined : info });
 
-  // a game: clear level 1
+  // 1) title: monthly ranking of all players
+  const p = await page();
+  const t0 = await p.evaluate(() => ({ st: window.__hds.boardStatus, names: window.__hds.board.map(x => x.name) }));
+  check('titre : classement en ligne du mois', t0.st === 'online' && t0.names.join() === 'Quentin,Sophie', t0);
+  await p.screenshot({ path: `${outDir}/01-titre-classement.png` });
+
+  // 2) a legit game: level 1 validated
   await p.fill('#nameInput', 'Jérôme');
   await p.click('#menuButtons button');
-  await p.waitForTimeout(500);
-  await p.evaluate(() => { window.__hds.god(true); const L = window.HDS.api.level; window.__hds.skipTo((L.bossAt || 92) - 2); });
-  for (let k = 0; k < 60 && !(await p.evaluate(() => !!window.__hds.boss)); k++) await p.waitForTimeout(200);
-  await p.waitForTimeout(1500);
-  await p.evaluate(() => window.__hds.killBoss());
-  for (let k = 0; k < 60 && (await p.evaluate(() => window.__hds.state)) !== 'clear'; k++) await p.waitForTimeout(200);
-  await p.waitForTimeout(1800);
-  const t1 = await p.evaluate(() => ({ st: window.__hds.boardStatus, pending: window.__hds.pending.length, rank: window.__hds.lastRank, score: window.__hds.score }));
-  await p.screenshot({ path: `${outDir}/02-fin-niveau.png` });
+  await p.waitForTimeout(800);
+  const l1 = await clearLevel(p, 120);
+  check('niveau 1 validé par le serveur', /Score officiel/.test(l1.line) && l1.rank >= 1, l1);
+  await p.screenshot({ path: `${outDir}/02-niveau-valide.png` });
 
-  // network down: abandon a second game -> waiting
+  // 3) level 2 with the network down, then resend
+  await p.click('#menuButtons button'); await p.waitForTimeout(800);
   online = false;
-  await p.click('#menuButtons button');   // next level
-  await p.waitForTimeout(800);
-  await p.evaluate(() => window.__hds.clear());
-  await p.waitForTimeout(2500);
-  const t2 = await p.evaluate(() => ({ st: window.__hds.boardStatus, pending: window.__hds.pending.length }));
-  await p.evaluate(() => window.HDS && 0);
-  await p.click('#menuButtons button:last-child');  // Menu
-  await p.waitForTimeout(800);
-  await p.screenshot({ path: `${outDir}/03-hors-ligne.png` });
-
-  // network back
+  const l2 = await clearLevel(p, 125);
+  check('réseau coupé : niveau gardé en attente', l2.retry === 1 && /Envoi/.test(l2.line), l2);
   online = true;
-  await p.evaluate(() => window.__hds.sync());
-  await p.waitForTimeout(1200);
-  const t3 = await p.evaluate(() => ({ st: window.__hds.boardStatus, pending: window.__hds.pending.length, board: window.__hds.board.map(x => `${x.name}:${x.score}:${x.lv}`) }));
-  await p.screenshot({ path: `${outDir}/04-retour-en-ligne.png` });
-  await p.evaluate(() => window.__hds.send());
-  await p.waitForTimeout(200);
-  const mail = decodeURIComponent((await p.evaluate(() => window.__hds.lastMail)) || '');
-  const me = rows.find(r => r.name === 'Jérôme');
-  const ok = t0.st === 'online' && t0.n === 3 && t0.first === 'Quentin' && t1.st === 'online' && t1.pending === 0 && t1.rank > 0
-    && t2.st === 'offline' && t2.pending === 1 && t3.st === 'online' && t3.pending === 0 && !!me && me.lv === 2
-    && /Tableau des scores \(en ligne\)/.test(mail) && errors.length === 0;
-  console.log(JSON.stringify({ ok, t0, t1, t2, t3, server: rows, posts: posts.length, mailHasOnline: /en ligne/.test(mail), errors }, null, 1));
+  S.clock.advance(60);
+  await p.evaluate(() => window.__hds.sync()); await p.waitForTimeout(1500);
+  const l2b = await p.evaluate(() => ({ line: window.__hds.rankLine(), retry: window.__hds.retry.length, official: window.__hds.srv.official }));
+  check('retour du réseau : niveau 2 validé', l2b.retry === 0 && l2b.official > 0 && /Score officiel/.test(l2b.line), l2b);
+  await p.screenshot({ path: `${outDir}/03-apres-reseau.png` });
+
+  // 4) sped-up game: the server refuses
+  await p.click('#menuButtons button:last-child'); await p.waitForTimeout(800);   // Menu
+  await p.click('#menuButtons button'); await p.waitForTimeout(800);              // New game
+  const l3 = await clearLevel(p, 20);   // only 20 s of real time
+  check('jeu accéléré : partie non classée', /non classée/.test(l3.line), l3);
+  await p.screenshot({ path: `${outDir}/04-jeu-accelere.png` });
+
+  // 5) another device takes the name "Quentin"
+  const p2 = await page();
+  await p2.fill('#nameInput', 'Quentin');
+  await p2.click('#menuButtons button'); await p2.waitForTimeout(1500);
+  const n2 = await p2.evaluate(() => ({ line: window.__hds.rankLine(), msg: document.getElementById('menuMsg').textContent }));
+  const n2s = await p2.evaluate(() => window.__hds.state);
+  check('nom déjà pris sur un autre appareil : retour au titre avec message', /déjà utilisé/.test(n2.msg) && n2s === 'title', { n2, n2s });
+  await p2.screenshot({ path: `${outDir}/05-nom-pris.png` });
+
+  // 6) test hooks absent outside test mode
+  const c3 = await b.newContext({ ...devices['iPhone 13'] }); const p3 = await c3.newPage();
+  await p3.goto('file://' + path.resolve(file)); await p3.waitForTimeout(1000);
+  const hooks = await p3.evaluate(() => ({ hds: typeof window.__hds, HDS: typeof window.HDS }));
+  check('hors test : aucun accès console au jeu', hooks.hds === 'undefined' && hooks.HDS === 'undefined', hooks);
+
+  // final title + sheet
+  await p.click('#menuButtons button:last-child').catch(() => {}); await p.waitForTimeout(1200);
+  await p.screenshot({ path: `${outDir}/06-titre-final.png` });
+  const board = S.get({}).top.map(x => `${x.name}:${x.score}:${x.lv}`);
+  check('classement final', board[0].startsWith('Quentin') && board.some(x => x.startsWith('Jérôme')), board);
+  check('aucune erreur JavaScript', errors.length === 0, errors);
+  const ok = res.every(x => x.ok);
+  console.log(JSON.stringify({ ok, passed: res.filter(x => x.ok).length, total: res.length, failed: res.filter(x => !x.ok), board,
+    sheet: S.sheets.Parties.data.map(r => r.slice(0, 9).map(String)) }, null, 1));
   await b.close();
+  process.exit(ok ? 0 : 1);
 })();
