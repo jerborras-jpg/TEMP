@@ -544,6 +544,9 @@ const PICKS = {
 };
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
+/* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
+   Empty = scoreboard kept on this device only. */
+const SCORE_API = '';
 
 /* =====================================================================
    ÉCRAN / RESPONSIVE (format iPhone)
@@ -755,8 +758,8 @@ let hiscore = store.get('hds_hi', 0);
 let best = store.get('hds_best', {});        // meilleur score par niveau (clé = id du niveau)
 let unlocked = store.get('hds_unlocked', 1);  // nombre de niveaux débloqués
 let playerName = store.get('hds_name', '');
-let board = store.get('hds_board', []);       // scoreboard (top 10 games on this device)
-let runId = 0, lastRank = 0, titleView = board.length ? 'scores' : 'roster';
+let board = store.get('hds_board', []);       // scoreboard: online top 10 (cached here), or local if offline
+let runId = 0, lastRank = 0, titleView = 'scores';
 
 /* --- Office hours: no playing Monday to Friday 8:00–12:00 and 13:30–17:30 --- */
 const WORK_SLOTS = [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]];
@@ -794,14 +797,61 @@ function recordRun() {
   const e = { id: runId, name: playerName || 'Anonyme', score: Math.round(score), lv: done, win: state === 'victory',
     date: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}` };
   const old = board.find(x => x.id === runId);
-  if (old) { if (e.score >= old.score) Object.assign(old, e); else { old.lv = Math.max(old.lv, done); old.win = old.win || e.win; } }
+  let rec = e;
+  if (old) { if (e.score >= old.score) Object.assign(old, e); else { old.lv = Math.max(old.lv, done); old.win = old.win || e.win; } rec = { ...old }; }
   else board.push(e);
   board.sort((a, b) => b.score - a.score);
   board = board.slice(0, 10);
   store.set('hds_board', board);
   const i = board.findIndex(x => x.id === runId);
   lastRank = i >= 0 ? i + 1 : 0;
+  queueRun(rec);
   return lastRank;
+}
+/* --- Online scoreboard (Google Sheets via Apps Script) --- */
+const scoreApi = () => (window.__hdsScoreApi != null ? window.__hdsScoreApi : SCORE_API);
+let boardStatus = scoreApi() ? 'sync' : 'local';   // online | sync | offline | local
+let pending = store.get('hds_pending', []);        // games not yet sent (no network)
+let syncBusy = false, syncT = 0, boardFetchedAt = 0;
+function setBoard(list) {
+  if (!Array.isArray(list)) return;
+  board = list.filter(b => b && b.name && b.score > 0).map(b => ({ id: String(b.id), name: String(b.name).slice(0, 24),
+    score: Math.round(+b.score) || 0, lv: Math.round(+b.lv) || 0, win: !!b.win, date: String(b.date || '').slice(0, 10) }));
+  // games still waiting to be sent stay visible
+  for (const p of pending) if (!board.some(b => b.id === String(p.id))) board.push({ ...p, id: String(p.id) });
+  board.sort((a, b) => b.score - a.score);
+  board = board.slice(0, 10);
+  store.set('hds_board', board);
+  if (runId) { const i = board.findIndex(x => x.id === String(runId)); lastRank = i >= 0 ? i + 1 : 0; }
+}
+function apiCall(body) {
+  const url = scoreApi();
+  const opt = body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) } : { cache: 'no-store' };
+  const ctl = window.AbortController ? new AbortController() : null;
+  if (ctl) { opt.signal = ctl.signal; setTimeout(() => ctl.abort(), 12000); }
+  return fetch(body ? url : url + (url.includes('?') ? '&' : '?') + 'n=10&t=' + Date.now(), opt)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(j => { if (!j || !j.ok) throw new Error((j && j.error) || 'réponse invalide'); return j; });
+}
+function syncBoard() {
+  if (!scoreApi() || syncBusy) return;
+  syncBusy = true; syncT = 0;
+  if (boardStatus !== 'online') boardStatus = 'sync';
+  const sent = pending.slice();
+  (sent.length ? apiCall({ action: 'submit', runs: sent, n: 10 }) : apiCall(null))
+    .then(j => {
+      pending = pending.filter(p => !sent.includes(p)); store.set('hds_pending', pending);
+      setBoard(j.top); boardStatus = 'online'; boardFetchedAt = Date.now();
+    })
+    .catch(() => { boardStatus = 'offline'; })
+    .then(() => { syncBusy = false; if (pending.length && boardStatus === 'online') syncBoard(); });
+}
+function queueRun(e) {
+  if (!scoreApi()) return;
+  pending = pending.filter(p => String(p.id) !== String(e.id));
+  pending.push({ ...e, id: String(e.id) });
+  store.set('hds_pending', pending);
+  syncBoard();
 }
 const RANK_ICONS = ['🥇', '🥈', '🥉'];
 const rankTxt = r => r === 1 ? '1er' : r + 'e';
@@ -824,7 +874,7 @@ function newPlayer() {
 function startRun(idx) {
   if (!checkName()) return;
   if (!canPlay()) return;
-  runId = Date.now(); lastRank = 0;
+  runId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); lastRank = 0;
   player = newPlayer();
   if (idx > 0) player.weapon = 2;
   score = 0; runScores = [];
@@ -872,6 +922,7 @@ function goTitle(view) {
   document.body.classList.remove('playing');
   menuMsg.textContent = '';
   showTitleMenu();
+  syncBoard();
 }
 function doPause() {
   if (state !== 'play') return;
@@ -1009,7 +1060,7 @@ function scoreReport() {
     out.push('');
   }
   if (board.length) {
-    out.push('Tableau des scores (cet appareil) :');
+    out.push(boardStatus === 'local' ? 'Tableau des scores (cet appareil) :' : `Tableau des scores (en ligne${boardStatus === 'online' ? '' : ' — dernière version reçue'}) :`);
     board.forEach((b, i) => out.push(`  ${String(i + 1).padStart(2, ' ')}. ${b.name} : ${fmt(b.score)} pts — ${b.win ? 'semaine terminée 🏆' : b.lv + ' niveau' + (b.lv > 1 ? 'x' : '') + ' terminé' + (b.lv > 1 ? 's' : '')} — ${b.date}`));
     out.push('');
   }
@@ -1519,6 +1570,12 @@ function update(dt) {
     if (state === 'title') showTitleMenu();
     else if (state === 'pause') showPauseMenu();
   }
+  if (scoreApi()) {
+    syncT += dt;
+    // retry sending every 20 s; refresh the board every 30 s on screens that show it
+    const shows = state === 'title' || state === 'over' || state === 'clear' || state === 'victory';
+    if ((pending.length && syncT > 20) || (shows && syncT > 30)) syncBoard();
+  }
   lockCheckT += dt;
   if (lockCheckT > 0.5) {
     lockCheckT = 0;
@@ -1969,7 +2026,7 @@ function renderTitle() {
   txt('STRIKE', W / 2, top + 116 + bob, 60, C.rose, { font: F_TITLE, weight: 400, strokeColor: '#fff', lw: 11 });
   txt(`Une semaine au support : ${LEVELS.length} niveaux`, W / 2, top + 160, 16, C.prune, { font: F_FUN, weight: 700, lw: 6 });
   let ph = clamp(Math.floor(menuTopLogical() - 12 - (top + 180)), 120, 236);  // the panel stops above the menu
-  if (titleView === 'scores' && board.length) ph = Math.min(ph, Math.max(130, 60 + board.length * 18.5));
+  if (titleView === 'scores' && board.length) ph = Math.min(ph, Math.max(130, 64 + board.length * 18.5));
   panel(26, top + 180, W - 52, ph);
   if (titleView === 'scores') drawBoard(top + 180, ph);
   else {
@@ -1990,14 +2047,17 @@ function renderTitle() {
 }
 /* Scoreboard (panel 236 px tall starting at y0) */
 function drawBoard(y0, ph = 236) {
-  txt('🏆 TABLEAU DES SCORES', W / 2, y0 + 24, 12, C.rose, { stroke: false });
+  txt('🏆 TABLEAU DES SCORES', W / 2, y0 + 20, 12, C.rose, { stroke: false });
+  const st = { online: '🌐 en ligne · tous les joueurs', sync: '⏳ connexion au tableau en ligne…',
+    offline: '📴 hors ligne · scores envoyés dès le retour du réseau', local: '📱 scores de cet appareil' }[boardStatus];
+  txt(st + (pending.length && boardStatus !== 'local' ? ` (${pending.length} en attente)` : ''), W / 2, y0 + 35, 9, '#888', { stroke: false, weight: 600 });
   if (!board.length) {
     wrapTxt("Personne n'a encore survécu à la semaine. Soyez le premier !", W / 2, y0 + 100, W - 140, 15, C.prune);
     return;
   }
-  const rowH = 18.5, maxRows = Math.max(3, Math.floor((ph - 48) / rowH));
+  const rowH = 18.5, maxRows = Math.max(3, Math.floor((ph - 52) / rowH));
   board.forEach((b, i) => {
-    const y = y0 + 48 + i * rowH, me = b.id === runId;
+    const y = y0 + 52 + i * rowH, me = runId && b.id === String(runId);
     if (i >= maxRows) return;
     if (me) { ctx.fillStyle = hexA(C.jaune, 0.35); rr(40, y - 9, W - 80, 18, 6); ctx.fill(); }
     if (i < 3) emoji(RANK_ICONS[i], 56, y, 14);
@@ -2148,6 +2208,7 @@ window.__hds = {
   get levels() { return LEVELS.map(l => l.name); }, get levelIndex() { return levelIdx; }, get enemies() { return enemies.length; },
   get bullets() { return eBullets.length; }, get lastMail() { return lastMailUrl; }, get time() { return levelTime; },
   get board() { return board; }, get lastRank() { return lastRank; }, workLock: () => workLock(),
+  get boardStatus() { return boardStatus; }, get pending() { return pending; }, sync: () => syncBoard(),
   setName(n) { nameInput.value = n; },
   startLevel(i) { nameInput.value = nameInput.value || 'Testeur'; if (!checkName()) return; player = newPlayer(); player.weapon = 2; score = 0; runScores = []; startLevel(i); },
   skipTo(t) { levelTime = t - 0.01; events = events.filter(e => e.t >= t - 0.01); },
