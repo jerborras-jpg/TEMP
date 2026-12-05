@@ -1,5 +1,5 @@
 // Plane choice test (hangar): node tools/test_planes.js <file.html> <captures folder>
-// For each device (iPhone 13, iPhone SE) and each of the 7 planes: browse with the hangar arrows, take off,
+// For each device (iPhone 13, iPhone SE) and each of the 8 planes: browse with the hangar arrows, take off,
 // check the specs applied in game (speed measured over 0.5 s, hitbox, size, hearts, touch follow),
 // screenshot the hangar and the game. Also: default plane, memory (localStorage hds_plane), "Retour", keyboard,
 // swipe, "Continuer", plane in the score email and in the level data sent to the server.
@@ -36,7 +36,7 @@ const path = require('path'), fs = require('fs');
     await p.waitForTimeout(1000);
     const st = () => p.evaluate(() => window.__hds.state);
     const planes = await p.evaluate(() => window.__hds.planes);
-    check(`${dev} : 7 avions`, planes.length === 7, planes.map(x => x.id));
+    check(`${dev} : 8 avions`, planes.length === 8, planes.map(x => x.id));
     const btn = label => p.evaluate(l => { const all = [...document.querySelectorAll('#menuButtons button')]; const b = all.find(x => x.textContent.trim() === l) || all.find(x => x.textContent.includes(l)); if (b) b.click(); return !!b; }, label);
 
     // title -> hangar (default Martino for a first game)
@@ -61,7 +61,7 @@ const path = require('path'), fs = require('fs');
     await p.mouse.move(box.x + box.width * 0.45, sy, { steps: 4 }); await p.mouse.move(box.x + box.width * 0.3, sy, { steps: 4 }); await p.mouse.up();
     await p.waitForTimeout(300);
     const sw = await p.evaluate(() => window.__hds.plane);
-    check(`${dev} : glisser vers la gauche = avion suivant`, sw === 'director', sw);
+    check(`${dev} : glisser vers la gauche = avion suivant`, sw === 'rogerkool', sw);
 
     for (let i = 0; i < planes.length; i++) {
       const pl = planes[i];

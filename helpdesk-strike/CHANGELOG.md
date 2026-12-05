@@ -3,6 +3,7 @@
 The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
 (shown on the home screen and in the score email). Bump `VERSION` for every published release.
 
+- **3.3** (05/12/2026) — Nouvel avion « RogerKool » (multirôle de soutien 2024, serviable : attire les bonus vers lui).
 - **3.2** (05/12/2026) — 7 avions au choix dans le hangar (El Director, Martino, Dub's, Doudou, Francisco, Wi-Fly, Rooky), arme défensive GLPI (« Ouvrez un ticket, s'il vous plaît »), défilement qui accélère et son qui monte à l'approche du boss.
 - **3.1** (05/12/2026) — Panique avant le boss : téléphones qui sonnent, usagers qui crient (voix de synthèse), répliques par niveau. Numéro de version affiché sur l'écran d'accueil.
 - **3.0** (05/12/2026) — Classement mensuel en ligne contrôlé par le serveur (Google Sheets), anti-triche, noms réservés.

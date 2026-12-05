@@ -625,7 +625,7 @@ const PICKS = {
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
 };
 
-/* --- Les 7 avions du hangar, du plus ancien (le plus modeste) au plus récent (le plus puissant) ---
+/* --- Les 8 avions du hangar, du plus ancien (le plus modeste) au plus récent (le plus puissant) ---
    stats de 1 à 10 (affichées en barres) ; planeSpecs() les traduit en valeurs de jeu.
    Martino = l'avion historique du jeu (difficulté d'origine). */
 const PLANE_STATS = [['handling', 'MANIABILITÉ'], ['speed', 'VITESSE'], ['precision', 'PRÉCISION'],
@@ -655,6 +655,10 @@ const PLANES = [
     perk: '⚖️ Équilibré et fiable dans tous les domaines',
     desc: "L'avion qui fait tout bien, toujours avec le sourire : fiable comme une sauvegarde testée, et classe en plus.",
     stats: { handling: 7, speed: 7, precision: 7, armor: 7, size: 5, power: 7 } },
+  { id: 'rogerkool', name: 'RogerKool', era: 'Multirôle de soutien · 2024', design: 'support', magnet: 160,
+    perk: '🧲 Serviable : attire les bonus vers lui',
+    desc: "Le petit nouveau qui rend service à tout le monde : il ramène les bonus, dépanne en plein vol, et vient de faire ses preuves au combat.",
+    stats: { handling: 8, speed: 7, precision: 8, armor: 6, size: 4, power: 6 } },
   { id: 'director', name: 'El Director', era: 'Prototype furtif · 2040', design: 'flyingwing',
     perk: '👑 Le meilleur dans tous les domaines',
     desc: "Budget validé, priorité absolue : les tickets se ferment rien qu'en le voyant passer.",
@@ -1911,7 +1915,14 @@ function updateBullets(dt) {
     if (b.spin) b.rot += b.spin * dt;
   }
   eBullets = eBullets.filter(b => !b.dead && b.y > -60 && b.y < H + 40 && b.x > -40 && b.x < W + 40);
-  for (const p of pickups) { p.t += dt; p.y += 70 * dt; p.x += Math.sin(p.t * 3) * 30 * dt; }
+  const mag = player && !player.dead ? planeDef(player.plane).magnet || 0 : 0;   // RogerKool: brings the bonuses to him
+  for (const p of pickups) {
+    p.t += dt; p.y += 70 * dt; p.x += Math.sin(p.t * 3) * 30 * dt;
+    if (mag) {
+      const dx = player.x - p.x, dy = player.y - p.y, d = Math.hypot(dx, dy);
+      if (d < mag && d > 1) { const v = 260 * (1 - d / mag) + 60; p.x += dx / d * v * dt; p.y += dy / d * v * dt; p.pull = 1; }
+    }
+  }
   pickups = pickups.filter(p => !p.dead && p.y < H + 30);
 }
 function collisions() {
@@ -2319,6 +2330,31 @@ const PLANE_DESIGNS = {
     g.fillStyle = 'rgba(255,255,255,.18)'; poly(g, [[0, -40], [-4, -32], [-7, -20], [-3, -20]]); g.fill();
     planeMark(g, 'IT', -22, 12.5, 8, C.prune); planeMark(g, 'IT', 22, 12.5, 8, C.prune);
     canopy(g, sh, 0, -24, 4.2, 10, true);
+  } },
+  /* RogerKool — 2024 support multirole: swept wings with wingtip helper pods, twin canted fins,
+     dorsal toolbox, a small helper drone that follows him */
+  support: { cockpit: -22, draw(g, sh) {
+    if (!sh) { jetFlame(g, -4, 32, 3, 8); jetFlame(g, 4, 32, 3, 8); }
+    wingPair(g, sh, [[8, -8], [34, 10], [34, 17], [8, 18]], C.jaune);
+    wingPair(g, sh, [[7, 21], [19, 28], [18, 34], [7, 31]], C.jaune);
+    for (const sx of [1, -1]) { rr(sx > 0 ? 31 : -37, 1, 6, 22, 3, g); paint(g, sh, C.prune, C.prune2, 1.2); }   // wingtip pods
+    poly(g, symPts([[0, -40], [4, -32], [7.5, -20], [9, -8], [9, 26], [6.5, 33]])); paint(g, sh, C.prune, C.prune2, 1.5);
+    if (sh) return;
+    rr(-5, -6, 10, 14, 3, g); g.fillStyle = C.jaune; g.fill(); g.strokeStyle = C.prune2; g.lineWidth = 1; g.stroke();   // toolbox
+    g.fillStyle = C.prune2; g.fillRect(-3, -8, 6, 2.2);
+    for (const sx of [1, -1]) {
+      poly(g, [[sx * 4.5, 12], [sx * 8, 12], [sx * 11, 27], [sx * 7.5, 27]]); g.fillStyle = C.prune2; g.fill();
+      g.fillStyle = C.rose; g.beginPath(); g.arc(sx * 34, 3, 2.2, 0, TAU); g.fill();                         // pod lights
+      g.strokeStyle = C.rose; g.lineWidth = 2; g.beginPath(); g.moveTo(sx * 10, -4); g.lineTo(sx * 31, 11); g.stroke();
+    }
+    planeMark(g, 'IT', -21, 12, 7.5, C.prune); planeMark(g, 'IT', 21, 12, 7.5, C.prune);
+    canopy(g, sh, 0, -22, 3.9, 9, false);
+    // helper drone flying alongside (bobbing)
+    const bx = 46, by = -6 + Math.sin(time * 4) * 3;
+    g.fillStyle = hexA(C.prune, 0.25); g.beginPath(); g.ellipse(bx, by + 9, 7, 2.5, 0, 0, TAU); g.fill();
+    rr(bx - 6, by - 4, 12, 8, 3, g); g.fillStyle = C.jaune; g.fill(); g.strokeStyle = C.prune; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = C.prune; g.lineWidth = 1; g.beginPath(); g.moveTo(bx - 9, by - 5); g.lineTo(bx + 9, by - 5); g.stroke();
+    g.fillStyle = C.rose; g.beginPath(); g.arc(bx, by, 1.6, 0, TAU); g.fill();
   } },
   /* El Director — 2040 stealth flying wing: sawtooth trailing edge, neon edges, energy core */
   flyingwing: { cockpit: -13, draw(g, sh) {
