@@ -16,6 +16,7 @@
 - Emoji compatibles iOS (Unicode 13 maximum).
 - Pas de marques ni de logos (exception demandée : la mobylette de Dub's, marquée « 103 », sans logo).
 - Pas de nom réel en dehors des surnoms de l'équipe et des prénoms donnés par l'utilisateur.
+- Utiliser des sous-agents pour les tâches longues (exploration, tests, grosses modifications) afin d'économiser les tokens (demande de l'utilisateur du 06/12/2026).
 - Ne pas committer de dossier `.claude/`. Pas de pull request sans demande.
 - Ne jamais transmettre l'adresse e-mail de l'utilisateur à un service extérieur sans son accord.
 
