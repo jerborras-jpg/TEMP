@@ -689,7 +689,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '4.6', GAME_BUILD = '06/12/2026';
+const GAME_VERSION = '4.7', GAME_BUILD = '06/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -3875,7 +3875,7 @@ function renderTitle() {
   txt('STRIKE', W / 2, top + 116 + bob, 60, C.rose, { font: F_TITLE, weight: 400, strokeColor: '#fff', lw: 11 });
   txt(`Une semaine au support : ${LEVELS.length} niveaux`, W / 2, top + 160, 16, C.prune, { font: F_FUN, weight: 700, lw: 6 });
   let ph = clamp(Math.floor(menuTopLogical() - 12 - (top + 180)), 120, 236);  // the panel stops above the menu
-  if (titleView === 'scores') drawCrtBoard(22, top + 172, W - 44, ph + 8);   // the scoreboard on a 90s PC monitor
+  if (titleView === 'scores') drawCrtStation(top + 172);   // the scoreboard on a 90s PC (monitor, desktop unit, keyboard)
   else {
     panel(26, top + 180, W - 52, ph);
     txt('LES USAGERS (ils ne pensent pas à mal)', W / 2, top + 204, 11, C.rose, { stroke: false });
@@ -3889,7 +3889,7 @@ function renderTitle() {
       emoji(atk, W - 56, y, 20);
     });
   }
-  if (hiscore > 0 && top + 196 + ph < menuTopLogical()) txt(`RECORD : ${fmt(hiscore)} pts`, W / 2, top + 196 + ph, 11, C.prune, { strokeColor: C.pale, lw: 4 });
+  if (titleView !== 'scores' && hiscore > 0 && top + 196 + ph < menuTopLogical()) txt(`RECORD : ${fmt(hiscore)} pts`, W / 2, top + 196 + ph, 11, C.prune, { strokeColor: C.pale, lw: 4 });
   // game version (top right corner)
   const vt = `Version ${GAME_VERSION} · ${GAME_BUILD}`;
   ctx.font = `700 10px ${F_UI}`;
@@ -3900,7 +3900,70 @@ function renderTitle() {
   if (lk) drawClosedStamp(W / 2, top + 96, lk);  // stamp on the logo: the scoreboard stays readable
 }
 /* Title screen scoreboard on a 90s beige PC monitor: green phosphor screen, text typed live */
-const crt = { sig: '', t0: 0, seen: -9 };
+const crt = { sig: '', t0: 0, seen: -9, typing: false, key: -1, keyT: 0 };
+/* the whole 90s PC: the monitor stands on the desktop unit, the keyboard in front */
+function drawCrtStation(y0) {
+  const avail = menuTopLogical() - 8 - y0;
+  const cpuH = 34, kbH = 36, gap = 6;
+  const monH = clamp(Math.floor(avail - cpuH - kbH - gap), 132, 250);
+  const showKb = avail - monH - cpuH >= kbH * 0.8;
+  drawCrtBoard(40, y0, W - 80, monH);
+  drawCpuUnit(14, y0 + monH - 2, W - 28, cpuH);
+  if (showKb) drawKeyboard(y0 + monH + cpuH + gap, Math.min(kbH, avail - monH - cpuH - gap));
+}
+function drawCpuUnit(x, y, w, h) {   // flat 90s desktop case (no brand)
+  ctx.fillStyle = 'rgba(60,40,50,.18)'; rr(x + 3, y + 4, w, h, 6); ctx.fill();
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#E3DAC4'); g.addColorStop(1, '#C8BEA4');
+  ctx.fillStyle = g; rr(x, y, w, h, 6); ctx.fill(); ctx.strokeStyle = '#A99F86'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 6, y + 2, w - 12, 2);
+  const cy = y + h / 2 + 1;
+  // two floppy drives (5¼" and 3½")
+  for (const [fx, fw] of [[x + 16, 92], [x + 118, 70]]) {
+    ctx.fillStyle = '#D2C8AF'; rr(fx, cy - 9, fw, 18, 3); ctx.fill(); ctx.strokeStyle = '#A99F86'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#4A4436'; rr(fx + 8, cy - 2, fw - 22, 4, 2); ctx.fill();
+    ctx.fillStyle = '#9C9279'; rr(fx + fw - 11, cy - 4, 6, 8, 2); ctx.fill();
+  }
+  // record on a little green LCD (turbo display style)
+  const lx = x + 200, lw = w - 200 - 74;
+  ctx.fillStyle = '#1B2A18'; rr(lx, cy - 9, lw, 18, 3); ctx.fill();
+  ctx.save(); ctx.shadowColor = 'rgba(90,255,130,.7)'; ctx.shadowBlur = 5;
+  txt(hiscore > 0 ? `RECORD ${fmt(hiscore)}` : 'TURBO 66 MHZ', lx + lw / 2, cy + 1, 13, '#6CFF8E', { font: F_CRT, weight: 400, stroke: false });
+  ctx.restore();
+  // power and reset buttons + LEDs
+  ctx.fillStyle = '#BDB399'; rr(x + w - 62, cy - 7, 18, 14, 3); ctx.fill(); ctx.strokeStyle = '#9C9279'; ctx.stroke();
+  ctx.fillStyle = '#B0A68C'; ctx.beginPath(); ctx.arc(x + w - 34, cy, 4, 0, TAU); ctx.fill();
+  ctx.save(); ctx.shadowBlur = 6;
+  ctx.shadowColor = '#4CFF6E'; ctx.fillStyle = '#4CFF6E'; ctx.beginPath(); ctx.arc(x + w - 18, cy - 4, 2.5, 0, TAU); ctx.fill();
+  const hd = crt.typing && Math.sin(time * 37) > 0.2;   // hard-disk LED flickers while the text is typed
+  ctx.shadowColor = '#FFB020'; ctx.fillStyle = hd ? '#FFB020' : '#6B5320'; ctx.beginPath(); ctx.arc(x + w - 18, cy + 4, 2.5, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawKeyboard(y, h) {   // beige keyboard seen slightly from above; keys light up while the text is typed
+  const wTop = W - 96, wBot = W - 56, cx = W / 2;
+  ctx.fillStyle = 'rgba(60,40,50,.18)'; ctx.beginPath(); ctx.moveTo(cx - wTop / 2 + 3, y + 4); ctx.lineTo(cx + wTop / 2 + 3, y + 4); ctx.lineTo(cx + wBot / 2 + 3, y + h + 4); ctx.lineTo(cx - wBot / 2 + 3, y + h + 4); ctx.closePath(); ctx.fill();
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#DDD4BE'); g.addColorStop(1, '#C3B99F');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - wTop / 2, y); ctx.lineTo(cx + wTop / 2, y); ctx.lineTo(cx + wBot / 2, y + h); ctx.lineTo(cx - wBot / 2, y + h); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#A99F86'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (crt.typing && time > crt.keyT) { crt.key = Math.floor(Math.random() * 60); crt.keyT = time + 0.07; }
+  const rows = 4, pad = 5, rh = (h - pad * 2) / rows;
+  let k = 0;
+  for (let r = 0; r < rows; r++) {
+    const ty = y + pad + r * rh, f0 = (ty - y) / h, f1 = (ty + rh - y) / h;
+    const rw = wTop + (wBot - wTop) * (f0 + f1) / 2 - 28, n = r === 3 ? 0 : 15, kw = rw / 15;
+    const rx = cx - rw / 2 + (r % 2) * kw * 0.3;
+    if (r === 3) {   // space bar row
+      for (const [ox, ow] of [[0, 2], [2, 1.5], [4.5, 6], [11, 1.5], [12.7, 2]]) {
+        const lit = crt.typing && crt.key === 59 && ow === 6;
+        ctx.fillStyle = lit ? '#8CFFA6' : '#EEE7D6'; rr(rx + ox * kw, ty + 0.5, ow * kw - 1.5, rh - 1.5, 1.5); ctx.fill();
+      }
+      continue;
+    }
+    for (let i = 0; i < n - (r % 2); i++, k++) {
+      ctx.fillStyle = crt.typing && crt.key === k ? '#8CFFA6' : (i === 0 || i === n - 1 ? '#CFC6AF' : '#EEE7D6');
+      rr(rx + i * kw, ty + 0.5, kw - 1.5, rh - 1.5, 1.5); ctx.fill();
+    }
+  }
+}
 function crtLines() {
   const title = boardStatus === 'local' ? 'TABLEAU DES SCORES' : `CLASSEMENT ${boardMonth ? 'DE ' + boardMonth.toUpperCase() : 'DU MOIS'}`;
   const st = { online: 'TOUS LES JOUEURS - 3 PREMIERS RÉCOMPENSÉS', sync: 'CONNEXION AU SERVEUR EN COURS...',
@@ -3966,6 +4029,7 @@ function drawCrtBoard(x, y, w, h) {
     curX = tx + ctx.measureText(part).width; curY = ly;
     if (left >= 0 && i === shown.length - 1) typing = false;
   }
+  crt.typing = typing;
   if (typing || Math.floor(time * 2.2) % 2 === 0) {   // block cursor
     ctx.shadowBlur = 8; ctx.fillStyle = '#6CFF8E'; ctx.fillRect(curX + 1, curY - lh * 0.38, fs * 0.5, lh * 0.72);
   }
