@@ -15,7 +15,7 @@ const path = require('path'), fs = require('fs');
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     // record the sentences spoken by the speech synthesis
     await p.addInitScript(() => {
-      window.__hdsTest = true; window.__hdsFakeNow = '2026-12-05T10:00:00'; window.__said = [];
+      window.__hdsTest = true; window.__hdsScoreApi = '';  /* offline mode: no real server during tests */ window.__hdsFakeNow = '2026-12-05T10:00:00'; window.__said = [];
       if (window.speechSynthesis) {
         const orig = speechSynthesis.speak.bind(speechSynthesis);
         speechSynthesis.speak = u => { if (u.text.trim()) window.__said.push({ t: u.text, pitch: u.pitch, rate: u.rate, lang: u.lang }); try { orig(u); } catch (_) {} };

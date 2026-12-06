@@ -11,12 +11,12 @@ const path = require('path'), fs = require('fs');
   const check = (name, ok, info) => checks.push({ name, ok: !!ok, info });
   p.on('pageerror', e => errors.push('pageerror: ' + e.message));
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
-  await p.addInitScript(() => { window.__hdsTest = true; window.__hdsFakeNow = '2026-12-07T10:00:00'; localStorage.clear(); });  // Monday 10:00
+  await p.addInitScript(() => { window.__hdsTest = true; window.__hdsScoreApi = '';  /* offline mode: no real server during tests */ window.__hdsFakeNow = '2026-12-07T10:00:00'; localStorage.clear(); });  // Monday 10:00
   await p.goto('file://' + path.resolve(file));
   await p.waitForTimeout(900);
-  const setNow = async t => { await p.evaluate(t => { window.__hdsTest = true; window.__hdsFakeNow = t; }, t); await p.waitForTimeout(700); };
+  const setNow = async t => { await p.evaluate(t => { window.__hdsTest = true; window.__hdsScoreApi = '';  /* offline mode: no real server during tests */ window.__hdsFakeNow = t; }, t); await p.waitForTimeout(700); };
   const st = () => p.evaluate(() => window.__hds.state);
-  const lock = t => p.evaluate(t => { window.__hdsTest = true; window.__hdsFakeNow = t; return window.__hds.workLock(); }, t);
+  const lock = t => p.evaluate(t => { window.__hdsTest = true; window.__hdsScoreApi = '';  /* offline mode: no real server during tests */ window.__hdsFakeNow = t; return window.__hds.workLock(); }, t);
 
   // 1) office hours boundaries
   const cases = [['2026-12-07T07:59:00', false], ['2026-12-07T08:00:00', true], ['2026-12-07T11:59:00', true], ['2026-12-07T12:00:00', false],

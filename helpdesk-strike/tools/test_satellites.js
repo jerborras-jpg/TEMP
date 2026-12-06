@@ -16,7 +16,7 @@ const path = require('path'), fs = require('fs');
     const check = (name, ok, info) => checks.push({ name, ok: !!ok, info: ok ? undefined : info });
     p.on('pageerror', e => errors.push('pageerror: ' + e.message));
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await p.addInitScript(() => { window.__hdsTest = true; window.__hdsFakeNow = '2026-12-05T10:00:00'; });
+    await p.addInitScript(() => { window.__hdsTest = true; window.__hdsScoreApi = '';  /* offline mode: no real server during tests */ window.__hdsFakeNow = '2026-12-05T10:00:00'; });
     await p.goto('file://' + path.resolve(file));
     await p.waitForTimeout(900);
     await p.fill('#nameInput', 'Testeur');

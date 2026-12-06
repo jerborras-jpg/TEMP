@@ -20,7 +20,7 @@ const path = require('path'), fs = require('fs');
     p.on('pageerror', e => errors.push(tag + ' pageerror: ' + e.message));
     p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/Failed to load resource|ERR_/.test(m.text())) errors.push(tag + ' ' + m.type() + ': ' + m.text()); });
     await p.addInitScript(([intro, snd, unlocked]) => {
-      window.__hdsTest = true; window.__hdsFakeNow = '2026-12-05T10:00:00'; window.__said = []; window.__cancel = 0;
+      window.__hdsTest = true; window.__hdsScoreApi = '';  /* offline mode: no real server during tests */ window.__hdsFakeNow = '2026-12-05T10:00:00'; window.__said = []; window.__cancel = 0;
       if (intro) window.__hdsIntro = true;
       if (!sessionStorage.getItem('init')) {
         localStorage.clear(); sessionStorage.setItem('init', '1');
