@@ -16,7 +16,6 @@
 - Emoji compatibles iOS (Unicode 13 maximum).
 - Pas de marques ni de logos (exception demandée : la mobylette de Dub's, marquée « 103 », sans logo).
 - Pas de nom réel en dehors des surnoms de l'équipe et des prénoms donnés par l'utilisateur.
-- Utiliser des sous-agents pour les tâches longues (exploration, tests, grosses modifications) afin d'économiser les tokens (demande de l'utilisateur du 06/12/2026).
 - Ne pas committer de dossier `.claude/`. Pas de pull request sans demande.
 - Ne jamais transmettre l'adresse e-mail de l'utilisateur à un service extérieur sans son accord.
 
@@ -56,14 +55,6 @@ El Director (4 satellites en orbite).
   Application Web ; son URL est dans `SCORE_API` (`src/engine.html`). Avec un serveur branché, aucun score n'est gardé
   sur l'appareil. Après une modification du script : Déployer › Gérer les déploiements › modifier › Nouvelle version.
   Parties refusées pendant les heures de bureau (8h–12h, 13h30–17h30, heure de Paris).
-
-## Deuxième jeu : HELPDESK TOWER (`helpdesk-climb/`)
-- Plateformes à échelles façon arcade années 80, **original** (pas de reprise de personnages, niveaux ou graphismes
-  d'un jeu existant). Le Bug Originel au sommet, 3 étages en boucle (open space / service courrier / baie de brassage),
-  7 techniciens avec leur photo (`helpdesk-strike/src/faces`) et un atout chacun. Scores sur l'appareil uniquement.
-- `helpdesk-climb/src/game.html` → `python3 helpdesk-climb/tools/build.py` → `helpdesk-climb/index.html` ;
-  test : `node tools/test_game.js index.html <dossier>` depuis `helpdesk-climb/`. Version : `helpdesk-climb/VERSION`.
-- En ligne : https://jerborras-jpg.github.io/TEMP/helpdesk-climb/
 
 ## En attente / idées
 - Retour de l'utilisateur sur la difficulté des niveaux 17, 20 et 21 sur un vrai iPhone.

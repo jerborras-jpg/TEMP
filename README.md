@@ -12,8 +12,3 @@ Un seul fichier HTML, jouable sur iPhone (Safari) et sur ordinateur.
 - **Classement mensuel en ligne, contrôlé par le serveur** : `helpdesk-strike/server/scores.gs` (Google Apps Script + Google Sheets ; installation et règles anti-triche en tête du fichier). L'URL du script se met dans `SCORE_API` (`src/engine.html`). Sans URL, le tableau reste sur l'appareil.
   - Chaque niveau terminé est validé par le serveur (ordre, durée minimale, plafond de score, temps réel cohérent avec le temps de jeu) ; score officiel = somme des niveaux validés ; nom réservé à un appareil ; heures de bureau vérifiées à l'heure de Paris ; alertes « à vérifier » ; colonne Décision « exclu » ; menu « Gagnants du mois ».
   - Tests : `node tools/test_server.js` (règles et tentatives de triche, script réel), `node tools/test_online.js index.html <dossier>` (jeu + script réel).
-
-
-# HELPDESK TOWER
-
-Deuxième jeu : plateformes à échelles façon arcade des années 80, dans le même univers. Voir [`helpdesk-climb/README.md`](helpdesk-climb/README.md) — en ligne : https://jerborras-jpg.github.io/TEMP/helpdesk-climb/
