@@ -1,7 +1,9 @@
 // Test HELPDESK QUEST : node tools/test_game.js index.html <dossier captures>   (depuis helpdesk-quest/)
-// iPhone 13 portrait + paysage et ordinateur : aucune erreur JS, titre -> choix -> jeu, saut, ticket cogné,
-// objet ramassé, ennemi écrasé, mort, fin de CHAQUE niveau atteinte par un robot qui pilote les touches
-// (invincibilité via hook), boss battu, fin de partie -> nom -> classement.
+// iPhone 13 portrait + paysage et ordinateur : aucune erreur JS, titre -> choix -> intro animée (passée au doigt,
+// avec le bouton « Passer » ou la touche Entrée ; jouée en entier sur la 2e partie) -> jeu, saut, ticket cogné,
+// objet ramassé, ennemi écrasé, mort, chaque arme (v1.1) donnée par hook et efficace contre un ennemi, changement
+// d'arme (⇄ / C), perte de l'arme au coup, thème musical propre à chaque niveau, fin de CHAQUE niveau atteinte par
+// un robot (invincibilité via hook), boss battu (Mise à jour générale plafonnée à 1 PV), fin de partie -> classement.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 
@@ -54,7 +56,7 @@ const BOT = () => {
     const st = () => p.evaluate(() => __hdq.state());
     const waitMode = (m, ms) => p.waitForFunction(m => [].concat(m).includes(__hdq.G.mode), m, { timeout: ms }).then(() => true).catch(() => false);
     await shot('01-titre');
-    check(tag + ' titre affiché avec version', (await p.textContent('#ovTitle')).includes('version 1.0'));
+    check(tag + ' titre affiché avec version', (await p.textContent('#ovTitle')).includes('version 1.1'));
     check(tag + ' pas de contrôles sur l\'accueil', !(await p.isVisible('#controls')));
     check(tag + ' pas de défilement horizontal', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await p.click('#bPlay'); await p.waitForTimeout(300);
@@ -63,10 +65,23 @@ const BOT = () => {
     await p.click('.card >> nth=' + (tag === 'Ordinateur' ? 4 : tag === 'iPhone13' ? 0 : 2));
     check(tag + ' bouton « C\'est parti » visible', await p.evaluate(() => { const r = document.getElementById('bGo').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; }));
     await p.click('#bGo');
+    // intro animée
+    check(tag + ' intro animée lancée', await waitMode('cine', 2000));
+    check(tag + ' bouton « Passer » visible', await p.isVisible('#bSkip') && (await p.textContent('#bSkip')).includes('Passer'));
+    check(tag + ' thème musical de l\'intro', (await st()).theme === 'intro');
+    for (const [i, t] of [[1, 1.5], [2, 5.6], [3, 8.4], [4, 12.4], [5, 15.4], [6, 17.4]]) {
+      await p.evaluate(t => __hdq.cineAt(t), t); await p.waitForTimeout(140); await shot(`02b-intro${i}`);
+    }
+    if (tag === 'iPhone13') { const r = await p.$eval('#cv', e => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); await p.touchscreen.tap(r.x, r.y); }
+    else if (touch) { const r = await p.$eval('#bSkip', e => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); await p.touchscreen.tap(r.x, r.y); }
+    else await p.keyboard.press('Enter');
+    check(tag + ' intro passée (' + (tag === 'iPhone13' ? 'tap écran' : touch ? 'bouton Passer' : 'touche Entrée') + ')', await waitMode('intro', 1500));
+    check(tag + ' bouton « Passer » caché après l\'intro', !(await p.isVisible('#bSkip')));
     check(tag + ' bannière de niveau', await waitMode('intro', 2000));
     await p.waitForTimeout(400); await shot('03-intro');
     check(tag + ' passe en jeu', await waitMode('play', 4000));
     check(tag + ' contrôles tactiles = ' + touch, await p.isVisible('#controls') === touch);
+    check(tag + ' thème musical « open space » au niveau 1', (await st()).theme === 'open space', await st());
     // canvas entièrement visible et pas recouvert par la zone des boutons en portrait
     check(tag + ' canvas dans l\'écran', await p.evaluate(() => { const r = document.getElementById('cv').getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.width > 250; }));
     // saut (via le vrai bouton tactile ou la touche Espace)
@@ -106,12 +121,63 @@ const BOT = () => {
     check(tag + ' chute = mort', await waitMode('dying', 3000));
     await p.waitForTimeout(900); await shot('05-mort');
     check(tag + ' réapparition, une vie en moins', await waitMode('intro', 4000) && (await st()).lives === lives0 - 1);
+    // ===== armes (v1.1) : chacune donnée par hook puis utilisée contre un ennemi posé devant =====
+    await p.evaluate(() => { __hdq.goLevel(0); __hdq.skipIntro(); });
+    await waitMode('play', 3000); await p.waitForTimeout(300);
+    const prep = () => p.evaluate(() => { const H = __hdq; H.L.ents.forEach(e => { e.gone = true; }); H.L.ents.length = 0; H.L.projs.length = 0; H.L.eprojs.length = 0;
+      H.P.x = 64; H.P.vx = 0; H.P.dir = 1; H.P.inv = 30; for (const k in H.keys) H.keys[k] = false; });
+    for (const [k, dx, hold] of [['rj45', 112, 120], ['agraf', 50, 300], ['souris', 55, 120], ['usb', 88, 120], ['mousse', 34, 700]]) {
+      await prep(); await p.waitForTimeout(150);
+      await p.evaluate(([k, dx]) => { __hdq.setWeapon(k); __hdq.P.dir = 1; window.__foe = __hdq.L.ents[__hdq.spawn('E', dx)]; }, [k, dx]);
+      const w0 = await st();
+      await p.evaluate(h => __hdq.press('action', h), hold);
+      await p.waitForTimeout(hold + 700);
+      const ok = await p.evaluate(k => !!window.__foe.dead || (k === 'mousse' && window.__foe.frozen > 0), k);
+      check(`${tag} arme ${k} : ramassée (${w0.weapon}, ${w0.arms}) et efficace contre un bug`, w0.weapon === k && ok, await st());
+      if (k === 'mousse') {   // le bug gelé est repoussé d'un coup d'épaule, sans blesser
+        await p.waitForTimeout(100); await shot('06a-mousse');
+        await p.evaluate(() => { __hdq.P.inv = 0; __hdq.keys.right = true; });
+        await p.waitForFunction(() => !!window.__foe.dead, null, { timeout: 2000 }).catch(() => {}); await p.evaluate(() => { __hdq.keys.right = false; });
+        check(`${tag} bug gelé repoussé sans dégât`, await p.evaluate(() => !!window.__foe.dead) && (await st()).power === 2, await p.evaluate(() => { const e = window.__foe; return { x: e.x, y: e.y, fr: e.frozen, px: __hdq.P.x }; }));
+      }
+    }
+    // Mise à jour générale : tous les ennemis à l'écran disparaissent, usage unique
+    await prep(); await p.waitForTimeout(150);
+    await p.evaluate(() => { __hdq.setWeapon('maj'); window.__foes = [60, 110, 160].map(dx => __hdq.L.ents[__hdq.spawn('E', dx)]); });
+    await p.evaluate(() => __hdq.press('action', 120)); await p.waitForTimeout(150); await shot('06b-maj');
+    await p.waitForTimeout(250);
+    check(`${tag} Mise à jour générale : écran nettoyé, arme consommée`, await p.evaluate(() => window.__foes.every(e => e.dead)) && (await st()).weapon !== 'maj', await st());
+    // changement d'arme
+    await prep();
+    await p.evaluate(() => { __hdq.setWeapon('agraf'); __hdq.giveWeapon('usb'); });
+    let ws = await st();
+    check(`${tag} deux armes en réserve (${ws.arms})`, ws.arms.length === 2 && ws.weapon === 'usb', ws);
+    await p.waitForTimeout(150); await shot('06c-hud-armes');
+    if (touch) {
+      check(tag + ' bouton ⇄ visible avec 2 armes', await p.isVisible('#tW'));
+      const r = await p.$eval('#tW', e => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.touchscreen.tap(r.x, r.y);
+    } else await p.keyboard.press('KeyC');
+    await p.waitForTimeout(150);
+    check(`${tag} changement d'arme (${touch ? 'bouton ⇄' : 'touche C'})`, (await st()).weapon === 'agraf', await st());
+    // perte de l'arme en main quand on prend un coup
+    await p.evaluate(() => { __hdq.P.inv = 0; __hdq.spawn('E', 0); });
+    await p.waitForTimeout(250);
+    ws = await st();
+    check(`${tag} coup reçu : arme en main perdue, l'autre gardée`, ws.arms.length === 1 && ws.weapon === 'usb' && ws.power === 2, ws);
+    await prep(); await p.evaluate(() => { __hdq.P.inv = 0; __hdq.spawn('E', 0); }); await p.waitForTimeout(250);
+    ws = await st();
+    check(`${tag} coup reçu avec une seule arme : plus d'arme, toujours grand`, ws.arms.length === 0 && ws.power === 1, ws);
+    if (!touch) check(tag + ' pas de bouton ⇄ sur ordinateur', !(await p.isVisible('#tW')));
+    await prep();
     // chaque niveau traversé par le robot (invincible)
     await p.evaluate(BOT);
     await p.evaluate(() => { __hdq.setGod(true); __hdq.setSpeed(4); });
     for (let n = 0; n < 5; n++) {
       await p.evaluate(n => { __hdq.goLevel(n); __hdq.skipIntro(); }, n);
       await waitMode('play', 3000);
+      const th = (await st()).theme;
+      check(`${tag} niveau ${n + 1} : thème musical « ${th} »`, th === ['open space', 'parking', 'entrepôt', 'toit', 'salle serveur'][n], th);
       await p.evaluate(() => { __hdq.setSpeed(1); }); await p.waitForTimeout(150);
       await p.evaluate(() => { __hdq.setSpeed(4); });
       await p.waitForFunction(() => __hdq.P.x > 900, null, { timeout: 30000 }).catch(() => {});
@@ -126,7 +192,13 @@ const BOT = () => {
         const arena = await p.waitForFunction(() => __hdq.state().arena, null, { timeout: 60000 }).then(() => true).catch(() => false);
         check(`${tag} niveau 5 : arène du boss atteinte`, arena, await st());
         await p.evaluate(() => { __hdq.setSpeed(1); }); await p.waitForTimeout(1500); await shot('08-boss');
-        await p.evaluate(() => { __hdq.setPower(2); __hdq.setSpeed(3); });
+        check(`${tag} thème du boss dans l'arène`, (await st()).theme === 'boss', await st());
+        // Mise à jour générale contre le boss : dégâts plafonnés à 1 PV
+        const hpa = (await st()).boss.hp;
+        await p.evaluate(() => { __hdq.setWeapon('maj'); __hdq.press('action', 100); }); await p.waitForTimeout(250);
+        const hpb = (await st()).boss.hp;
+        check(`${tag} Mise à jour générale sur le boss : -1 PV seulement (${hpa} -> ${hpb})`, Math.abs(hpa - hpb - 1) < 0.01);
+        await p.evaluate(() => { __hdq.setWeapon('rj45'); __hdq.setSpeed(3); });
         const hp0 = (await st()).boss.hp;
         await p.waitForFunction(() => __hdq.state().boss.hp < __hdq.L.boss.max - 2, null, { timeout: 30000 }).catch(() => {});
         await p.evaluate(() => { __hdq.setSpeed(1); }); await p.waitForTimeout(200); await shot('09-boss-combat'); await p.evaluate(() => { __hdq.setSpeed(3); });
@@ -145,6 +217,10 @@ const BOT = () => {
     await shot('12-scores');
     // partie perdue : plus de vies -> fin de journée -> nom
     await p.click('#bBack'); await p.click('#bPlay'); await p.click('#bGo');
+    check(tag + ' 2e partie : intro rejouée', await waitMode('cine', 2000));
+    await p.evaluate(() => { __hdq.setSpeed(8); });
+    check(tag + ' intro jouée jusqu\'au bout (fin naturelle)', await waitMode(['intro', 'play'], 6000));
+    await p.evaluate(() => { __hdq.setSpeed(2); });
     await waitMode('play', 4000);
     await p.evaluate(() => { __hdq.G.lives = 1; __hdq.P.inv = 0; __hdq.P.y = 300; });
     check(tag + ' plus de vie -> fin de journée', await waitMode('over', 5000));

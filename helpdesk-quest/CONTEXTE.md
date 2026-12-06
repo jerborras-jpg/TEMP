@@ -11,6 +11,10 @@ Jeu **indépendant** : tout ce qu'il utilise est dans `helpdesk-quest/`.
   « 0x0 BAD ») et ses bugs « 404 ». Ennemis : bugs 404, souris sans fil, imprimantes qui crachent des feuilles,
   enveloppes de spam, câbles dénudés. Objets : post-it, café, câble RJ45, badge admin, tasse « +1 vie ».
   Fin de niveau : borne Wi-Fi. Sauvegarde : disquette.
+- Armes (v1.1, bouton ACTION, ⇄ / touche C pour changer) : câble RJ45, agrafeuse, souris boomerang, clé USB antivirus,
+  extincteur à mousse, « Mise à jour générale » (ultime, usage unique). Coup reçu = arme en main perdue.
+  Dégâts sur le boss plafonnés par un « pare-feu » (`hitBossW`).
+- Intro animée (v1.1) avant le niveau 1 à chaque partie : `renderCine` / `updateCine` (mode `cine`), passable.
 - 5 niveaux : open space, parking, entrepôt, toit, salle serveur (boss).
 - Palette de l'association : prune `#973A73`, rose `#CC3366`, jaune `#FBC303`.
 
@@ -44,10 +48,15 @@ Vraies photos (accord confirmé par l'utilisateur), dans `src/faces/<id>.jpg`, c
 - Moteur : canvas 2D, hauteur logique 240 px, largeur logique 300 à 520 px selon l'écran (`fit()`), pas fixe de 1/120 s.
   Collisions par tuiles (`moveBody`), saut à hauteur variable, coyote time, tampon de saut.
   Décor statique pré-rendu en morceaux (`drawStatic`), blocs et objets dessinés à chaque image.
-- Son : `sfx` (bruitages) et `SONGS` (musiques originales, séquenceur WebAudio).
+- Son : `sfx` (bruitages et jingles planifiés sur l'horloge audio) et `SONGS` (musiques originales nommées : une par
+  niveau + boss qui accélère + badge admin + intro ; séquenceur WebAudio, bus musique plus bas que les bruitages, écho
+  au parking). Voix de l'intro : `speechSynthesis` fr-FR, facultative.
+- Armes : `WEAPONS` (munitions, dégâts boss), `G.arms` / `G.wsel`, `weaponStep`, `updateProjs` (champ `k` du projectile).
+  Tickets d'armes dans les cartes : `Y` agrafeuse, `R` souris, `U` clé USB, `F` extincteur ; `u` mise à jour générale.
 - Scores : `localStorage` (`hdq_scores`, `hdq_name`, `hdq_hero`, `hdq_snd`), toujours dans des try/catch.
 - Hooks de test : `window.__hdq` (`state()`, `keys`, `goLevel(n)`, `skipIntro()`, `setGod()`, `setSpeed()`,
-  `setPower()`, `HOOK.onStep` appelé à chaque pas de simulation).
+  `setPower()`, `HOOK.onStep` appelé à chaque pas de simulation ; v1.1 : `skipCine()`, `cineAt(t)`, `giveWeapon(k)`,
+  `setWeapon(k)`, `spawn(type, dx)`, `theme()` ; `state()` donne aussi `theme`, `weapon`, `arms`).
 
 ## Commandes
 - Assembler : `python3 helpdesk-quest/tools/build.py` → `helpdesk-quest/index.html` (photos en base64, version, date).
