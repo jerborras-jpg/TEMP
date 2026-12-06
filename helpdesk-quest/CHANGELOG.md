@@ -2,6 +2,36 @@
 
 Le numéro est dans `VERSION` ; `tools/build.py` l'écrit dans le jeu avec la date (écran d'accueil).
 
+- **1.2** (06/12/2026) — La tournée s'agrandit : 8 niveaux, mini-boss, carte, secrets, trophées, modes et générique.
+  - **3 nouveaux niveaux** (8 au total, la salle serveur reste le dernier), chacun avec son décor et sa musique originale :
+    4. **La cafétéria** : machines à café qui débordent (flaques qui glissent au sol), sol mouillé et plateaux glissants.
+    5. **L'ascenseur de service** : premier niveau à **défilement vertical** (on grimpe la cage, cabines mobiles,
+       la caméra ne fait que monter : tomber sous l'écran coûte une vie), « musique d'ascenseur » avec son « ding ».
+    6. **La salle de réunion** : vidéoprojecteurs qui éblouissent (écran blanc, on ralentit), chaises à roulettes qui
+       foncent, tableau « ordre du jour ».
+  - **2 mini-boss** en arène fermée, barre de vie et dégâts d'armes plafonnés par le même pare-feu que le Bug Originel :
+    l'**Imprimante Géante** (fin de l'entrepôt : rames en cloche, feuilles à deux hauteurs, « bourrage papier » qui la
+    bloque) et le **Spam-o-Tron** (fin de la salle de réunion : rafales d'enveloppes, bonds avec onde de choc, renfort
+    de spam). Thème musical « mini-boss » qui accélère.
+  - **Carte de la tournée** entre les niveaux : plan du bâtiment en coupe (sous-sol, RDC, étages, toit, annexe),
+    étapes faites / en cours / à venir, trajet animé avec la photo du technicien. **Progression sauvegardée** sur
+    l'appareil : « Continuer » sur l'écran titre reprend au dernier niveau atteint (score, mode, technicien).
+  - **Zones secrètes** : faux plafonds (dalle mal fixée à traverser d'un saut) et gaines techniques (faux cartons,
+    faux murs) avec post-it, tasses +1 vie et armes ; un cache les masque tant qu'on n'y est pas entré.
+  - **Nouveaux ennemis** : virus qui se dédouble quand on le touche, pop-up qui surgissent du sol ou des murs, rouleaux
+    de câble qui roulent (on rebondit dessus, il faut une arme pour les arrêter).
+  - **12 trophées** (« Zéro ticket en retard », « Pas une égratignure », « Fouineur des faux plafonds »…) avec
+    notification à l'écran et page **Trophées** depuis l'écran titre (sauvegarde locale).
+  - **2 modes de difficulté** au choix du technicien : **Stagiaire** (5 vies, ennemis 25 % plus lents) et **Expert**
+    (3 vies) ; le classement et l'écran de fin indiquent le mode.
+  - **Générique de fin** après le Bug Originel : l'équipe défile avec photos, surnoms et devises (Martin et El Director
+    en tête), les « guest stars » (boss et bugs), puis le score final ; passable.
+  - Intro mise à jour (8 sites sur la carte d'alerte et le tableau de la réunion).
+  - Test Playwright étendu : nouveaux ennemis, zone secrète atteinte par un vrai saut, trophée notifié, parking
+    traversé **sans invincibilité** par un robot qui calcule ses sauts (nacelles mobiles comprises, aucune chute),
+    8 niveaux finis par le robot (ascenseur vertical compris), mini-boss battus, carte, générique, modes, classement,
+    sauvegarde et « Continuer » après rechargement ; 303 vérifications.
+
 - **1.1** (06/12/2026) — Intro animée, nouvelles armes, une musique par niveau.
   - **Intro animée** (canvas, 19 s) jouée à chaque nouvelle partie après le choix du technicien : le standard du support
     s'affole, la carte des 5 sites s'allume de pannes, le Bug Originel s'affiche sur l'écran géant et file vers la salle
