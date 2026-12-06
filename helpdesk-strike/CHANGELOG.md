@@ -3,6 +3,7 @@
 The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
 (shown on the home screen and in the score email). Bump `VERSION` for every published release.
 
+- **4.4** (06/12/2026) — Intro : les vrais visages de l'équipe (photos, avec leur accord) sur des corps cartoon : Martin, Doudou, Dub's, Francisco et le stagiaire. Les lunettes de protection tombent toujours sur les visages à la fin.
 - **4.3** (06/12/2026) — Intro : avatars redessinés d'après les photos de l'équipe (Martin, Doudou, RogerKool, Dub's, le stagiaire) ; nouveau bureau et avatar pour Francisco (boucles blondes, lunettes rondes, costume).
 - **4.2** (06/12/2026) — Classement en ligne activé : les scores sont envoyés à la feuille Google « HELPDESK STRIKE - Scores » (script Apps Script déployé). Plus aucun score n'est gardé sur l'appareil.
 - **4.1.2** (06/12/2026) — Le classement reste sur la feuille Google (server/scores.gs) : l'option Cloudflare et sa page d'administration sont retirées. Dès que l'adresse du script Google est branchée, aucun score n'est gardé sur l'appareil.

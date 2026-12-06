@@ -36,6 +36,15 @@ except Exception:
     now = datetime.datetime.now()
 version = open(os.path.join(ROOT, 'VERSION'), encoding='utf-8').read().strip()
 engine = engine.replace('__GAME_VERSION__', version).replace('__GAME_BUILD__', now.strftime('%d/%m/%Y'))
+# team photos for the intro (src/faces/<id>.jpg, square crops; drawn clipped in a circle)
+import base64, json
+fdir = os.path.join(ROOT, 'src', 'faces')
+faces = {}
+if os.path.isdir(fdir):
+    for f in sorted(os.listdir(fdir)):
+        if f.endswith('.jpg'):
+            faces[f[:-4]] = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(fdir, f), 'rb').read()).decode()
+engine = engine.replace('__INTRO_FACES__', json.dumps(faces))
 out = engine.replace('<!--LEVELS-->', '\n'.join(parts))
 os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
 open(a.out, 'w', encoding='utf-8').write(out)
