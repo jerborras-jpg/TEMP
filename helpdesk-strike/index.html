@@ -482,6 +482,19 @@ const Dr = s => s.trim().split(/\s+/).map(t => t === '.' ? '' : t);
 function riff(roots, offs) { const out = []; for (const r of roots) for (let i = 0; i < 16; i++) out.push(noteNum(r) + offs[i % offs.length]); return out; }
 
 const TRACKS = {
+  // Page d'accueil : air original façon haut-parleur de PC du début des années 80 (son carré, arpèges rapides)
+  pcspeaker: { bpm: 126, swing: 0,
+    lead: N(`A4 . C5 . E5 . A5 . G5 . E5 . C5 . D5 .   E5 . . . C5 . A4 . B4 . C5 . D5 . . .
+             F5 . A5 . C6 . A5 . G5 . E5 . C5 . E5 .   D5 . . . B4 . G4 . A4 . . . . . . .
+             A4 . C5 . E5 . A5 . B5 . A5 . G5 . E5 .   F5 . . . E5 . D5 . C5 . D5 . E5 . . .
+             F5 . E5 . D5 . C5 . B4 . C5 . D5 . B4 .   A4 . . . . . E4 . A4 . . . . . . .`),
+    bass: N(`A2 . . . . . . . A2 . . . . . . .   C3 . . . . . . . G2 . . . . . . .
+             F2 . . . . . . . F2 . . . . . . .   G2 . . . . . . . E2 . . . . . . .
+             A2 . . . . . . . A2 . . . . . . .   D3 . . . . . . . C3 . . . . . . .
+             F2 . . . . . . . G2 . . . . . . .   A2 . . . . . . . E2 . . . A2 . . .`),
+    arp: riff(['A4', 'C5', 'F4', 'G4', 'A4', 'D5', 'F4', 'A4'], [0, 3, 7, 12]).map((n, i) => i % 2 ? null : n),
+    drums: Dr(`. . . . . . . . . . . . . . . .`),
+    leadType: 'square', leadVol: 0.05, bassType: 'square', bassVol: 0.035, arpType: 'square', arpVol: 0.012 },
   // Écran titre : guilleret, « ascenseur de l'open space »
   title: { bpm: 112, swing: 0.1,
     lead: N(`E5 . G5 . C6 . G5 . E5 . . . D5 . E5 .   C5 . E5 . A5 . E5 . C5 . . . B4 . C5 .
@@ -689,7 +702,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '4.8', GAME_BUILD = '06/12/2026';
+const GAME_VERSION = '4.9', GAME_BUILD = '06/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -3088,7 +3101,8 @@ function drawIntroOut() {   // over the hangar: the doors open
 function resolveTrack(x, def) { return (x && typeof x === 'object') ? x : (TRACKS[x || def] || TRACKS[def]); }
 function desiredTrack() {
   if (state === 'intro') return introTrack();
-  if (state === 'title' || state === 'hangar' || state === 'victory') return TRACKS.title;
+  if (state === 'title') return titleView === 'scores' ? TRACKS.pcspeaker : TRACKS.title;   // the 80s PC on the home page
+  if (state === 'hangar' || state === 'victory') return TRACKS.title;
   if ((state === 'play' || state === 'pause') && L) {
     if (boss) return boss.dying > 0 ? null : resolveTrack(L.bossMusic, 'boss');
     const bt = L.bossAt || 92;
@@ -3099,6 +3113,10 @@ function desiredTrack() {
 }
 function update(dt) {
   time += dt;
+  if (state === 'title' && titleView === 'scores' && crt.typing && soundMode !== 2 && time > crt.clickT) {   // keyboard clicks
+    crt.clickT = time + rand(0.06, 0.11);
+    noise(0.018, 0.05, rand(2600, 3600), { type: 'bandpass', f1: 1800, q: 1.5 });
+  }
   rushNow = rushK();
   const rm = 1 + (RUSH_PEAK - 1) * rushNow;   // speed multiplier, integrated (no jump in scroll)
   scroll += dt * (state === 'play' ? ((L && L.scrollSpeed) || 55) * rm : 30);
@@ -3900,7 +3918,7 @@ function renderTitle() {
   if (lk) drawClosedStamp(W / 2, top + 96, lk);  // stamp on the logo: the scoreboard stays readable
 }
 /* Title screen scoreboard on an early-80s style PC (greige case, no brand): green phosphor screen, text typed live */
-const crt = { sig: '', t0: 0, seen: -9, typing: false, key: -1, keyT: 0 };
+const crt = { sig: '', t0: 0, seen: -9, typing: false, key: -1, keyT: 0, clickT: 0 };
 const PC_CASE = ['#D8D3C7', '#C2BCAE', '#A39D90'];   // light, mid, shadow
 /* the whole PC: the monitor stands on the system unit (two little feet), the keyboard in front */
 function drawCrtStation(y0) {

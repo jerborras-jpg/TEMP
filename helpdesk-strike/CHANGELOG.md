@@ -3,6 +3,7 @@
 The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
 (shown on the home screen and in the score email). Bump `VERSION` for every published release.
 
+- **4.9** (06/12/2026) — Page d'accueil : musique de fond originale façon haut-parleur de PC des années 80 (son carré, arpèges rapides, en la mineur) et cliquetis du clavier pendant que le classement se tape. La musique d'avant reste pour le hangar et la victoire.
 - **4.8** (06/12/2026) — Accueil : le PC prend le style des tout premiers PC de bureau (boîtier gris clair, sans marque) : écran avec panneau latéral et deux molettes, posé sur deux pieds ; unité centrale large avec aérations et deux lecteurs de disquettes 5¼ noirs (voyants rouges pendant la frappe) ; gros clavier avec pavé de fonctions et pavé numérique. Le record s'affiche sur l'écran.
 - **4.7** (06/12/2026) — Page d'accueil : l'écran est posé sur une unité centrale de bureau des années 90 (deux lecteurs de disquettes, afficheur vert « TURBO 66 MHZ » ou votre record, voyants dont celui du disque dur qui clignote pendant la frappe) avec un clavier devant, dont les touches s'allument pendant que le texte se tape.
 - **4.6** (06/12/2026) — Page d'accueil : le classement s'affiche sur l'écran d'un PC beige des années 90 (sans marque), texte vert phosphore sur fond vert, tapé en direct avec curseur clignotant, lignes de balayage et reflet du verre ; votre ligne en vidéo inversée.
