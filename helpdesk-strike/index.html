@@ -73,6 +73,8 @@ kbd { display:inline-block; min-width:22px; padding:0 7px; border-radius:500px; 
   -webkit-user-select:none; user-select:none;
 }
 #menu.hidden { display:none; }
+#menu { transition:opacity .45s; }
+#menu.wait { opacity:0; pointer-events:none; }
 #nameBox { display:flex; flex-direction:column; gap:4px; }
 #nameBox label { font:800 11px Montserrat,sans-serif; color:var(--prune); text-transform:uppercase; letter-spacing:.5px; text-shadow:0 0 4px #fff, 0 0 4px #fff; padding-left:14px; }
 #nameInput {
@@ -94,6 +96,34 @@ kbd { display:inline-block; min-width:22px; padding:0 7px; border-radius:500px; 
 }
 #menuButtons button.secondary { background:#fff; color:var(--prune); border-color:var(--rose); box-shadow:0 3px 0 rgba(204,51,102,.35); font-size:13px; padding:10px 12px; }
 #menuButtons button:active { transform:translateY(2px); box-shadow:none; }
+/* Title menu: same 80s PC as the scoreboard (green terminal field, beige keycaps) */
+#menu.retro { gap:6px; padding:8px 10px 11px; border-radius:16px; background:linear-gradient(#DCD7CB,#C9C3B5);
+  border:2px solid #A39D90; box-shadow:0 6px 0 #9C968A, 0 14px 26px rgba(60,40,50,.25); }
+#menu.retro #nameBox { gap:2px; }
+#menu.retro #nameBox label { font:400 15px VT323,"Courier New",monospace; color:#4A463E; text-shadow:none; letter-spacing:1px; padding-left:4px; }
+#menu.retro #nameInput { border-radius:8px; border:3px solid #8F897C; background:#0E2A17; color:#7DFF9B;
+  font:400 22px VT323,"Courier New",monospace; letter-spacing:1px; padding:3px 10px; caret-color:#7DFF9B;
+  box-shadow:inset 0 0 14px rgba(0,0,0,.65); text-shadow:0 0 6px rgba(90,255,130,.7); text-transform:uppercase; }
+#menu.retro #nameInput::placeholder { color:#3F8F57; text-shadow:none; }
+#menu.retro #nameInput:focus { border-color:#5C574C; box-shadow:inset 0 0 14px rgba(0,0,0,.65), 0 0 0 3px rgba(125,255,155,.35); }
+#menu.retro #menuButtons { gap:7px; }
+#menu.retro #menuButtons .row { gap:7px; }
+#menu.retro #menuButtons button {   /* mechanical keycap: sloped sides (thick borders), dished top, legend top-left */
+  position:relative; border-radius:7px; padding:15px 12px 7px; text-align:left;
+  border-style:solid; border-width:3px 7px 10px 7px;
+  border-color:#EFEBE2 #CFCABE #A49E91 #D9D4C8;
+  background:radial-gradient(ellipse at 50% 35%, #F6F3EC 0%, #E7E3D9 60%, #DAD5C9 100%);
+  color:#2F2C27; font:700 13px Montserrat,sans-serif; letter-spacing:.8px; text-transform:uppercase;
+  box-shadow:0 3px 0 #7F7A6F, 0 6px 9px rgba(50,35,40,.28); }
+#menu.retro #menuButtons > button:first-child {   /* the big "Enter" key */
+  color:#2F2C27; font-size:15px; padding:20px 14px 9px;
+  border-color:#F3EEE0 #D3CDBB #A69F8C #DDD7C6; background:radial-gradient(ellipse at 50% 35%, #FBF8EF 0%, #ECE7D9 60%, #DED8C8 100%); }
+#menu.retro #menuButtons button[data-k]::before { content:attr(data-k); position:absolute; right:12px; bottom:6px;
+  font:700 18px Montserrat,sans-serif; color:#6E685C; letter-spacing:0; }
+#menu.retro #menuButtons .row button { font-size:12px; padding:12px 9px 5px; }
+#menu.retro #menuButtons button:active { transform:translateY(3px); border-bottom-width:7px; box-shadow:0 1px 0 #7F7A6F, 0 2px 4px rgba(50,35,40,.25); }
+#menu.retro #menuMsg { background:#0E2A17; color:#7DFF9B; font:400 16px VT323,"Courier New",monospace; border-radius:8px; }
+#menu.retro #menuMsg:not(:empty) { border:2px solid #8F897C; }
 #menuMsg { margin:0; min-height:0; font:700 12px Montserrat,sans-serif; color:var(--prune); text-align:center;
   background:rgba(255,255,255,.92); border-radius:12px; padding:0; }
 #menuMsg:not(:empty) { padding:8px 10px; border:2px solid var(--jaune); }
@@ -120,8 +150,8 @@ kbd { display:inline-block; min-width:22px; padding:0 7px; border-radius:500px; 
     </div>
     <div id="menu" class="hidden">
       <div id="nameBox">
-        <label for="nameInput">Votre nom (pour le tableau des scores)</label>
-        <input id="nameInput" type="text" maxlength="24" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="Prénom Nom" enterkeyhint="go">
+        <label for="nameInput">C:\HELPDESK&gt; NOM DU JOUEUR</label>
+        <input id="nameInput" type="text" maxlength="24" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="TAPEZ VOTRE NOM_" enterkeyhint="go">
       </div>
       <div id="menuButtons"></div>
       <p id="menuMsg" aria-live="polite"></p>
@@ -702,7 +732,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '4.9', GAME_BUILD = '06/12/2026';
+const GAME_VERSION = '4.10', GAME_BUILD = '06/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -871,6 +901,7 @@ function toGame(e) {
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); audioUnlock();
   if (state === 'intro') { introTap(); return; }
+  if (state === 'title' && !titleAnim.done) { titleAnim.t0 = time - TA_END; return; }   // tap: skip the title reveal
   if (state === 'hangar') { const q = toGame(e); hangarPtr = { id: e.pointerId, x: q.x, y: q.y }; return; }
   if (state !== 'play') return;
   const p = toGame(e);
@@ -1258,6 +1289,7 @@ nameInput.addEventListener('change', () => { const n = nameInput.value.trim(); i
 
 function showMenu(items, o = {}) {
   menu.classList.remove('hidden');
+  menu.classList.toggle('retro', !!o.retro);
   nameBox.style.display = o.name ? '' : 'none';
   menuBtns.innerHTML = '';
   let row = null;
@@ -1265,6 +1297,7 @@ function showMenu(items, o = {}) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = it.label;
+    if (it.key) b.dataset.k = it.key;
     if (it.secondary || i > 0) b.className = 'secondary';
     b.addEventListener('click', e => { e.preventDefault(); audioUnlock(); it.fn(); });
     if (it.small) {
@@ -1281,14 +1314,15 @@ function soundItem(refresh) {
 }
 function showTitleMenu() {
   const lk = workLock();
-  const items = [{ label: lk ? `⛔  Fermé jusqu'à ${lk.until}` : '▶  Nouvelle partie', fn: () => playIntro(0) }];
-  if (unlocked > 1 && LEVELS[unlocked - 1]) items.push({ label: `⏩  Continuer : niveau ${unlocked}`, fn: () => playIntro(unlocked - 1) });
+  const items = [{ label: lk ? `Fermé jusqu'à ${lk.until}` : 'Nouvelle partie', key: lk ? '' : '↵', fn: () => playIntro(0) }];
+  if (unlocked > 1 && LEVELS[unlocked - 1]) items.push({ label: `Continuer : niveau ${unlocked}`, fn: () => playIntro(unlocked - 1) });
   items.push(titleView === 'scores'
-    ? { label: '👥 Usagers', small: true, secondary: true, fn() { titleView = 'roster'; showTitleMenu(); } }
-    : { label: '🏆 Scores', small: true, secondary: true, fn() { titleView = 'scores'; showTitleMenu(); } });
-  if (Object.keys(best).length) items.push({ label: '✉️ Envoyer', small: true, secondary: true, fn: sendScores });
-  items.push(soundItem(showTitleMenu));
-  showMenu(items, { name: true, msg: lk ? lockMsg(lk) : '' });
+    ? { label: 'Usagers', small: true, secondary: true, fn() { titleView = 'roster'; showTitleMenu(); } }
+    : { label: 'Classement', small: true, secondary: true, fn() { titleView = 'scores'; showTitleMenu(); } });
+  if (Object.keys(best).length) items.push({ label: 'Envoyer', small: true, secondary: true, fn: sendScores });
+  items.push({ label: 'Son : ' + ['tout', 'bruitages', 'coupé'][soundMode], small: true, secondary: true,
+    fn() { cycleSound(); showTitleMenu(); menuMsg.textContent = 'SON : ' + SOUND_LABELS[soundMode]; } });
+  showMenu(items, { name: true, retro: true, msg: lk ? lockMsg(lk) : '' });
 }
 function showPauseMenu() {
   const lk = workLock();
@@ -3885,10 +3919,49 @@ function menuTopLogical() {
   if (!cr.height) return H;
   return (mr.top - cr.top) * H / cr.height;
 }
+/* Old-school title reveal (first home screen of the session): the letters appear one by one in the middle
+   of the screen with a PC-speaker beep, then the title rises to its place; a tap skips it. */
+const titleAnim = { t0: 0, played: false, done: false, beeps: 0 };
+const TA_L1 = 0.2, TA_L2 = 1.3, TA_STEP = 0.12, TA_RISE = 2.45, TA_END = 3.15;
+function titleWord(word, n, cx, y, color, stroke, t0, now) {
+  ctx.font = `400 60px ${F_TITLE}`;
+  const total = ctx.measureText(word).width, x0 = cx - total / 2;
+  for (let i = 0; i < Math.min(n, word.length); i++) {
+    const wi = ctx.measureText(word[i]).width, xi = x0 + ctx.measureText(word.slice(0, i)).width + wi / 2;
+    const k = clamp((now - (t0 + i * TA_STEP)) / 0.14, 0, 1), sc = 1 + (1 - k) * 0.9;   // each letter "stamps" in
+    ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * k; ctx.translate(xi, y); ctx.scale(sc, sc);
+    txt(word[i], 0, 0, 60, color, { font: F_TITLE, weight: 400, strokeColor: stroke, lw: 11 });
+    ctx.restore();
+  }
+}
 function renderTitle() {
   ctx.fillStyle = 'rgba(250,245,247,.72)'; ctx.fillRect(0, 0, W, H);
   const top = Math.max(6, (H - 720) * 0.25);
   const bob = Math.sin(time * 2) * 3;
+  if (!titleAnim.played) {
+    titleAnim.played = true; titleAnim.t0 = time; titleAnim.beeps = 0;
+    titleAnim.done = !!(TEST && !window.__hdsTitleAnim);   // tests skip it unless asked
+    if (!titleAnim.done) menu.classList.add('wait');
+  }
+  if (!titleAnim.done) {
+    const a = time - titleAnim.t0;
+    const n1 = Math.floor((a - TA_L1) / TA_STEP) + 1, n2 = Math.floor((a - TA_L2) / TA_STEP) + 1;
+    const nb = Math.max(0, Math.min(8, n1)) + Math.max(0, Math.min(6, n2));
+    if (nb > titleAnim.beeps) { titleAnim.beeps = nb; tone(660 + nb * 55, 0.045, 'square', 0.03); }   // PC-speaker beep per letter
+    const r = clamp((a - TA_RISE) / (TA_END - TA_RISE), 0, 1), e = r * r * (3 - 2 * r);
+    const cy = H * 0.42;
+    const y1 = cy - 30 + (top + 56 + bob - (cy - 30)) * e, y2 = cy + 30 + (top + 116 + bob - (cy + 30)) * e;
+    titleWord('HELPDESK', n1, W / 2, y1, C.prune, C.jaune, titleAnim.t0 + TA_L1, time);
+    titleWord('STRIKE', n2, W / 2, y2, C.rose, '#fff', titleAnim.t0 + TA_L2, time);
+    if (a < TA_RISE && Math.floor(time * 3) % 2) {   // blinking cursor after the last letter
+      ctx.font = `400 60px ${F_TITLE}`;
+      const word = n2 > 0 ? 'STRIKE' : 'HELPDESK', n = n2 > 0 ? Math.min(6, n2) : Math.max(0, Math.min(8, n1)), yy = n2 > 0 ? y2 : y1;
+      const x = W / 2 - ctx.measureText(word).width / 2 + ctx.measureText(word.slice(0, n)).width + 6;
+      ctx.fillStyle = C.prune; ctx.fillRect(x, yy - 24, 16, 48);
+    }
+    if (a >= TA_END) { titleAnim.done = true; menu.classList.remove('wait'); }
+    return;
+  }
   txt('HELPDESK', W / 2, top + 56 + bob, 60, C.prune, { font: F_TITLE, weight: 400, strokeColor: C.jaune, lw: 11 });
   txt('STRIKE', W / 2, top + 116 + bob, 60, C.rose, { font: F_TITLE, weight: 400, strokeColor: '#fff', lw: 11 });
   txt(`Une semaine au support : ${LEVELS.length} niveaux`, W / 2, top + 160, 16, C.prune, { font: F_FUN, weight: 700, lw: 6 });
