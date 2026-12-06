@@ -1,7 +1,7 @@
 // Test HELPDESK TOWER : node tools/test_game.js index.html <dossier captures>
 // iPhone 13 + ordinateur : aucune erreur, écrans titre/choix, intro animée (bouton Passer), 4 étages
 // (dont les monte-charges, terminés par un pilote automatique), échelle, saut, chute mortelle,
-// passage d'étage, câbles, scène de fin de semaine, fin de partie -> nom -> classement.
+// passage d'étage, câbles, scène de fin de semaine, fin de partie -> nom -> classement, musique par étage.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 // pilote automatique de l'étage des monte-charges (exécuté dans la page)
@@ -34,6 +34,7 @@ const LIFT_BOT = inv => {
     p.on('console', m => { if (m.type() === 'error') errors.push(tag + ' ' + m.text()); });
     await p.goto('file://' + path.resolve(file)); await p.waitForTimeout(500);
     await p.screenshot({ path: `${out}/${tag}-1-titre.png` });
+    check(tag + ' musique : thème de l\'écran titre', await p.evaluate(() => __hdt.music) === 'titre');
     check(tag + ' pas de contrôles sur l\'accueil', !(await p.isVisible('#controls')));
     await p.click('#bPlay'); await p.waitForTimeout(300);
     check(tag + ' 7 personnages', (await p.$$('.card')).length === 7);
@@ -42,12 +43,28 @@ const LIFT_BOT = inv => {
     // intro animée : elle se joue, puis on la passe
     check(tag + ' intro animée en cours', await p.evaluate(() => __hdt.G.mode === 'cine' && __hdt.cine.t > 2));
     check(tag + ' bouton Passer visible', await p.isVisible('#bSkip'));
+    check(tag + ' musique : thème de l\'intro', await p.evaluate(() => __hdt.music) === 'intro');
     await p.screenshot({ path: `${out}/${tag}-2b-intro.png` });
     if (dev === 'iPhone 13') await p.tap('#bSkip'); else await p.click('#bSkip');
     await p.waitForTimeout(150);
     check(tag + ' Passer -> début de l\'étage 1', await p.evaluate(() => __hdt.G.mode === 'intro' && __hdt.G.stageIdx === 0 && !__hdt.cine) && !(await p.isVisible('#bSkip')));
+    check(tag + ' musique : jingle d\'ouverture d\'étage', await p.evaluate(() => __hdt.music) === 'ouverture');
     await p.waitForTimeout(2800);
     check(tag + ' en jeu', await p.evaluate(() => __hdt.G.mode) === 'play');
+    check(tag + ' musique : thème de l\'open space', await p.evaluate(() => __hdt.music) === 'roll');
+    // musique : pause, son coupé, urgence (bonus < 1000)
+    const mus = await p.evaluate(async () => {
+      const w = () => new Promise(r => setTimeout(r, 60)), o = {};
+      document.getElementById('bPause').click(); await w(); o.pause = __hdt.music;
+      document.getElementById('bPause').click(); await w(); o.reprise = __hdt.music;
+      document.getElementById('bSnd').click(); await w(); o.muet = __hdt.music;
+      document.getElementById('bSnd').click(); await w(); o.son = __hdt.music;
+      const r0 = __hdt.musicRate, b = __hdt.G.bonus; __hdt.G.bonus = 900; o.urgence = __hdt.musicRate > r0; __hdt.G.bonus = b;
+      return o;
+    });
+    check(tag + ' musique : coupée en pause puis reprise', mus.pause === null && mus.reprise === 'roll', mus);
+    check(tag + ' musique : coupée par le bouton son puis rétablie', mus.muet === null && mus.son === 'roll', mus);
+    check(tag + ' musique : accélère quand le bonus passe sous 1000', mus.urgence, mus);
     check(tag + ' contrôles tactiles en jeu = ' + (dev !== 'Desktop Chrome'), await p.isVisible('#controls') === (dev !== 'Desktop Chrome'));
     // marcher vers l'échelle x=400 puis monter
     await p.evaluate(() => { __hdt.keys.left = true; });
@@ -64,9 +81,11 @@ const LIFT_BOT = inv => {
     await p.evaluate(() => __hdt.goStage(1)); await p.waitForTimeout(5500);
     await p.screenshot({ path: `${out}/${tag}-4-etage2.png` });
     check(tag + ' étage 2 : colis', await p.evaluate(() => __hdt.S.kind === 'belt' && __hdt.hazards.some(h => h.kind === 'box')));
+    check(tag + ' musique : thème du service courrier', await p.evaluate(() => __hdt.music) === 'belt');
     // étage 3 : les monte-charges, terminés par un pilote automatique (avec P.inv grand)
     await p.evaluate(() => { __hdt.G.lives = 9; __hdt.goStage(2); }); await p.waitForTimeout(3000);
     check(tag + ' étage 3 : monte-charges', await p.evaluate(() => __hdt.S.kind === 'lift' && __hdt.S.lifts.length === 8));
+    check(tag + ' musique : thème des monte-charges', await p.evaluate(() => __hdt.music) === 'lift');
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${out}/${tag}-5-etage3.png` });
     await p.waitForFunction(() => __hdt.bouncers.length > 0, null, { timeout: 6000 }).catch(() => {});
@@ -78,23 +97,28 @@ const LIFT_BOT = inv => {
     await p.evaluate(() => __hdt.goStage(3)); await p.waitForTimeout(4000);
     await p.screenshot({ path: `${out}/${tag}-5b-etage4.png` });
     check(tag + ' étage 4 : 8 câbles', await p.evaluate(() => __hdt.plugs.length) === 8);
+    check(tag + ' musique : thème de la baie de brassage', await p.evaluate(() => __hdt.music) === 'plugs');
     await p.evaluate(() => { __hdt.P.inv = 99; __hdt.plugs.slice(1).forEach(q => q.got = true); const q = __hdt.plugs[0]; const P = __hdt.P; P.x = q.x + 30; P.y = q.y; P.plat = 1; P.state = 'ground'; P.ladder = null; __hdt.keys.left = true; });
     await p.waitForFunction(() => __hdt.G.mode === 'clear', null, { timeout: 3000 }).catch(() => {});
     await p.evaluate(() => { __hdt.keys.left = false; });
     check(tag + ' câbles débranchés -> étage réussi', await p.evaluate(() => __hdt.G.mode) === 'clear');
+    check(tag + ' musique : jingle « étage réussi »', await p.evaluate(() => __hdt.music) === 'reussi');
     await p.waitForTimeout(1200); await p.screenshot({ path: `${out}/${tag}-6-victoire.png` });
     // scène de fin de semaine, puis Passer
     await p.waitForFunction(() => __hdt.G.mode === 'weekend', null, { timeout: 6000 }).catch(() => {});
     check(tag + ' scène de fin de semaine', await p.evaluate(() => __hdt.G.mode) === 'weekend');
+    check(tag + ' musique : thème de la fin de semaine', await p.evaluate(() => __hdt.music) === 'weekend');
     await p.waitForTimeout(8500); await p.screenshot({ path: `${out}/${tag}-6b-fin-semaine.png` });
     await p.click('#bSkip');
     await p.waitForFunction(() => __hdt.G.mode === 'play', null, { timeout: 8000 });
     check(tag + ' semaine 2 (étage 5)', await p.evaluate(() => __hdt.G.loop === 1 && __hdt.G.stageIdx === 0));
+    check(tag + ' musique : tempo plus rapide en semaine 2', await p.evaluate(() => __hdt.musicRate) > 1);
     // chute mortelle : sauter du bord d'un étage
     await p.evaluate(() => { const P = __hdt.P; P.x = 430; P.y = __hdt.S.plats[1].y2 - 0; P.plat = 1; P.state = 'ground'; P.inv = 0; __hdt.keys.right = true; });
     await p.waitForFunction(() => __hdt.G.mode === 'dying', null, { timeout: 3000 }).catch(() => {});
     await p.evaluate(() => { __hdt.keys.right = false; });
     check(tag + ' chute d\'un étage = vie perdue', await p.evaluate(() => __hdt.G.mode) === 'dying');
+    check(tag + ' musique : jingle de mort', await p.evaluate(() => __hdt.music) === 'mort');
     // fin de partie
     await p.evaluate(() => { __hdt.G.lives = 1; }); await p.waitForTimeout(2600);
     check(tag + ' fin de partie -> saisie du nom', await p.isVisible('#ovName'));

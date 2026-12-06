@@ -67,7 +67,7 @@ input{font-size:20px;padding:10px;border-radius:10px;border:2px solid var(--prun
       <button class="btn" id="bPlay">▶ Jouer</button>
       <button class="btn alt" id="bScores">🏆 Meilleurs scores</button>
       <p class="help" id="helpTxt"></p>
-      <div class="ver">version 1.1 du 06/12/2026</div>
+      <div class="ver">version 1.2 du 06/12/2026</div>
     </div>
 
     <div class="ov" id="ovSelect">
@@ -181,7 +181,7 @@ function tone(f, d, type = 'square', v = 0.08, f2) {
   if (!SND.on || !SND.ac) return;
   const a = SND.ac, t = a.currentTime, o = a.createOscillator(), g = a.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
   o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02);
 }
 const sfx = {
@@ -190,23 +190,148 @@ const sfx = {
   point: () => { tone(880, 0.07, 'square', 0.05); setTimeout(() => tone(1320, 0.09, 'square', 0.05), 70); },
   item: () => { [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => tone(f, 0.08, 'square', 0.05), i * 55)); },
   throw: () => tone(200, 0.2, 'sawtooth', 0.05, 90),
-  die: () => { [520, 440, 370, 300, 220, 160].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'square', 0.07), i * 120)); },
-  win: () => { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'square', 0.06), i * 110)); },
+  die: () => tone(420, 0.22, 'square', 0.07, 110), // la suite : jingle « mort » de la musique
+  win: () => tone(1568, 0.12, 'square', 0.04, 2093), // la suite : jingle « étage réussi »
   foam: () => tone(rnd(900, 1400), 0.05, 'sawtooth', 0.02, 300),
   plug: () => { tone(300, 0.06, 'square', 0.06, 900); setTimeout(() => tone(1200, 0.08, 'square', 0.05), 60); },
   zap: () => tone(1800, 0.12, 'sawtooth', 0.03, 200),
 };
-// petite musique originale (basse + mélodie), 8 mesures en boucle
-const MEL = [76, 0, 79, 0, 81, 79, 76, 0, 74, 0, 76, 0, 72, 0, 0, 0, 76, 0, 79, 0, 83, 81, 79, 0, 81, 0, 79, 76, 74, 0, 0, 0];
-const BAS = [45, 45, 52, 45, 43, 43, 50, 43, 41, 41, 48, 41, 40, 40, 47, 40];
+/* ---- MUSIQUE ORIGINALE : un thème par étage, jingles, ordonnanceur précis (AudioContext.currentTime) ----
+   Notation : un jeton par double-croche ; « . » silence, « - » prolonge la note précédente.
+   Percussions : k grosse caisse, s caisse claire, h charleston, o charleston ouvert, x = k+h, y = s+h,
+   c clac de tapis, b bip de serveur, d « ding » d'ascenseur. */
 const mf = n => 440 * Math.pow(2, (n - 69) / 12);
-function musicTick() {
-  if (!SND.on || !SND.ac || G.mode !== 'play' || G.paused) return;
-  const i = SND.step++;
-  const m = MEL[i % MEL.length]; if (m) tone(mf(m), 0.12, 'square', 0.025);
-  if (i % 2 === 0) tone(mf(BAS[(i >> 1) % BAS.length]), 0.18, 'triangle', 0.05);
+const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function seq(s) {
+  const tk = s.trim().split(/\s+/), out = [];
+  tk.forEach((t, i) => {
+    const m = /^([A-G])([#b]?)(\d)$/.exec(t); if (!m) return;
+    let n = 1; while (tk[i + n] === '-') n++;
+    out[i] = { m: 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0), n };
+  });
+  out.length = tk.length; return out;
 }
-setInterval(musicTick, 150);
+const TH = (o) => (o.mel = seq(o.mel), o.bas = seq(o.bas), o.drm = (o.drm || '').replace(/\s+/g, ''),
+  o.len = Math.max(o.mel.length, o.bas.length, o.drm.length), o);
+const THEMES = {
+  titre: TH({ bpm: 84, loop: true, mw: 'triangle', mv: 0.07, bw: 'sine', bv: 0.07, gate: 0.95,
+    mel: 'E5 - - - G5 - D5 - - - C5 - - - . .  A4 - - - C5 - G5 - - - E5 - - - . .  F5 - - - E5 - D5 - - - C5 - A4 - - -  B4 - - - D5 - G4 - - - - - . . . .',
+    bas: 'C3 - - - - - - - G2 - - - - - - -  A2 - - - - - - - E2 - - - - - - -  F2 - - - - - - - A2 - - - - - - -  G2 - - - - - - - D3 - - - - - - -',
+    drm: '....h.......h...  ....h.......h...  ....h.......h...  ....h.......h.o.' }),
+  intro: TH({ bpm: 100, loop: true, mw: 'square', mv: 0.035, bw: 'triangle', bv: 0.08, gate: 0.7,
+    mel: 'Bb4 . D5 . F5 . . . D5 . F5 . Bb5 - - .  A5 . G5 . F5 . . . Eb5 . D5 . C5 - - .  G4 . Bb4 . D5 . . . Bb4 . D5 . G5 - - .  F5 . Eb5 . D5 . C5 . A4 - - - . . . .',
+    bas: 'Bb2 . . . F2 . . . Bb2 . . . F2 . . .  F2 . . . C3 . . . F2 . . . C3 . . .  G2 . . . D2 . . . G2 . . . D2 . . .  Eb2 . . . Eb2 . . . F2 . . . F2 . . .',
+    drm: 'k...s...k.k.s...  k...s...k.k.s...  k...s...k.k.s...  k...s...k.k.s.hh' }),
+  // open space : entraînant, ambiance bureau
+  roll: TH({ bpm: 132, loop: true, fl: true, mw: 'square', mv: 0.032, bw: 'triangle', bv: 0.085, gate: 0.6,
+    mel: 'F5 . A5 . C6 - A5 . G5 . F5 . D5 - . .  E5 . G5 . Bb5 - G5 . F5 - E5 . C5 - - .  D5 . F5 . A5 . C6 . D6 - C6 . A5 . F5 .  G5 . . E5 . . C5 . E5 - G5 - F5 - - .',
+    bas: 'F2 . F3 . C3 . F3 . F2 . F3 . C3 . A2 .  C2 . C3 . G2 . C3 . C2 . C3 . G2 . E2 .  D2 . D3 . A2 . D3 . Bb1 . Bb2 . F2 . Bb2 .  C2 . C3 . G2 . C3 . C2 . E2 . G2 . C3 .',
+    drm: 'x.h.y.h.x.hxy.h.  x.h.y.h.x.hxy.h.  x.h.y.h.x.hxy.h.  x.h.y.h.x.y.y.yy' }),
+  // service courrier : mécanique, rythmé, clacs de tapis
+  belt: TH({ bpm: 120, loop: true, fl: true, mw: 'square', mv: 0.03, bw: 'square', bv: 0.032, gate: 0.45,
+    mel: 'A4 . . A4 . . C5 . . . E5 . D5 . C5 .  B4 . . B4 . . D5 . . . G5 . F5 . E5 .  A4 . . A4 . . C5 . E5 . A5 . G5 . E5 .  F5 . E5 . D5 . B4 . G#4 - - . E4 . . .',
+    bas: 'A1 . A2 . A1 A1 . A2 . A1 . A2 E2 . G2 .  G1 . G2 . G1 G1 . G2 . G1 . G2 D2 . F2 .  F1 . F2 . F1 F1 . F2 . F1 . F2 C2 . E2 .  E1 . E2 . E1 E1 . E2 . E1 . E2 G#1 . B1 .',
+    drm: 'kcc.scc.kcc.sccc  kcc.scc.kcc.sccc  kcc.scc.kcc.sccc  kcc.scc.k.k.s.ss' }),
+  // monte-charges : tension qui monte d'un demi-ton par mesure, « ding » en tête de boucle
+  lift: TH({ bpm: 112, loop: true, fl: true, mw: 'sawtooth', mv: 0.022, bw: 'triangle', bv: 0.09, gate: 0.8,
+    mel: 'D5 - - . F5 - - . A5 - . G#5 A5 . . .  Eb5 - - . G5 - - . Bb5 - . A5 Bb5 . . .  E5 - - . G#5 - - . B5 - . A#5 B5 . . .  C6 . B5 . Bb5 . A5 . G#5 . G5 . F#5 - - .',
+    bas: 'D2 . D2 . D2 . D2 . D2 . D2 . D2 . C#2 .  Eb2 . Eb2 . Eb2 . Eb2 . Eb2 . Eb2 . Eb2 . D2 .  E2 . E2 . E2 . E2 . E2 . E2 . E2 . D#2 .  A1 . A1 . A1 . A1 . A2 . A2 . A2 . A2 .',
+    drm: 'd.h.k.h.k.h.s.hh  k.h.k.h.k.h.s.hh  k.h.k.h.k.h.s.hh  k.k.k.k.s.s.ssss' }),
+  // baie de brassage : électronique, arpèges et bips de serveurs
+  plugs: TH({ bpm: 140, loop: true, fl: true, mw: 'square', mv: 0.026, bw: 'sawtooth', bv: 0.03, gate: 0.5,
+    mel: 'E5 B4 G5 B4 E5 B4 G5 B4 F#5 B4 A5 B4 G5 B4 F#5 B4  C5 G4 E5 G4 C5 G4 E5 G4 D5 G4 F#5 G4 E5 G4 D5 G4  A4 E4 C5 E4 A4 E4 C5 E4 B4 E4 D5 E4 C5 E4 B4 E4  B4 F#4 D#5 F#4 B4 F#4 D#5 F#4 F#5 . D#5 . B4 . F#4 .',
+    bas: 'E2 - - . E2 - . E3 . E2 - . D2 - . .  C2 - - . C2 - . C3 . C2 - . B1 - . .  A1 - - . A1 - . A2 . A1 - . G1 - . .  B1 - - . B1 - . B2 . B1 - . A1 - B1 .',
+    drm: 'x.hby.hhx.hby.hb  x.hby.hhx.hby.hb  x.hby.hhx.hby.hb  x.hby.hhx.xby.yy' }),
+  // fin de semaine : festif
+  weekend: TH({ bpm: 150, loop: true, mw: 'square', mv: 0.034, bw: 'triangle', bv: 0.09, gate: 0.65,
+    mel: 'D5 . G5 . B5 . G5 . A5 . B5 . D6 - B5 .  C6 . A5 . F#5 . A5 . G5 - - . D5 . . .  E5 . G5 . C6 . E6 . D6 . C6 . B5 . A5 .  G5 . B5 . A5 . F#5 . G5 - - - . . D5 .',
+    bas: 'G2 . D3 . G2 . D3 . G2 . D3 . B2 . D3 .  D2 . A2 . D2 . F#2 . G2 . D3 . G2 . B2 .  C2 . G2 . C3 . G2 . C2 . G2 . E2 . G2 .  D2 . A2 . D3 . A2 . G2 . D2 . G1 . . .',
+    drm: 'x.hhy.hhx.hxy.hh  x.hhy.hhx.hxy.hh  x.hhy.hhx.hxy.hh  x.hhy.hhx.y.yoyo' }),
+  // jingles (une seule fois)
+  ouverture: TH({ bpm: 150, mw: 'square', mv: 0.04, bw: 'triangle', bv: 0.09, gate: 0.8,
+    mel: 'G4 C5 E5 . D5 G5 . . A5 - G5 - C6 - - - - - . .',
+    bas: 'C3 . . . G2 . . . F2 . . . C3 - - - - - . .',
+    drm: 'k...k...k...x.......' }),
+  reussi: TH({ bpm: 160, mw: 'square', mv: 0.045, bw: 'triangle', bv: 0.09, gate: 0.85,
+    mel: 'C5 E5 G5 C6 . G5 C6 . E6 - - . D6 . E6 . G6 - - - - - - -',
+    bas: 'C3 . . . G2 . . . C3 . . . G2 . . . C3 - - - - - - -',
+    drm: 'k.h.k.h.k.h.k.h.x.......' }),
+  mort: TH({ bpm: 110, mw: 'triangle', mv: 0.08, bw: 'square', bv: 0.03, gate: 0.9,
+    mel: 'G4 - F#4 - F4 - E4 - - - - - . .',
+    bas: 'C3 - B2 - Bb2 - A2 - - - - - . .',
+    drm: '................' }),
+};
+const OPEN_TR = { roll: 0, belt: -3, lift: 2, plugs: 4 }; // le jingle d'ouverture change de tonalité selon l'étage
+const MUSVOL = 0.6;
+Object.assign(SND, { cur: null, bus: null, next: 0, saved: {}, tr: 0, noise: null });
+function musWanted() {
+  if (!SND.on || document.hidden || G.paused) return null;
+  const m = G.mode;
+  if (m === 'play') return S ? S.kind : null;
+  if (m === 'intro') return 'ouverture';
+  if (m === 'clear') return 'reussi';
+  if (m === 'dying') return 'mort';
+  if (m === 'cine') return 'intro';
+  if (m === 'weekend') return 'weekend';
+  return 'titre';
+}
+function musRate() { // la semaine et l'urgence (bonus < 1000) accélèrent les thèmes d'étage
+  return (1 + 0.04 * Math.min(G.loop, 5)) * (G.mode === 'play' && G.bonus < 1000 ? 1.12 : 1);
+}
+function musSwitch(want) {
+  if (SND.cur && THEMES[SND.cur].loop) SND.saved[SND.cur] = SND.step;
+  if (SND.bus && SND.ac) { // fondu rapide : aucune coupure sèche
+    const g = SND.bus, t = SND.ac.currentTime;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.08);
+    setTimeout(() => { try { g.disconnect(); } catch (_) { } }, 500);
+  }
+  SND.bus = null; SND.cur = want; SND.step = (want && SND.saved[want]) || 0; SND.next = 0;
+  if (want === 'ouverture') SND.tr = OPEN_TR[S && S.kind] || 0;
+}
+function voice(f, t, d, type, v, f2) { // note avec enveloppe (attaque et chute douces)
+  const a = SND.ac, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.006);
+  g.gain.setValueAtTime(v, t + Math.max(0.007, d * 0.6)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(SND.bus); o.start(t); o.stop(t + d + 0.02);
+}
+function noise(t, d, ftype, freq, v, q) {
+  const a = SND.ac;
+  if (!SND.noise) { const b = a.createBuffer(1, a.sampleRate >> 1, a.sampleRate), c = b.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; SND.noise = b; }
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = SND.noise; f.type = ftype; f.frequency.value = freq; if (q) f.Q.value = q;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(f); f.connect(g); g.connect(SND.bus); s.start(t, Math.random() * 0.3); s.stop(t + d + 0.02);
+}
+function drum(ch, t) {
+  if (ch === 'k' || ch === 'x') voice(150, t, 0.14, 'sine', 0.16, 45);
+  if (ch === 's' || ch === 'y') { noise(t, 0.12, 'bandpass', 1900, 0.09, 0.8); voice(210, t, 0.06, 'triangle', 0.05); }
+  if (ch === 'h' || ch === 'x' || ch === 'y') noise(t, 0.035, 'highpass', 7000, 0.035);
+  if (ch === 'o') noise(t, 0.16, 'highpass', 6500, 0.035);
+  if (ch === 'c') { noise(t, 0.025, 'bandpass', 3200, 0.07, 4); voice(880, t, 0.02, 'square', 0.012); }
+  if (ch === 'b') voice([2093, 2637, 3136, 2349][Math.floor(Math.random() * 4)], t, 0.05, 'sine', 0.03);
+  if (ch === 'd') { voice(1319, t, 0.7, 'sine', 0.05); voice(1047, t + 0.22, 0.9, 'sine', 0.05); }
+}
+function musStep(th, i, t, sd) {
+  const tr = SND.cur === 'ouverture' ? SND.tr : 0;
+  const m = th.mel[i % th.mel.length]; if (m) voice(mf(m.m + tr), t, m.n * sd * th.gate, th.mw, th.mv);
+  const b = th.bas[i % th.bas.length]; if (b) voice(mf(b.m + tr), t, b.n * sd * th.gate, th.bw, th.bv);
+  const d = th.drm[i % th.drm.length]; if (d && d !== '.') drum(d, t);
+}
+function musicTick() { // ordonnanceur : anticipe ~120 ms de notes sur l'horloge audio
+  const want = musWanted(); if (want !== SND.cur) musSwitch(want);
+  const a = SND.ac; if (!SND.cur || !a || a.state !== 'running') return;
+  const th = THEMES[SND.cur];
+  if (!SND.bus) { const g = a.createGain(); g.gain.setValueAtTime(0, a.currentTime); g.gain.linearRampToValueAtTime(MUSVOL, a.currentTime + 0.05); g.connect(a.destination); SND.bus = g; }
+  if (SND.next < a.currentTime) SND.next = a.currentTime + 0.05;
+  while (SND.next < a.currentTime + 0.12) {
+    if (!th.loop && SND.step >= th.len) break;
+    const sd = 60 / (th.bpm * (th.fl ? musRate() : 1)) / 4;
+    musStep(th, SND.step, SND.next, sd); SND.next += sd; SND.step++;
+  }
+}
+setInterval(musicTick, 25);
+addEventListener('pointerdown', audio, { once: true }); addEventListener('keydown', audio, { once: true });
 
 /* ================= ENTRÉES ================= */
 const KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyQ: 'left', KeyD: 'right', KeyW: 'up', KeyZ: 'up', KeyS: 'down', Space: 'jump', Enter: 'jump' };
@@ -537,7 +662,7 @@ function startGame() {
   startStage();
 }
 function startStage() {
-  buildStage(G.stageIdx); hideOv(); G.mode = 'intro'; G.msgT = 2.6; SND.step = 0;
+  buildStage(G.stageIdx); hideOv(); G.mode = 'intro'; G.msgT = 2.6; SND.saved = {};
   for (const k in keys) keys[k] = false; jumpEdge = false;
 }
 function stageClear() {
@@ -607,12 +732,12 @@ function buildSelect() {
 }
 function togglePause() {
   if (G.mode !== 'play' && !G.paused) return;
-  G.paused = !G.paused; $('bPause').textContent = G.paused ? '▶' : '⏸';
+  G.paused = !G.paused; $('bPause').textContent = G.paused ? '▶' : '⏸'; musicTick();
 }
 $('bPause').onclick = togglePause;
 function sndBtn() { $('bSnd').textContent = SND.on ? '🔊' : '🔇'; }
-$('bSnd').onclick = () => { SND.on = !SND.on; store('hdt_snd', SND.on ? '1' : '0'); sndBtn(); audio(); }; sndBtn();
-document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.paused) togglePause(); });
+$('bSnd').onclick = () => { SND.on = !SND.on; store('hdt_snd', SND.on ? '1' : '0'); sndBtn(); audio(); musicTick(); }; sndBtn();
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.paused) togglePause(); musicTick(); });
 
 /* ================= DESSIN ================= */
 function drawPlat(p) {
@@ -1215,6 +1340,8 @@ function weekendX(i) { return [122, 157, 192, 288, 322, 356, 390][i]; }
 window.__hdt.skip = () => cineEnd();
 Object.defineProperty(window.__hdt, 'bouncers', { get() { return bouncers; } });
 Object.defineProperty(window.__hdt, 'cine', { get() { return CINE; } });
+Object.defineProperty(window.__hdt, 'music', { get() { musicTick(); return SND.cur; } }); // thème musical en cours (null = silence)
+Object.defineProperty(window.__hdt, 'musicRate', { get() { return musRate(); } });
 </script>
 </body>
 </html>
