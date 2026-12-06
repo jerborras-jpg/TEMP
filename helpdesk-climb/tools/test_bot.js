@@ -154,7 +154,7 @@ function installBot() {
 
   // ---- a. chemins (invincible aux dangers) ----
   const bonusTime = loop => p.evaluate(l => { const b = Math.min(8000, 5000 + 1000 * l); return b / 100 * 2.0; }, loop);
-  if (want('a')) for (let i = 0; i < 3; i++) for (const loop of [0, 2]) {
+  if (want('a')) for (const i of [0, 1, 3]) for (const loop of [0, 2]) {
     const r = await runBot(i, loop, true);
     const bt = await bonusTime(loop);
     check(`étage ${i + 1} semaine ${loop + 1} : le robot atteint l'objectif`, r.mode === 'clear', r);
@@ -167,7 +167,7 @@ function installBot() {
   }
 
   // ---- toutes les échelles s'attrapent (même en pente / sur tapis, à 10 px de l'axe) ----
-  if (want('a')) for (let i = 0; i < 3; i++) {
+  if (want('a')) for (const i of [0, 1, 3]) {
     await start(i, 2);
     const bad = await p.evaluate(async () => {
       const H = __hdt, S = H.S, K = H.keys, bad = [];
@@ -188,7 +188,7 @@ function installBot() {
   }
 
   // ---- b. pression sans invincibilité ----
-  if (want('b')) for (let i = 0; i < 3; i++) for (const loop of [0, 1, 2]) { if (process.env.ST && +process.env.ST !== i) continue; await p.evaluate(d => { window.__dbg = d; }, !!process.env.DBG);
+  if (want('b')) for (const i of [0, 1, 3]) for (const loop of [0, 1, 2]) { if (process.env.ST && +process.env.ST !== i) continue; await p.evaluate(d => { window.__dbg = d; }, !!process.env.DBG);
     const idle = [], climb = [];
     for (let k = 0; k < 3; k++) {
       const t0 = await start(i, loop);
@@ -201,13 +201,13 @@ function installBot() {
     const p3 = 1 - Math.pow(1 - ok / N, 3);
     note(`étage ${i + 1} semaine ${loop + 1} : robot sauteur finit ${ok}/${N} vies → ~${Math.round(p3 * 100)} % de chances de finir avec 3 vies ${JSON.stringify(why)}`);
     if (i === 0 && loop === 0) check(`étage 1 semaine 1 : un joueur qui saute les dangers finit avec 3 vies (≥ 2 chances sur 3)`, p3 >= 0.65, { ok, N });
-    for (let k = 0; k < 3; k++) { const r = await runBot(i, loop, false); climb.push(r.mode === 'clear' ? `fini ${r.t.toFixed(0)}s` : `${r.t === null ? '>200' : r.t.toFixed(0)}s plat ${r.plat}${i === 2 ? ' câbles ' + r.plugs : ''}`); }
+    for (let k = 0; k < 3; k++) { const r = await runBot(i, loop, false); climb.push(r.mode === 'clear' ? `fini ${r.t.toFixed(0)}s` : `${r.t === null ? '>200' : r.t.toFixed(0)}s plat ${r.plat}${i === 3 ? ' câbles ' + r.plugs : ''}`); }
     note(`pression étage ${i + 1} semaine ${loop + 1} : immobile survit ${idle.join(' / ')} s (max 60) ; monte sans esquiver : ${climb.join(' / ')}`);
     if (loop === 0) check(`étage ${i + 1} semaine 1 : un joueur immobile survit au moins 3 s`, Math.min(...idle) >= 3, idle);
   }
 
   // ---- c. pas de danger sur le joueur dans les 2 premières secondes ----
-  if (want('c')) for (let i = 0; i < 3; i++) for (const loop of [0, 3]) {
+  if (want('c')) for (const i of [0, 1, 3]) for (const loop of [0, 3]) {
     let worst = 1e9, died = 0;
     for (let k = 0; k < 4; k++) {
       const t0 = await start(i, loop);
@@ -317,7 +317,7 @@ function installBot() {
     check(`${tag} bouton « C'est parti » visible`, await q.evaluate(() => { const r = document.getElementById('bGo').getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; }));
     check(`${tag} textes des cartes lisibles (≥ 10 px)`, await q.evaluate(() => [...document.querySelectorAll('.card .t, .card .p')].every(e => parseFloat(getComputedStyle(e).fontSize) >= 10)));
     await q.screenshot({ path: `${out}/bot-${tag}-2-choix.png` });
-    await q.tap('#bGo'); await q.waitForTimeout(3000);
+    await q.tap('#bGo'); await q.waitForTimeout(300); await q.evaluate(() => __hdt.skip && __hdt.skip()); await q.waitForTimeout(3000);
     const lay = await q.evaluate(() => {
       const r = e => document.querySelector(e).getBoundingClientRect(), cvr = r('#cv'), pad = r('#pad'), j = r('#jump'), tb = r('#topbtns');
       const inV = x => x.left >= 0 && x.top >= 0 && x.right <= innerWidth + 0.5 && x.bottom <= innerHeight + 0.5;

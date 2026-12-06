@@ -2,6 +2,7 @@
 
 Le numéro est dans `VERSION` ; `tools/build.py` l'écrit dans le jeu avec la date (écran d'accueil).
 
+- **1.1** (06/12/2026) — Intro animée « Lundi, 9h02 » (l'équipe devant l'ascenseur en panne, le Bug Originel grimpe la façade avec le serveur ; bouton « ⏭ Passer »). Nouvel étage « Les monte-charges » (cabines qui montent et descendent, agrafeuses et écrans cathodiques qui rebondissent), placé avant la baie de brassage. Scène de fin de semaine (café et confettis). Passe de qualité : sauts au-dessus des dangers fiables, tapis qui ne poussent plus dans le vide, échelles plus faciles à attraper (et en diagonale), objets qui ne sortent plus de l'écran, étincelles qui ne traversent plus le décor, pause respectée par les lancers, écran de choix sans défilement sur iPhone SE. Difficulté adoucie en semaine 1 et accélération plafonnée (+15 % par semaine, +90 % au plus). Robot de test `tools/test_bot.js`.
 - **1.0** (06/12/2026) — Premier jeu de plateformes à échelles, dans l'univers de HELPDESK STRIKE. Le Bug Originel retient le serveur de prod en haut de la tour. 3 étages qui reviennent en boucle, de plus en plus vite (« semaine 2 », « semaine 3 »…) :
   1. **L'open space** : chemins de câbles en pente, cartouches de toner qui roulent et descendent parfois les échelles ; celles qui tombent dans la corbeille en feu font naître des bugs « 404 ».
   2. **Le service courrier** : tapis roulants qui changent de sens, colis de ramettes A4.

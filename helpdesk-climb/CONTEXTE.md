@@ -6,8 +6,11 @@ Jeu **indépendant** de HELPDESK STRIKE : tout ce qu'il utilise est dans `helpde
 ## Le jeu
 - Plateformes à échelles façon arcade années 80, **original** (pas de reprise de personnages, niveaux ou graphismes
   d'un jeu existant), en français, un seul fichier HTML pour iPhone Safari et ordinateur.
-- Le Bug Originel au sommet de la tour retient le serveur de prod. 3 étages en boucle, de plus en plus rapides :
-  open space (toners en pente), service courrier (tapis roulants, colis), baie de brassage (8 câbles à débrancher).
+- Le Bug Originel au sommet de la tour retient le serveur de prod. 4 étages en boucle, de plus en plus rapides :
+  open space (toners en pente), service courrier (tapis roulants, colis), monte-charges (cabines qui montent ou
+  descendent, agrafeuses et écrans cathodiques qui rebondissent), baie de brassage (8 câbles à débrancher).
+- Intro animée (« Lundi, 9h02 », passable) avant l'étage 1, scène de fin de semaine après la baie de brassage.
+  Ce code est dans la section « AJOUTS » en fin de script de `src/game.html` (le 4e étage y est inséré dans `STAGES`).
 - 7 techniciens jouables avec leur photo (`src/faces/<id>.jpg`, accord confirmé par l'utilisateur) et un atout chacun.
 - Classement des 10 meilleures parties sur l'appareil (localStorage), pas de serveur.
 

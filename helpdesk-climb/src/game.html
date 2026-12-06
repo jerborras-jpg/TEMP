@@ -273,6 +273,7 @@ function buildStage(i) {
   P = { x: sx, y: yAt(plats[sp], sx), vx: 0, vy: 0, plat: sp, state: 'ground', face: -1, walkT: 0, fallY: 0, ext: 0, shield: G.hero.id === 'dir' ? 1 : 0, ladder: null, stepT: 0, inv: 0 };
   G.bonus = Math.min(8000, 5000 + 1000 * G.loop); G.bonusT = 0;
   if (S.kind === 'plugs') for (let k = 0; k < Math.min(4, 1 + G.loop); k++) spawnCritter(1 + (k % 4), true);
+  if (S.kind === 'lift') liftBuild(); // AJOUT : monte-charges
   buildBg();
 }
 
@@ -302,10 +303,12 @@ function newHazard(x, y, vx, vy, kind) { hazards.push({ x, y, vx, vy, kind, stat
 /* ================= MISE À JOUR ================= */
 function update(dt) {
   G.t += dt;
+  if (G.mode === 'cine' || G.mode === 'weekend') return updateCine(dt); // AJOUT : scènes animées
   if (G.mode === 'intro') { G.msgT -= dt; if (G.msgT <= 0) G.mode = 'play'; return; }
   if (G.mode === 'dying') { G.msgT -= dt; P.vy += 600 * dt; if (G.msgT <= 0) afterDeath(); return; }
   if (G.mode === 'clear') { G.msgT -= dt; updateBossFall(dt); if (G.msgT <= 0) nextStage(); return; }
   if (G.mode !== 'play') return;
+  if (S.kind === 'lift') return updateLiftStage(dt); // AJOUT : étage des monte-charges
 
   // bonus qui diminue
   G.bonusT += dt;
@@ -543,6 +546,7 @@ function stageClear() {
   if (S.kind === 'plugs') { boss.fall = 1; boss.vy = -200; }
 }
 function nextStage() {
+  if (S.kind === 'plugs' && weekendStart()) return; // AJOUT : scène de fin de semaine
   G.stageIdx++;
   if (G.stageIdx >= STAGES.length) { G.stageIdx = 0; G.loop++; }
   startStage();
@@ -560,7 +564,7 @@ function gameOver() {
   G.mode = 'over';
   const list = loadScores();
   const qualifies = G.score > 0 && (list.length < 10 || G.score > list[list.length - 1].score);
-  $('finalScore').textContent = `Score : ${G.score.toLocaleString('fr-FR')} — étage ${G.stageIdx + 1 + 3 * G.loop}`;
+  $('finalScore').textContent = `Score : ${G.score.toLocaleString('fr-FR')} — étage ${G.stageIdx + 1 + STAGES.length * G.loop}`;
   if (qualifies) { showOv('ovName'); const n = $('nameInput'); n.value = store('hdt_name') || ''; setTimeout(() => n.focus(), 100); }
   else showScores();
 }
@@ -586,7 +590,7 @@ function hideOv() { document.body.classList.add('playing'); setTimeout(fit, 0); 
 $('bPlay').onclick = () => { audio(); buildSelect(); showOv('ovSelect'); };
 $('bScores').onclick = showScores;
 $('bBack').onclick = () => { G.mode = 'title'; showOv('ovTitle'); };
-$('bGo').onclick = () => { audio(); startGame(); };
+$('bGo').onclick = () => { audio(); playIntro(); }; // intro animée puis startGame()
 $('bSave').onclick = () => { const n = $('nameInput').value.trim().slice(0, 12) || 'Anonyme'; saveScore(n); showScores(); };
 $('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('bSave').click(); });
 function buildSelect() {
@@ -707,7 +711,7 @@ function drawBoss() {
   const ay = a ? -86 : -46;
   ctx.beginPath(); ctx.moveTo(-20, -40 + bob); ctx.lineTo(-26, ay + 10); ctx.moveTo(20, -40 + bob); ctx.lineTo(28, ay + 10); ctx.stroke();
   if (a) { // objet tenu au-dessus de la tête
-    if (S.kind === 'roll') drawToner(0, ay + 12, 0); else if (S.kind === 'belt') drawBox(0, ay + 12, 0); else drawSpark(0, ay + 8);
+    if (S.kind === 'roll') drawToner(0, ay + 12, 0); else if (S.kind === 'belt') drawBox(0, ay + 12, 0); else if (S.kind === 'lift') drawLiftHeld(0, ay + 12); else drawSpark(0, ay + 8);
   }
   ctx.restore();
 }
@@ -794,7 +798,7 @@ function drawHUD() {
   ctx.fillStyle = C.jaune; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('BONUS', 378, 20);
   ctx.font = 'bold 20px ui-monospace,monospace'; ctx.fillStyle = G.bonus <= 1000 && Math.sin(G.t * 10) > 0 ? C.rose : '#fff'; ctx.fillText(String(G.bonus), 378, 42);
   ctx.font = 'bold 11px system-ui'; ctx.fillStyle = '#cfa9c0'; ctx.fillText('ÉTAGE', 262, 20);
-  ctx.font = 'bold 20px ui-monospace,monospace'; ctx.fillStyle = '#fff'; ctx.fillText(String(G.stageIdx + 1 + 3 * G.loop), 262, 42);
+  ctx.font = 'bold 20px ui-monospace,monospace'; ctx.fillStyle = '#fff'; ctx.fillText(String(G.stageIdx + 1 + STAGES.length * G.loop), 262, 42);
   if (S && S.kind === 'plugs') { ctx.font = 'bold 10px system-ui'; ctx.fillStyle = '#3aa0ff'; ctx.fillText(`câbles ${plugs.filter(p => p.got).length}/8`, 262, 54); }
   if (P && P.ext > 0) { ctx.fillStyle = '#d62828'; ctx.fillRect(130, 48, 80 * P.ext / (G.hero.id === 'chef' ? 12 : 8), 4); }
 }
@@ -807,6 +811,7 @@ function banner(l1, l2, l3) {
   if (l3) { ctx.fillStyle = '#f3c6dc'; ctx.font = '15px system-ui'; ctx.fillText(l3, W / 2, 398); }
 }
 function render() {
+  if (G.mode === 'cine' || G.mode === 'weekend') return drawCine(); // AJOUT : scènes animées
   ctx.drawImage(bg, 0, 0);
   if (!S) { return; }
   S.ladders.forEach(drawLadder);
@@ -815,6 +820,7 @@ function render() {
   if (S.d.goal !== undefined) drawServer();
   items.forEach(it => { if (!it.got) drawItem(it); });
   plugs.forEach(drawPlug);
+  if (S.kind === 'lift') drawLiftStage(); // AJOUT : monte-charges
   drawBoss();
   hazards.forEach(z => z.kind === 'box' ? drawBox(z.x, z.y, z.rot) : drawToner(z.x, z.y, z.rot));
   critters.forEach(drawCritter);
@@ -828,7 +834,7 @@ function render() {
   ctx.textAlign = 'center'; ctx.font = 'bold 14px system-ui';
   pops.forEach(p => { ctx.fillStyle = '#000'; ctx.fillText(p.txt, p.x + 1, p.y - (1 - p.t) * 20 + 1); ctx.fillStyle = '#fff'; ctx.fillText(p.txt, p.x, p.y - (1 - p.t) * 20); });
   drawHUD();
-  const n = G.stageIdx + 1 + 3 * G.loop;
+  const n = G.stageIdx + 1 + STAGES.length * G.loop;
   if (G.mode === 'intro') banner(`ÉTAGE ${n}`, S.d.name, G.loop ? `Semaine ${G.loop + 1} : le Bug va plus vite !` : S.d.sub);
   if (G.mode === 'dying' && G.msgT < 1.8) banner('OUPS !', G.msg, G.lives > 1 ? `Il reste ${G.lives - 1} vie${G.lives > 2 ? 's' : ''}` : 'Dernière vie perdue…');
   if (G.mode === 'clear') banner(S.kind === 'plugs' ? 'CTRL + ALT + SUPPR !' : 'SERVEUR SAUVÉ !', S.kind === 'plugs' ? 'Le Bug Originel est débranché !' : 'Ticket résolu, bravo !', `Bonus : +${G.clearBonus}`);
@@ -851,6 +857,364 @@ requestAnimationFrame(frame);
 /* hooks de test */
 window.__hdt = { G, keys, get P() { return P; }, get S() { return S; }, get hazards() { return hazards; }, get critters() { return critters; }, get plugs() { return plugs; },
   goStage(i) { G.stageIdx = i; startStage(); }, jump() { jumpEdge = true; }, clear() { stageClear(); }, hook: HOOK, get sparks() { return sparks; }, get items() { return items; } };
+/* ====================================================================
+   AJOUTS : 4e ÉTAGE « LES MONTE-CHARGES », INTRO ANIMÉE, FIN DE SEMAINE
+   (section autonome : le code existant n'appelle ici que quelques hooks)
+   ==================================================================== */
+
+/* ---------- 4e étage : définition, inséré avant la baie de brassage ---------- */
+STAGES.splice(STAGES.findIndex(d => d.kind === 'plugs'), 0, {
+  name: 'LES MONTE-CHARGES', sub: 'Saute de cabine en cabine… sans finir au sous-sol !', kind: 'lift',
+  plats: [[0, 690, 110, 690], [176, 500, 248, 500], [312, 560, 480, 560], [312, 330, 480, 330], [190, 200, 440, 200], [300, 118, 420, 118]],
+  ladders: [[450, 2, 3], [360, 3, 4], [330, 4, 5]],
+  start: [40, 0], boss: [225, 4], goal: 5,
+  // colonnes de cabines : dir -1 = monte, +1 = descend ; top/bot = zone où les cabines circulent
+  lifts: [{ x1: 114, x2: 172, dir: -1, top: 240, bot: 712, n: 4 }, { x1: 252, x2: 308, dir: 1, top: 222, bot: 712, n: 4 }],
+  crushY: 282, bottomY: 680,
+  items: [[212, 1, 'cafe'], [390, 2, 'usb'], [420, 3, 'postit']], ext: [[340, 2]],
+});
+
+var bouncers = [];   // agrafeuses et écrans cathodiques qui rebondissent
+function liftSpeed() { return Math.min(55, 38 * mult()); } // < 60 px/s : atterrissage fiable sur une cabine
+function liftBuild() {
+  bouncers = []; S.lifts = [];
+  S.d.lifts.forEach((c, ci) => {
+    const span = c.bot - c.top;
+    for (let k = 0; k < c.n; k++) {
+      const y = c.top + (k + (ci ? 0.2 : 0.75)) * span / c.n;
+      const p = { x1: c.x1, y1: y, x2: c.x2, y2: y, belt: 0, beltT: 1e9, lift: c };
+      S.plats.push(p); S.lifts.push(p);
+    }
+  });
+  boss.next = 'agrafeuse';
+}
+function liftMove(dt) {
+  const v = liftSpeed();
+  for (const p of S.lifts) {
+    const c = p.lift, span = c.bot - c.top;
+    let y = p.y1 + c.dir * v * dt;
+    if (c.dir < 0 && y < c.top) y += span; else if (c.dir > 0 && y > c.bot) y -= span;
+    p.y1 = p.y2 = y;
+  }
+}
+function updateLiftStage(dt) {
+  G.bonusT += dt;
+  const bStep = G.hero.id === 'fran' ? 2.6 : 2.0;
+  if (G.bonusT >= bStep) { G.bonusT -= bStep; G.bonus = Math.max(0, G.bonus - 100); if (G.bonus === 0) return die('Temps écoulé : le ticket a expiré !'); }
+  liftMove(dt);
+  updatePlayer(dt);
+  if (G.mode !== 'play') return;
+  const p = S.plats[P.plat];
+  if (P.state === 'ground' && p.lift) {
+    if (p.lift.dir < 0 && p.y1 < S.d.crushY) return die('Coincé dans la machinerie du monte-charge !');
+    if (p.lift.dir > 0 && p.y1 > S.d.bottomY) return die('Descendu au sous-sol… sans badge !');
+  }
+  // le Bug lance agrafeuses et écrans cathodiques
+  boss.t += dt; boss.anim = Math.max(0, boss.anim - dt); boss.throwT -= dt;
+  if (boss.throwT <= 0) {
+    const m = mult(), k = boss.next;
+    boss.throwT = rnd(1.7, 2.9) / m; boss.anim = 0.45; sfx.throw();
+    setTimeout(() => {
+      if (G.mode !== 'play' || S.kind !== 'lift') return;
+      if (k === 'agrafeuse') bouncers.push({ x: boss.x - 30, y: boss.y - 60, vx: -rnd(70, 95) * m, vy: -150, kind: k, rot: 0 });
+      else bouncers.push({ x: boss.x + 30, y: boss.y - 60, vx: rnd(45, 65) * m, vy: -120, kind: k, rot: 0 });
+    }, 200);
+    boss.next = Math.random() < 0.6 ? 'agrafeuse' : 'crt';
+  }
+  for (const z of bouncers) {
+    const y0 = z.y; z.vy += 900 * dt; z.x += z.vx * dt; z.y += z.vy * dt; z.rot += dt * (z.kind === 'crt' ? 2 : 9) * Math.sign(z.vx);
+    if (z.vy > 0) { const li = landing(z.x, y0, z.y); if (li >= 0) { z.y = yAt(S.plats[li], z.x); z.vy = z.kind === 'crt' ? -rnd(190, 230) : -rnd(240, 280); sfx.step(); } }
+    if (z.x < -30 || z.x > W + 30 || z.y > H + 30) z.dead = true;
+  }
+  collisions();
+  if (G.mode !== 'play') return;
+  const px = P.x, py = P.y - 16;
+  for (const z of bouncers) {
+    const zy = z.y - 9, big = z.kind === 'crt';
+    if (P.ext > 0) { const dx = (z.x - P.x) * P.face; if (dx > -4 && dx < 54 && Math.abs(zy - py) < 26) { z.dead = true; addScore(big ? 800 : 500, z.x, z.y - 20); sfx.point(); continue; } }
+    if (Math.abs(z.x - px) < (big ? 16 : 13) && Math.abs(zy - py) < (big ? 20 : 17)) { hit(big ? 'Assommé par un écran cathodique !' : 'Agrafé par une agrafeuse volante !'); return; }
+    if (P.state === 'air' && P.jumped && !z.scored && Math.abs(z.x - px) < 14 && z.y > P.y && z.y - P.y < 50) { z.scored = true; addScore(100, z.x, z.y - 26); sfx.point(); }
+  }
+  bouncers = bouncers.filter(z => !z.dead);
+  pops = pops.filter(q => (q.t -= dt) > 0);
+  foam = foam.filter(f => { f.x += f.vx * dt; f.y += f.vy * dt; return (f.t -= dt) > 0; });
+  if (P.inv > 0) P.inv -= dt;
+  if (P.state === 'ground' && P.plat === S.d.goal) stageClear();
+}
+function drawStapler(x, y, rot) {
+  ctx.save(); ctx.translate(x, y - 7); ctx.rotate(rot);
+  ctx.fillStyle = '#3a3a44'; ctx.fillRect(-10, 2, 20, 4);
+  ctx.fillStyle = '#d63a3a'; ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(10, -3); ctx.lineTo(10, 1); ctx.lineTo(-10, 3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ccc'; ctx.fillRect(-11, -1, 3, 6);
+  ctx.restore();
+}
+function drawCRT(x, y, rot) {
+  ctx.save(); ctx.translate(x, y - 10); ctx.rotate(rot * 0.3);
+  ctx.fillStyle = '#b9b29c'; ctx.fillRect(-6, -7, 16, 14);           // arrière bombé
+  ctx.fillStyle = '#d8d1b8'; ctx.fillRect(-12, -10, 20, 18);
+  ctx.fillStyle = '#1f3a2a'; ctx.fillRect(-10, -8, 15, 12);
+  ctx.fillStyle = '#5dff8a'; ctx.fillRect(-8, -5, 8, 1.5); ctx.fillRect(-8, -2, 5, 1.5);
+  ctx.fillStyle = '#8a8470'; ctx.fillRect(-6, 8, 8, 2);
+  ctx.restore();
+}
+function drawLiftHeld(x, y) { if (boss.next === 'crt') drawCRT(x, y, 0); else drawStapler(x, y, 0); }
+function drawLiftStage() {
+  const d = S.d;
+  for (const c of d.lifts) {
+    const top = c.dir < 0 ? 150 : 211;
+    ctx.fillStyle = '#0b050f99'; ctx.fillRect(c.x1, top, c.x2 - c.x1, H - top);
+    ctx.strokeStyle = '#5a4f66'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(c.x1 + 1, top); ctx.lineTo(c.x1 + 1, H); ctx.moveTo(c.x2 - 1, top); ctx.lineTo(c.x2 - 1, H); ctx.stroke();
+    ctx.fillStyle = '#ffffff22'; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
+    for (let y = 300; y < 680; y += 110) ctx.fillText(c.dir < 0 ? '▲' : '▼', (c.x1 + c.x2) / 2, y);
+  }
+  for (const p of S.lifts) { // cabines
+    const w = p.x2 - p.x1, cx = (p.x1 + p.x2) / 2;
+    ctx.strokeStyle = '#8a8496'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx - 10, p.y1); ctx.lineTo(cx, p.y1 - 52); ctx.lineTo(cx + 10, p.y1); ctx.moveTo(cx, p.y1 - 52); ctx.lineTo(cx, p.lift.dir < 0 ? 150 : 211); ctx.stroke();
+    ctx.fillStyle = '#4b4f5c'; ctx.fillRect(p.x1, p.y1, w, 12);
+    ctx.fillStyle = C.jaune; ctx.fillRect(p.x1, p.y1, w, 3);
+    ctx.fillStyle = '#12081a';
+    for (let x = p.x1 + 4; x < p.x2 - 6; x += 12) { ctx.beginPath(); ctx.moveTo(x, p.y1 + 12); ctx.lineTo(x + 6, p.y1 + 3); ctx.lineTo(x + 9, p.y1 + 3); ctx.lineTo(x + 3, p.y1 + 12); ctx.fill(); }
+  }
+  // machinerie en haut de la colonne qui monte (zone d'écrasement)
+  const a = d.lifts.find(c => c.dir < 0);
+  ctx.fillStyle = '#2a2530'; ctx.fillRect(a.x1 - 6, 150, a.x2 - a.x1 + 12, 90);
+  ctx.save(); ctx.beginPath(); ctx.rect(a.x1 - 6, 228, a.x2 - a.x1 + 12, 12); ctx.clip();
+  for (let x = a.x1 - 20; x < a.x2 + 12; x += 12) { ctx.fillStyle = (x / 12) % 2 ? '#111' : C.jaune; ctx.beginPath(); ctx.moveTo(x, 240); ctx.lineTo(x + 12, 228); ctx.lineTo(x + 18, 228); ctx.lineTo(x + 6, 240); ctx.fill(); }
+  ctx.restore();
+  ctx.fillStyle = '#8a8496'; ctx.beginPath(); ctx.arc((a.x1 + a.x2) / 2, 190, 18, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#2a2530'; ctx.lineWidth = 3; ctx.beginPath(); const r0 = G.t * 3; ctx.moveTo((a.x1 + a.x2) / 2, 190); ctx.lineTo((a.x1 + a.x2) / 2 + Math.cos(r0) * 16, 190 + Math.sin(r0) * 16); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('TREUIL', (a.x1 + a.x2) / 2, 162);
+  // sous-sol
+  const gr = ctx.createLinearGradient(0, 690, 0, H); gr.addColorStop(0, '#ff2e4d00'); gr.addColorStop(1, '#ff2e4d55');
+  ctx.fillStyle = gr; ctx.fillRect(110, 690, 202, 30);
+  ctx.fillStyle = '#ff8fa3'; ctx.font = 'bold 9px system-ui'; ctx.fillText('SOUS-SOL', 211, 714);
+  bouncers.forEach(z => z.kind === 'crt' ? drawCRT(z.x, z.y, z.rot) : drawStapler(z.x, z.y, z.rot));
+}
+
+/* ---------- Scènes animées (intro et fin de semaine) ---------- */
+var CINE = null;
+const skipBtn = document.createElement('button');
+skipBtn.id = 'bSkip'; skipBtn.textContent = '⏭ Passer'; skipBtn.setAttribute('aria-label', 'Passer la scène');
+skipBtn.style.cssText = 'position:absolute;right:12px;bottom:14px;z-index:6;display:none;background:#CC3366;color:#fff;border:2px solid #fff6;border-radius:12px;padding:12px 20px;font-size:18px;font-weight:800;font-family:inherit;box-shadow:0 4px 0 #973A73;cursor:pointer';
+$('stage').appendChild(skipBtn);
+skipBtn.addEventListener('click', e => { e.stopPropagation(); cineEnd(); });
+cv.addEventListener('pointerdown', () => { if (CINE && CINE.t > 0.4) cineEnd(); });
+
+function say(txt, pitch) {
+  if (!SND.on || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  try {
+    const u = new SpeechSynthesisUtterance(txt.replace(/[«»…]/g, ' ')); u.lang = 'fr-FR'; u.rate = 1.2; u.pitch = pitch || 1;
+    const v = speechSynthesis.getVoices().find(v => /^fr/i.test(v.lang)); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (_) { }
+}
+function hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (_) { } }
+const PITCH = { vet: 0.8, net: 1.0, dev: 1.2, stag: 1.4, chef: 0.9, fran: 1.1, dir: 0.7, bug: 0.2 };
+
+function cineStart(kind, dur, lines, done) {
+  for (const k in keys) keys[k] = false; jumpEdge = false;
+  hush(); CINE = { kind, t: 0, dur, lines, done, said: 0 };
+  G.mode = kind === 'intro' ? 'cine' : 'weekend';
+  showOv('none'); skipBtn.style.display = 'block';
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+function cineEnd() {
+  if (!CINE) return;
+  const f = CINE.done; CINE = null; hush(); skipBtn.style.display = 'none';
+  f();
+}
+function updateCine(dt) {
+  if (!CINE) return;
+  CINE.t += dt;
+  if (jumpEdge) { jumpEdge = false; if (CINE.t > 0.4) return cineEnd(); }
+  while (CINE.said < CINE.lines.length && CINE.lines[CINE.said].t <= CINE.t) {
+    const l = CINE.lines[CINE.said++];
+    if (l.who !== 'title') { tone(l.who === 'bug' ? 160 : 700, 0.06, 'square', 0.03); say(l.txt, PITCH[l.who]); }
+  }
+  if (CINE.t >= CINE.dur) cineEnd();
+}
+function wrapText(txt, maxW) {
+  const out = []; let cur = '';
+  for (const w of txt.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
+  if (cur) out.push(cur); return out;
+}
+function bubble(x, y, txt, col) {
+  ctx.font = 'bold 14px system-ui';
+  const lines = wrapText(txt, 190), w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 18, h = lines.length * 17 + 12;
+  const bx = clamp(x - w / 2, 6, W - 6 - w), by = y - 12 - h;
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = col || C.prune; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, h, 10) : ctx.rect(bx, by, w, h); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(clamp(x, bx + 12, bx + w - 24), by + h - 1); ctx.lineTo(x, y); ctx.lineTo(clamp(x, bx + 12, bx + w - 24) + 12, by + h - 1); ctx.fill();
+  ctx.fillStyle = '#2a1233'; ctx.textAlign = 'center';
+  lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 20 + i * 17));
+}
+function drawBugAt(x, y, s, rot, t) {
+  const sv = boss; boss = { x: 0, y: 0, t, anim: 0, fall: 0, next: 'agrafeuse' };
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); if (rot) ctx.rotate(rot);
+  drawBoss(); ctx.restore(); boss = sv;
+}
+function drawRack(x, y, ok) { // petit serveur de prod
+  ctx.fillStyle = '#26232c'; ctx.fillRect(x - 11, y - 30, 22, 30); ctx.strokeStyle = '#8a8496'; ctx.lineWidth = 1.5; ctx.strokeRect(x - 11, y - 30, 22, 30);
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = (Math.floor(G.t * 5) + i) % 3 ? (ok ? '#3cff7a' : '#ff2e4d') : '#222'; ctx.fillRect(x + 4, y - 26 + i * 7, 3, 3); }
+}
+function lineAt(t) { // réplique affichée à l'instant t
+  if (!CINE) return null; let cur = null;
+  for (const l of CINE.lines) if (l.who !== 'title' && l.t <= t && t < l.t + (l.d || 1.55)) cur = l;
+  return cur;
+}
+function drawCine() {
+  if (!CINE) return;
+  if (CINE.kind === 'intro') drawIntro(CINE.t); else drawWeekend(CINE.t);
+  ctx.textAlign = 'center'; ctx.font = '12px system-ui'; ctx.fillStyle = '#ffffffaa';
+  ctx.fillText(isTouch ? 'Touche l\'écran pour passer' : 'Entrée ou clic pour passer', W / 2, 18);
+  const f = Math.max(0, Math.min(1, 1 - CINE.t / 0.4, (CINE.t - CINE.dur + 0.5) / 0.5));
+  if (f > 0) { ctx.fillStyle = `rgba(0,0,0,${f})`; ctx.fillRect(0, 0, W, H); }
+}
+
+/* ----- Intro : lundi 9h02 au pied de la tour ----- */
+function teamOrder() { return HEROES.filter(h => h !== G.hero).concat(G.hero); }
+function playIntro() {
+  const order = teamOrder(), H_ = G.hero;
+  cineStart('intro', 15.2, [
+    { t: 1.0, who: 'vet', txt: 'Encore en panne, l\'ascenseur ?' },
+    { t: 2.6, who: 'net', txt: 'Quelqu\'un a essayé de l\'éteindre et de le rallumer ?' },
+    { t: 4.2, who: 'stag', txt: 'C\'est quoi, ce gros truc vert sur la façade ?' },
+    { t: 5.8, who: 'dev', txt: 'Le Bug Originel ! Il a pris le serveur de prod !' },
+    { t: 7.4, who: 'bug', txt: 'Pas de ticket, pas de serveur ! Mouahaha !' },
+    { t: 9.0, who: 'fran', txt: 'J\'ouvre un ticket priorité 1 !' },
+    { t: 10.6, who: 'chef', txt: 'Pas de panique : on a la meilleure équipe de la tour !' },
+    { t: 12.2, who: 'dir', txt: 'Que la Fibre soit avec toi !' },
+    { t: 13.6, who: H_.id, txt: 'J\'y vais !', d: 1.6, hero: true },
+  ], startGame);
+  CINE.order = order;
+  say('Lundi, 9 heures 02.', 1); // déclenché par le tap : débloque la voix sur iPhone
+  tone(440, 0.12, 'square', 0.04); setTimeout(() => tone(330, 0.2, 'square', 0.04), 140);
+}
+function introPos(i, t) {
+  const n = CINE.order.length, h = CINE.order[i];
+  let x = 40 + i * 34 - Math.max(0, 1.4 - t) * 220;
+  if (i === n - 1 && t > 13.4) x = 244 + Math.min(1, (t - 13.4) / 1.2) * 72;
+  return { x, y: 676, h, walking: t < 1.4 || (i === n - 1 && t > 13.4 && t < 14.6) };
+}
+function drawIntro(t) {
+  const sky = ctx.createLinearGradient(0, 0, 0, 640); sky.addColorStop(0, '#2c1d5e'); sky.addColorStop(0.7, '#b9587a'); sky.addColorStop(1, '#f2a65e');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffe9a855'; ctx.beginPath(); ctx.arc(90, 560, 70, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffffff22'; [[60, 210, 50], [150, 300, 36], [30, 400, 44]].forEach(([x, y, r], k) => { const xx = (x + t * (6 + k * 3)) % 260; ctx.beginPath(); ctx.ellipse(xx, y, r, r * 0.35, 0, 0, 7); ctx.fill(); });
+  // la tour
+  ctx.fillStyle = '#2a1d3a'; ctx.fillRect(230, 110, 220, 530);
+  ctx.fillStyle = '#3a2a4e'; ctx.fillRect(224, 100, 232, 14); ctx.fillRect(330, 60, 4, 40);
+  ctx.fillStyle = Math.sin(t * 6) > 0 ? '#ff2e4d' : '#5a1020'; ctx.beginPath(); ctx.arc(332, 58, 4, 0, 7); ctx.fill();
+  for (let y = 130; y < 520; y += 38) for (let x = 246; x < 430; x += 32) {
+    const lit = Math.abs(Math.sin(x * 3.1 + y * 7.7)) > 0.55;
+    ctx.fillStyle = lit ? '#fbc30366' : '#1b1228'; ctx.fillRect(x, y, 20, 24);
+  }
+  ctx.fillStyle = C.jaune; ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('HELPDESK TOWER', 340, 94);
+  // ascenseur en panne
+  ctx.fillStyle = '#8a8496'; ctx.fillRect(276, 556, 78, 84);
+  ctx.fillStyle = '#b6b0c2'; ctx.fillRect(280, 562, 34, 78); ctx.fillRect(316, 562, 34, 78);
+  ctx.fillStyle = '#2a1d3a'; ctx.fillRect(314, 562, 2, 78);
+  const blink = Math.sin(t * 7) > -0.3;
+  ctx.fillStyle = '#1a0b22'; ctx.fillRect(278, 528, 74, 22);
+  ctx.fillStyle = blink ? '#ff2e4d' : '#5a1020'; ctx.font = 'bold 13px ui-monospace,monospace'; ctx.fillText('EN PANNE', 315, 544);
+  // trottoir
+  ctx.fillStyle = '#3a3342'; ctx.fillRect(0, 640, W, 80); ctx.fillStyle = '#4d4558'; ctx.fillRect(0, 640, W, 6);
+  // le Bug grimpe la façade avec le serveur sous le bras
+  const k = clamp((t - 1.0) / 8.5, 0, 1), climbing = k < 1;
+  const bx = climbing ? 432 : 426, by = climbing ? 640 - k * 500 : 100;
+  drawBugAt(bx, by, 0.7, climbing ? Math.sin(t * 8) * 0.08 : 0, t);
+  drawRack(bx + 24, by - 14, false);
+  // l'équipe
+  for (let i = 0; i < CINE.order.length; i++) {
+    const p = introPos(i, t);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1.15, 1.15);
+    drawHero(0, 0, p.h, { walk: p.walking ? t : 0 });
+    ctx.restore();
+  }
+  // titre
+  ctx.textAlign = 'left'; ctx.fillStyle = C.jaune; ctx.font = 'bold 32px system-ui';
+  ctx.fillStyle = '#00000066'; ctx.fillText('Lundi, 9h02', 23, 63); ctx.fillStyle = C.jaune; ctx.fillText('Lundi, 9h02', 20, 60);
+  ctx.fillStyle = '#fff'; ctx.font = '15px system-ui'; ctx.fillText('Au pied de la tour…', 22, 84);
+  // réplique en cours
+  const l = lineAt(t);
+  if (l) {
+    if (l.who === 'bug') bubble(bx - 10, by - 72, l.txt, '#6fbf3a');
+    else {
+      const i = l.hero ? CINE.order.length - 1 : CINE.order.findIndex(h => h.id === l.who);
+      const p = introPos(i, t); bubble(p.x, p.y - 56, l.txt, l.hero ? C.jaune : C.prune);
+    }
+  }
+}
+
+/* ----- Fin de semaine : après la baie de brassage ----- */
+var WK = { pass: false };
+function weekendStart() {
+  if (WK.pass) { WK.pass = false; return false; }
+  const conf = []; for (let i = 0; i < 70; i++) conf.push({ x: rnd(0, W), y: rnd(-H, 0), v: rnd(60, 140), c: [C.jaune, C.rose, '#3aa0ff', '#3cff7a', '#fff'][i % 5], r: rnd(0, 6) });
+  cineStart('weekend', 11, [
+    { t: 0.8, who: 'chef', txt: 'Bravo l\'équipe ! Café pour tout le monde !' },
+    { t: 2.6, who: 'dir', txt: 'La Fibre était avec nous !' },
+    { t: 4.4, who: G.hero.id, txt: 'Ticket clos. Je mets « résolu » !', hero: true },
+    { t: 6.2, who: 'bug', txt: 'Je reviendrai… lundi !' },
+  ], () => { WK.pass = true; nextStage(); });
+  CINE.order = teamOrder(); CINE.conf = conf;
+  sfx.item();
+  return true;
+}
+function drawWeekend(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a1d4a'); g.addColorStop(1, '#1a0b22');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // fenêtre au coucher du soleil
+  const s = ctx.createLinearGradient(0, 150, 0, 420); s.addColorStop(0, '#5a3a8a'); s.addColorStop(1, '#ff9a5a');
+  ctx.fillStyle = s; ctx.fillRect(40, 150, 400, 250); ctx.strokeStyle = '#6d5a7a'; ctx.lineWidth = 6; ctx.strokeRect(40, 150, 400, 250);
+  ctx.beginPath(); ctx.moveTo(240, 150); ctx.lineTo(240, 400); ctx.stroke();
+  ctx.fillStyle = '#2a1d3a'; [[60, 300, 40, 100], [120, 260, 50, 140], [300, 280, 60, 120], [380, 240, 40, 160]].forEach(r => ctx.fillRect(...r));
+  // sol
+  ctx.fillStyle = '#2b2033'; ctx.fillRect(0, 640, W, 80); ctx.fillStyle = '#3d2f48'; ctx.fillRect(0, 640, W, 5);
+  // machine à café
+  ctx.fillStyle = '#4b4f5c'; ctx.fillRect(212, 548, 56, 92); ctx.fillStyle = '#26232c'; ctx.fillRect(220, 590, 40, 30);
+  ctx.fillStyle = '#3cff7a'; ctx.fillRect(250, 556, 10, 6); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('CAFÉ', 232, 564);
+  ctx.strokeStyle = '#ffffff66'; ctx.lineWidth = 2; for (let i = 0; i < 2; i++) { const o = (t * 20 + i * 15) % 30; ctx.beginPath(); ctx.moveTo(234 + i * 12, 540 - o); ctx.quadraticCurveTo(228 + i * 12, 530 - o, 236 + i * 12, 520 - o); ctx.stroke(); }
+  // serveur de prod sauvé
+  ctx.save(); ctx.translate(442, 640); ctx.scale(1.6, 1.6); drawRack(0, 0, true); ctx.restore();
+  ctx.fillStyle = '#3cff7a'; ctx.font = 'bold 11px system-ui'; ctx.fillText('PROD OK', 442, 682);
+  // le Bug débranché, sur le dos
+  drawBugAt(58, 600, 0.6, Math.PI + Math.sin(t * 2) * 0.05, t * 0.3);
+  ctx.strokeStyle = '#3aa0ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(58, 620); ctx.bezierCurveTo(70, 650, 90, 630, 96, 655); ctx.stroke();
+  ctx.fillStyle = '#e6e6e6'; ctx.fillRect(92, 650, 12, 9);
+  ctx.fillStyle = '#ffffffcc'; ctx.font = 'bold 16px system-ui'; ctx.fillText('z', 80 + Math.sin(t * 2) * 4, 560 - (t * 12) % 30); ctx.font = 'bold 12px system-ui'; ctx.fillText('z', 92, 545 - (t * 12 + 12) % 30);
+  // l'équipe, tasse à la main
+  for (let i = 0; i < CINE.order.length; i++) {
+    const h = CINE.order[i], y = 690 - (i % 2) * 6, bob = Math.max(0, Math.sin(t * 4 + i)) * 6;
+    ctx.save(); ctx.translate(weekendX(i), y); ctx.scale(1.1, 1.1);
+    drawHero(0, -bob * 0.3, h, {});
+    ctx.fillStyle = '#fff'; ctx.fillRect(9, -30 - bob, 7, 8); ctx.fillStyle = '#6b3b1f'; ctx.fillRect(10, -29 - bob, 5, 2);
+    ctx.restore();
+  }
+  CINE.conf.forEach(c => { const y = (c.y + t * c.v) % (H + 20); ctx.fillStyle = c.c; ctx.save(); ctx.translate(c.x + Math.sin(t * 3 + c.r) * 8, y); ctx.rotate(t * 4 + c.r); ctx.fillRect(-3, -2, 6, 4); ctx.restore(); });
+  // textes
+  ctx.textAlign = 'center'; ctx.fillStyle = C.jaune; ctx.font = 'bold 30px system-ui'; ctx.fillText('Vendredi, 17h58', W / 2, 62);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 17px system-ui'; ctx.fillText('Le Bug Originel est débranché !', W / 2, 94);
+  ctx.fillStyle = '#f3c6dc'; ctx.font = '15px system-ui'; ctx.fillText(`Score de la semaine : ${G.score.toLocaleString('fr-FR')}`, W / 2, 120);
+  const l = lineAt(t);
+  if (l) {
+    if (l.who === 'bug') bubble(70, 560, l.txt, '#6fbf3a');
+    else { const i = l.hero ? CINE.order.length - 1 : CINE.order.findIndex(h => h.id === l.who); bubble(weekendX(i), 690 - (i % 2) * 6 - 50, l.txt, l.hero ? C.jaune : C.prune); }
+  }
+  if (t > 7.8) {
+    ctx.fillStyle = '#12081add'; ctx.fillRect(0, 430, W, 90); ctx.fillStyle = C.prune; ctx.fillRect(0, 430, W, 3); ctx.fillRect(0, 517, W, 3);
+    ctx.fillStyle = C.jaune; ctx.font = 'bold 22px system-ui'; ctx.fillText(`Semaine ${G.loop + 2} : le Bug revient lundi…`, W / 2, 470);
+    ctx.fillStyle = '#fff'; ctx.font = '14px system-ui'; ctx.fillText('…et il sera encore plus rapide !', W / 2, 498);
+  }
+}
+function weekendX(i) { return [122, 157, 192, 288, 322, 356, 390][i]; }
+
+/* hooks de test supplémentaires */
+window.__hdt.skip = () => cineEnd();
+Object.defineProperty(window.__hdt, 'bouncers', { get() { return bouncers; } });
+Object.defineProperty(window.__hdt, 'cine', { get() { return CINE; } });
 </script>
 </body>
 </html>
