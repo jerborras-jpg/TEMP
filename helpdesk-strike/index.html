@@ -2369,7 +2369,7 @@ function introNew(idx) {
   ev(20.9, () => { const d = introDest(0.6); if (d) { noise(0.12, 0.25, 600, { dest: d }); noise(0.12, 0.25, 600, { dest: d, delay: 0.22 }); } });   // knock knock
   ev(21.1, () => { caption('7h49.', 'El Director entre dans le bureau.'); walkSteps(6); });
   ev(22.3, () => say(6, 'Messieurs… que la Fibre soit avec vous !', 'Messieurs... que la Fibre soit avec vous !', 2.4));
-  ev(24.8, () => say(6, 'Aujourd’hui, on ne ferme pas des tickets : on abat des bugs. Tous en vol !', "Aujourd'hui, on ne ferme pas des tickets. On abat des bugs. Tous en vol !", 2.8));
+  ev(24.8, () => say(6, 'Aujourd’hui, on ferme tous les tickets ! On abat des bugs. Tous au hangar !', "Aujourd'hui, on ferme tous les tickets ! On abat des bugs. Tous au hangar !", 2.8));
   techs.forEach((T, i) => ev(27.1 + i * 0.1, () => { T.goggles = o.t; const d = introDest(T.pan); if (d) { tone(1400, 0.04, 'square', 0.04, 0, 0, d); tone(700, 0.08, 'triangle', 0.05, -200, 0.03, d); } }));
   // 5. transition: the hangar doors
   ev(INTRO_FIN, () => { o.bubbles.length = 0; o.alarm = false; SFX.whoosh(); });

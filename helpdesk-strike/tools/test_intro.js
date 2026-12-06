@@ -74,7 +74,7 @@ const path = require('path'), fs = require('fs');
     const lines = said.map(x => x.t);
     check(`${dev} : voix (>= 7 répliques)`, said.length >= 7, lines);
     check(`${dev} : voix différentes (hauteurs)`, new Set(said.map(x => x.pitch)).size >= 4, said.map(x => x.pitch));
-    check(`${dev} : répliques attendues`, ['Doudou est déjà au poste', 'Salut Doudou', 'Pas en retard', 'Support, bonjour', "éteindre et de le rallumer", "Internet n'est pas rangé", "message d'erreur", 'ouvre un ticket', 'Windows 95', 'El Director', 'que la Fibre soit avec vous', 'Tous en vol']
+    check(`${dev} : répliques attendues`, ['Doudou est déjà au poste', 'Salut Doudou', 'Pas en retard', 'Support, bonjour', "éteindre et de le rallumer", "Internet n'est pas rangé", "message d'erreur", 'ouvre un ticket', 'Windows 95', 'El Director', 'que la Fibre soit avec vous', 'Tous au hangar']
       .every(k => lines.some(l => l.includes(k))), lines);
     check(`${dev} : téléphones (>= 10 sonneries)`, rings >= 10, rings);
     const fit = await p.evaluate(() => window.__hds.hangarFit);
