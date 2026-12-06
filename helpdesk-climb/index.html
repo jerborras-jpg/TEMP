@@ -49,6 +49,7 @@ td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 input{font-size:20px;padding:10px;border-radius:10px;border:2px solid var(--prune);background:#fff;color:#222;width:230px;text-align:center}
 .help{font-size:12px;color:#cfa9c0;max-width:400px;margin-top:10px;line-height:1.4}
 .ver{position:absolute;bottom:6px;left:0;right:0;font-size:11px;color:#fff6}
+@media (max-height:620px){#ovSelect{padding:8px}#ovSelect h1{font-size:22px!important}#ovSelect .sub{margin:0 0 4px}#grid{gap:5px;margin:2px 0}.card{padding:4px 2px}.card img{width:36px;height:36px;margin-bottom:2px}#ovSelect .btn{padding:10px 22px;margin:4px}}
 </style>
 </head>
 <body>
@@ -167,7 +168,7 @@ function landing(x, y0, y1) { // plateforme traversée entre y0 et y1 (descente)
   S.plats.forEach((p, i) => { if (!onPlat(p, x)) return; const py = yAt(p, x); if (py >= y0 - 0.5 && py <= y1 && py < by) { by = py; best = i; } });
   return best;
 }
-const mult = () => 1 + 0.18 * G.loop;
+const mult = () => Math.min(1.9, 1 + 0.15 * G.loop); // semaine 2 : +15 %, … plafonné à +90 % (semaine 7)
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) { return null; } }
 
 /* ================= SON ================= */
@@ -227,17 +228,17 @@ addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = fals
     keys.left = keys.right = keys.up = keys.down = false;
     if (d > 16) {
       const deg = a * 180 / Math.PI;               // secteurs de 90° (+ diagonales larges pour les échelles)
-      if (deg > -135 && deg < -45) keys.up = true; else if (deg > 45 && deg < 135) keys.down = true;
-      else if (Math.abs(deg) >= 135) keys.left = true; else keys.right = true;
+      if (deg > -157.5 && deg < -22.5) keys.up = true; else if (deg > 22.5 && deg < 157.5) keys.down = true;
+      if (Math.abs(deg) > 112.5) keys.left = true; else if (Math.abs(deg) < 67.5) keys.right = true;
     }
     pad.querySelectorAll('.arr').forEach(s => s.classList.toggle('on', keys[s.dataset.d]));
   }
   function end() { pid = null; knob.style.transform = ''; keys.left = keys.right = keys.up = keys.down = false; pad.querySelectorAll('.arr').forEach(s => s.classList.remove('on')); }
-  pad.addEventListener('pointerdown', e => { audio(); pid = e.pointerId; pad.setPointerCapture(pid); set(e); e.preventDefault(); });
+  pad.addEventListener('pointerdown', e => { audio(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (_) { } set(e); e.preventDefault(); });
   pad.addEventListener('pointermove', e => { if (e.pointerId === pid) set(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => pad.addEventListener(n, e => { if (e.pointerId === pid) end(); }));
   const jb = $('jump');
-  jb.addEventListener('pointerdown', e => { audio(); e.preventDefault(); jb.setPointerCapture(e.pointerId); if (!keys.jump) jumpEdge = true; keys.jump = true; jb.classList.add('on'); });
+  jb.addEventListener('pointerdown', e => { audio(); e.preventDefault(); try { jb.setPointerCapture(e.pointerId); } catch (_) { } if (!keys.jump) jumpEdge = true; keys.jump = true; jb.classList.add('on'); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => jb.addEventListener(n, () => { keys.jump = false; jb.classList.remove('on'); }));
   document.addEventListener('touchmove', e => { if (e.target.tagName !== 'INPUT' && !e.target.closest('.ov')) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
@@ -267,11 +268,11 @@ function buildStage(i) {
   items.push(...d.ext.map(([x, pi]) => ({ x, y: yAt(plats[pi], x), type: 'ext', got: false })));
   plugs = (d.plugs || []).map(([x, pi]) => ({ x, y: yAt(plats[pi], x), got: false }));
   const [bx, bp] = d.boss;
-  boss = { x: bx, y: yAt(plats[bp], bx), t: 0, throwT: 1.2, anim: 0, fall: 0, vy: 0 };
+  boss = { x: bx, y: yAt(plats[bp], bx), t: 0, throwT: 2.0, anim: 0, fall: 0, vy: 0, pend: 0 };
   const [sx, sp] = d.start;
   P = { x: sx, y: yAt(plats[sp], sx), vx: 0, vy: 0, plat: sp, state: 'ground', face: -1, walkT: 0, fallY: 0, ext: 0, shield: G.hero.id === 'dir' ? 1 : 0, ladder: null, stepT: 0, inv: 0 };
   G.bonus = Math.min(8000, 5000 + 1000 * G.loop); G.bonusT = 0;
-  if (S.kind === 'plugs') for (let k = 0; k < 2 + G.loop; k++) spawnCritter(1 + (k % 4), true);
+  if (S.kind === 'plugs') for (let k = 0; k < Math.min(4, 1 + G.loop); k++) spawnCritter(1 + (k % 4), true);
   buildBg();
 }
 
@@ -294,7 +295,7 @@ function buildBg() {
 /* ================= CRÉATURES ================= */
 function spawnCritter(pi, initial) {
   const p = S.plats[pi]; const x = initial ? rnd(p.x1 + 60, p.x2 - 60) : (S.kind === 'roll' ? S.d.bin + 18 : rnd(p.x1 + 20, p.x2 - 20));
-  critters.push({ x, y: yAt(p, x), plat: pi, dir: Math.random() < 0.5 ? -1 : 1, state: 'walk', lad: null, cool: 0, t: rnd(0, 6), spd: rnd(34, 46) * mult(), born: initial ? 0 : 0.6 });
+  critters.push({ x, y: yAt(p, x), plat: pi, dir: Math.random() < 0.5 ? -1 : 1, state: 'walk', lad: null, cool: 0, t: rnd(0, 6), spd: rnd(34, 46) * mult(), born: initial ? 1.5 : 0.6 });
 }
 function newHazard(x, y, vx, vy, kind) { hazards.push({ x, y, vx, vy, kind, state: 'air', plat: -1, dir: Math.sign(vx) || 1, rot: 0, scored: false, ladDone: new Set() }); }
 
@@ -337,11 +338,13 @@ function updatePlayer(dt) {
     let vx = 0;
     if (keys.left) { vx = -speed; P.face = -1; } else if (keys.right) { vx = speed; P.face = 1; }
     if (vx) { P.walkT += dt; P.stepT -= dt; if (P.stepT <= 0) { P.stepT = 0.22; sfx.step(); } } else P.walkT = 0;
-    const belt = p.belt * 42 * mult();
-    P.x = clamp(P.x + (vx + belt) * dt, 6, W - 6);
+    const belt = p.belt * 42 * Math.min(1.4, mult());
+    let nx = clamp(P.x + (vx + belt) * dt, 6, W - 6);
+    if (!vx && !onPlat(p, nx)) nx = clamp(nx, p.x1 + 1, p.x2 - 1); // le tapis seul ne jette pas dans le vide
+    P.x = nx;
     // échelles
     if (P.ext <= 0 && (keys.up || keys.down)) {
-      const L = S.ladders.find(l => Math.abs(l.x - P.x) < 9 && (keys.up ? (l.lo === P.plat) : (l.up === P.plat)));
+      const L = S.ladders.find(l => Math.abs(l.x - P.x) < 12 && (keys.up ? (l.lo === P.plat) : (l.up === P.plat)));
       if (L) { P.state = 'ladder'; P.ladder = L; P.x = L.x; return; }
     }
     if (jumpEdge) { jumpEdge = false; P.state = 'air'; P.vy = -jumpV; P.vx = vx + belt; P.fallY = P.y; P.jumped = true; sfx.jump(); return; }
@@ -355,15 +358,15 @@ function updatePlayer(dt) {
       const li = landing(P.x, y0, P.y);
       if (li >= 0) {
         const ly = yAt(S.plats[li], P.x);
-        if (ly - P.fallY > 52) { P.y = ly; return die('Aïe ! Chute de plus d\'un étage…'); }
+        if (ly - P.fallY > 64) { P.y = ly; return die('Aïe ! Chute de plus d\'un étage…'); } // étages espacés de ~100 px
         P.state = 'ground'; P.plat = li; P.y = ly; P.vy = 0;
       }
-    } else if (P.vy < 0) P.fallY = Math.min(P.fallY, P.y);
+    }
     if (P.y > H + 40) return die('Tombé dans la gaine technique !');
   } else if (P.state === 'ladder') {
     jumpEdge = false;
     const L = P.ladder;
-    let vy = 0; if (keys.up) vy = -62; else if (keys.down) vy = 62;
+    let vy = 0; if (keys.up) vy = -70; else if (keys.down) vy = 70;
     if (vy) { P.walkT += dt; P.stepT -= dt; if (P.stepT <= 0) { P.stepT = 0.25; sfx.step(); } }
     P.y += vy * dt;
     if (P.y <= L.top) { P.y = L.top; P.state = 'ground'; P.plat = L.up; }
@@ -373,19 +376,24 @@ function updatePlayer(dt) {
 
 function updateBoss(dt) {
   boss.t += dt; boss.anim = Math.max(0, boss.anim - dt);
+  if (boss.pend > 0 && (boss.pend -= dt) <= 0) { // l'objet quitte les pinces 0,2 s après le geste
+    if (S.kind === 'roll') newHazard(boss.x + 40, boss.y - 10, 60, -40, 'toner');
+    else newHazard(boss.x + 40, boss.y - 30, rnd(70, 110), -120, 'box');
+  }
   boss.throwT -= dt;
   if (boss.throwT > 0) return;
   const m = mult();
   if (S.kind === 'roll') {
-    boss.throwT = rnd(1.6, 2.8) / m; boss.anim = 0.45; sfx.throw();
-    setTimeout(() => { if (G.mode === 'play' && S.kind === 'roll') newHazard(boss.x + 40, boss.y - 10, 60, -40, 'toner'); }, 200);
+    boss.throwT = rnd(2.0, 3.2) / m; boss.anim = 0.45; boss.pend = 0.2; sfx.throw();
   } else if (S.kind === 'belt') {
-    boss.throwT = rnd(1.8, 3.0) / m; boss.anim = 0.45; sfx.throw();
-    setTimeout(() => { if (G.mode === 'play' && S.kind === 'belt') newHazard(boss.x + 40, boss.y - 30, rnd(70, 110), -120, 'box'); }, 200);
+    boss.throwT = rnd(2.2, 3.4) / m; boss.anim = 0.45; boss.pend = 0.2; sfx.throw();
   } else {
-    boss.throwT = rnd(1.6, 2.6) / m; boss.anim = 0.45; sfx.zap();
-    sparks.push({ x: clamp(P.x + rnd(-90, 90), 20, W - 20), y: boss.y - 40, vy: 0, warn: 0.7 });
-    if (critters.length < 3 + G.loop && Math.random() < 0.35) spawnCritter(1 + Math.floor(Math.random() * 4), false);
+    boss.throwT = rnd(2.2, 3.2) / m; boss.anim = 0.45; sfx.zap();
+    // l'étincelle tombe du chemin de câbles juste au-dessus du joueur et s'arrête sur la plateforme qu'elle touche
+    const x = clamp(P.x + rnd(-90, 90), 20, W - 20);
+    let y = 80; S.plats.forEach(p => { if (onPlat(p, x)) { const py = yAt(p, x) + 12; if (py < P.y - 40 && py > y) y = py; } });
+    sparks.push({ x, y, vy: 0, warn: Math.max(0.6, 1.0 - 0.1 * G.loop) });
+    if (critters.length < Math.min(5, 2 + G.loop) && Math.random() < 0.35) spawnCritter(1 + Math.floor(Math.random() * 4), false);
   }
 }
 function updateBossFall(dt) { if (boss.fall) { boss.vy += 700 * dt; boss.y += boss.vy * dt; boss.t += dt * 4; } }
@@ -396,6 +404,7 @@ function updateHazards(dt) {
     z.rot += (z.state === 'roll' ? z.dir : 1) * dt * 8;
     if (z.state === 'air') {
       const y0 = z.y; z.vy += 700 * dt; z.x += z.vx * dt; z.y += z.vy * dt;
+      if (z.x < 10 || z.x > W - 10) { z.x = clamp(z.x, 10, W - 10); z.vx = 0; } // rebondit sur le mur
       if (z.vy > 0) {
         const li = landing(z.x, y0, z.y);
         if (li >= 0) {
@@ -406,7 +415,7 @@ function updateHazards(dt) {
       }
     } else if (z.state === 'roll') {
       const p = S.plats[z.plat];
-      const sp = S.kind === 'roll' ? 115 * m : (p.belt ? 42 * m : 60);
+      const sp = S.kind === 'roll' ? 100 * m : (p.belt ? 42 * Math.min(1.4, m) : 60);
       if (S.kind === 'belt' && p.belt) z.dir = p.belt;
       z.x += z.dir * sp * dt;
       // descend une échelle de temps en temps
@@ -414,10 +423,12 @@ function updateHazards(dt) {
         for (const L of S.ladders) if (L.up === z.plat && Math.abs(L.x - z.x) < 3 && !z.ladDone.has(L)) {
           z.ladDone.add(L);
           const below = P.y > L.top + 10;
-          if (Math.random() < (below ? 0.35 : 0.12) * Math.min(1.6, m)) { z.state = 'lad'; z.lad = L; z.x = L.x; }
+          if (Math.random() < (below ? 0.25 : 0.1) * Math.min(1.6, m)) { z.state = 'lad'; z.lad = L; z.x = L.x; }
         }
       }
-      if (z.state === 'roll') {
+      if (z.state === 'roll' && (z.x < 8 || z.x > W - 8)) { // au mur : le colis part dans la goulotte
+        z.dead = true; pops.push({ x: clamp(z.x, 20, W - 20), y: z.y - 24, txt: '💨', t: 0.5 });
+      } else if (z.state === 'roll') {
         if (!onPlat(p, z.x)) { z.state = 'air'; z.vx = z.dir * sp * 0.6; z.vy = 0; }
         else z.y = yAt(p, z.x);
         if (S.kind === 'roll' && z.plat === 0 && z.x < S.d.bin + 10) { // dans la corbeille
@@ -461,7 +472,8 @@ function updateCritters(dt) {
 function updateSparks(dt) {
   for (const s of sparks) {
     if (s.warn > 0) { s.warn -= dt; continue; }
-    s.vy += 500 * dt; s.y += s.vy * dt; if (s.y > H + 20) s.dead = true;
+    const y0 = s.y; s.vy += 500 * dt; s.y += s.vy * dt;
+    if (landing(s.x, y0 + 8, s.y + 8) >= 0 || s.y > H + 20) { s.dead = true; pops.push({ x: s.x, y: s.y - 6, txt: '✨', t: 0.35 }); }
   }
   sparks = sparks.filter(s => !s.dead);
 }
@@ -488,16 +500,17 @@ function collisions() {
       const dx = (z.x - P.x) * P.face;
       if (dx > -4 && dx < 54 && Math.abs(zy - py) < 24) { z.dead = true; addScore([300, 500, 800][Math.floor(Math.random() * 3)], z.x, z.y - 20); sfx.point(); continue; }
     }
-    if (Math.abs(z.x - px) < 15 && Math.abs(zy - py) < 20) { hit(z.kind === 'box' ? 'Écrasé par un colis !' : 'Percuté par une cartouche de toner !'); return; }
+    const hw = z.kind === 'box' ? 10 : 12, ft = z.kind === 'box' ? 8 : 10; // colis : on saute au ras du carton
+    if (Math.abs(z.x - px) < hw && P.y > z.y - ft && P.y - 36 < z.y) { hit(z.kind === 'box' ? 'Écrasé par un colis !' : 'Percuté par une cartouche de toner !'); return; }
     // saut par-dessus
-    if (P.state === 'air' && P.jumped && !z.scored && Math.abs(z.x - px) < 12 && z.y > P.y && z.y - P.y < 46) { z.scored = true; addScore(100, z.x, z.y - 26); sfx.point(); }
+    if (P.state === 'air' && P.jumped && !z.scored && Math.abs(z.x - px) < 14 && z.y > P.y && z.y - P.y < 60) { z.scored = true; addScore(100, z.x, z.y - 26); sfx.point(); }
   }
   hazards = hazards.filter(z => !z.dead);
   for (const c of critters) {
     if (c.born > 0) continue;
     if (P.ext > 0) { const dx = (c.x - P.x) * P.face; if (dx > -4 && dx < 54 && Math.abs(c.y - 8 - py) < 24) { c.dead = true; addScore(500, c.x, c.y - 20); sfx.point(); continue; } }
-    if (Math.abs(c.x - px) < 14 && Math.abs(c.y - 8 - py) < 18) { hit('Mordu par un bug !'); return; }
-    if (P.state === 'air' && P.jumped && !c.scored && Math.abs(c.x - px) < 12 && c.y > P.y && c.y - P.y < 46) { c.scored = true; addScore(100, c.x, c.y - 26); sfx.point(); }
+    if (Math.abs(c.x - px) < 12 && P.y > c.y - 9 && P.y - 36 < c.y) { hit('Mordu par un bug !'); return; }
+    if (P.state === 'air' && P.jumped && !c.scored && Math.abs(c.x - px) < 14 && c.y > P.y && c.y - P.y < 60) { c.scored = true; addScore(100, c.x, c.y - 26); sfx.point(); }
   }
   critters = critters.filter(c => !c.dead);
   for (const s of sparks) if (s.warn <= 0 && Math.abs(s.x - px) < 13 && Math.abs(s.y - py) < 20) { hit('Électrocuté par une étincelle !'); return; }
@@ -806,7 +819,7 @@ function render() {
   hazards.forEach(z => z.kind === 'box' ? drawBox(z.x, z.y, z.rot) : drawToner(z.x, z.y, z.rot));
   critters.forEach(drawCritter);
   for (const s of sparks) {
-    if (s.warn > 0) { ctx.fillStyle = `rgba(251,195,3,${0.3 + 0.3 * Math.sin(G.t * 30)})`; ctx.beginPath(); ctx.moveTo(s.x, 70); ctx.lineTo(s.x - 8, 82); ctx.lineTo(s.x + 8, 82); ctx.fill(); }
+    if (s.warn > 0) { ctx.fillStyle = `rgba(251,195,3,${0.3 + 0.3 * Math.sin(G.t * 30)})`; ctx.beginPath(); ctx.moveTo(s.x, s.y - 10); ctx.lineTo(s.x - 8, s.y + 2); ctx.lineTo(s.x + 8, s.y + 2); ctx.fill(); }
     else drawSpark(s.x, s.y);
   }
   foam.forEach(f => { ctx.fillStyle = `rgba(255,255,255,${f.t * 3})`; ctx.beginPath(); ctx.arc(f.x, f.y, 4, 0, 7); ctx.fill(); });
@@ -824,9 +837,10 @@ function render() {
 
 /* ================= BOUCLE ================= */
 let last = performance.now(), acc = 0;
+const HOOK = { speed: 1, tick: null }; // tests : accélération du temps et robot appelé à chaque pas de 1/120 s
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  if (!G.paused) { acc += dt; while (acc >= 1 / 120) { update(1 / 120); acc -= 1 / 120; } }
+  if (!G.paused) { acc += dt * HOOK.speed; while (acc >= 1 / 120) { if (HOOK.tick) HOOK.tick(); update(1 / 120); acc -= 1 / 120; } }
   render();
   requestAnimationFrame(frame);
 }
@@ -836,7 +850,7 @@ requestAnimationFrame(frame);
 
 /* hooks de test */
 window.__hdt = { G, keys, get P() { return P; }, get S() { return S; }, get hazards() { return hazards; }, get critters() { return critters; }, get plugs() { return plugs; },
-  goStage(i) { G.stageIdx = i; startStage(); }, jump() { jumpEdge = true; }, clear() { stageClear(); } };
+  goStage(i) { G.stageIdx = i; startStage(); }, jump() { jumpEdge = true; }, clear() { stageClear(); }, hook: HOOK, get sparks() { return sparks; }, get items() { return items; } };
 </script>
 </body>
 </html>
