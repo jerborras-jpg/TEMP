@@ -3899,69 +3899,68 @@ function renderTitle() {
   const lk = workLock();
   if (lk) drawClosedStamp(W / 2, top + 96, lk);  // stamp on the logo: the scoreboard stays readable
 }
-/* Title screen scoreboard on a 90s beige PC monitor: green phosphor screen, text typed live */
+/* Title screen scoreboard on an early-80s style PC (greige case, no brand): green phosphor screen, text typed live */
 const crt = { sig: '', t0: 0, seen: -9, typing: false, key: -1, keyT: 0 };
-/* the whole 90s PC: the monitor stands on the desktop unit, the keyboard in front */
+const PC_CASE = ['#D8D3C7', '#C2BCAE', '#A39D90'];   // light, mid, shadow
+/* the whole PC: the monitor stands on the system unit (two little feet), the keyboard in front */
 function drawCrtStation(y0) {
-  const avail = menuTopLogical() - 8 - y0;
-  const cpuH = 34, kbH = 36, gap = 6;
-  const monH = clamp(Math.floor(avail - cpuH - kbH - gap), 132, 250);
-  const showKb = avail - monH - cpuH >= kbH * 0.8;
-  drawCrtBoard(40, y0, W - 80, monH);
-  drawCpuUnit(14, y0 + monH - 2, W - 28, cpuH);
-  if (showKb) drawKeyboard(y0 + monH + cpuH + gap, Math.min(kbH, avail - monH - cpuH - gap));
+  const avail = menuTopLogical() - 6 - y0;
+  const cpuH = 64, kbH = 44, feet = 7;
+  const monH = clamp(Math.floor(avail - feet - cpuH - kbH + 4), 140, 250);
+  const monW = W - 96, mx = (W - monW) / 2;
+  drawCrtBoard(mx, y0, monW, monH);
+  const cy = y0 + monH + feet;
+  ctx.fillStyle = PC_CASE[2]; for (const fx of [mx + 40, mx + monW - 70]) rr(fx, cy - feet - 1, 30, feet + 2, 3), ctx.fill();   // feet
+  drawCpuUnit(12, cy, W - 24, cpuH);
+  const ky = cy + cpuH - 4, kh = Math.min(kbH, menuTopLogical() - 4 - ky);
+  if (kh > 24) drawKeyboard(ky, kh);
 }
-function drawCpuUnit(x, y, w, h) {   // flat 90s desktop case (no brand)
-  ctx.fillStyle = 'rgba(60,40,50,.18)'; rr(x + 3, y + 4, w, h, 6); ctx.fill();
-  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#E3DAC4'); g.addColorStop(1, '#C8BEA4');
-  ctx.fillStyle = g; rr(x, y, w, h, 6); ctx.fill(); ctx.strokeStyle = '#A99F86'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 6, y + 2, w - 12, 2);
-  const cy = y + h / 2 + 1;
-  // two floppy drives (5¼" and 3½")
-  for (const [fx, fw] of [[x + 16, 92], [x + 118, 70]]) {
-    ctx.fillStyle = '#D2C8AF'; rr(fx, cy - 9, fw, 18, 3); ctx.fill(); ctx.strokeStyle = '#A99F86'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#4A4436'; rr(fx + 8, cy - 2, fw - 22, 4, 2); ctx.fill();
-    ctx.fillStyle = '#9C9279'; rr(fx + fw - 11, cy - 4, 6, 8, 2); ctx.fill();
+function drawCpuUnit(x, y, w, h) {   // wide system unit: vents on the left, two black 5¼" floppy drives on the right
+  ctx.fillStyle = 'rgba(40,30,30,.2)'; rr(x + 3, y + 4, w, h, 5); ctx.fill();
+  ctx.fillStyle = PC_CASE[0]; rr(x, y, w, 9, 4); ctx.fill();                       // top face
+  const g = ctx.createLinearGradient(0, y + 7, 0, y + h); g.addColorStop(0, PC_CASE[0]); g.addColorStop(1, PC_CASE[1]);
+  ctx.fillStyle = g; rr(x, y + 7, w, h - 7, 4); ctx.fill();
+  ctx.strokeStyle = PC_CASE[2]; ctx.lineWidth = 1.2; ctx.strokeRect(x + 0.5, y + 7.5, w - 1, h - 8);
+  // left: blank badge plate + vent slots
+  ctx.fillStyle = '#8F8A80'; rr(x + 18, y + 15, 16, 14, 2); ctx.fill();
+  ctx.fillStyle = '#6F6B63'; for (let k = 0; k < 13; k++) ctx.fillRect(x + 16 + k * 6.2, y + h - 24, 2.6, 18);
+  // right: black drive bay with two full-height floppy drives
+  const bx = x + w * 0.4, bw = w - (bx - x) - 8, by = y + 13, bh = h - 18;
+  ctx.fillStyle = '#26272B'; rr(bx, by, bw, bh, 2); ctx.fill();
+  const dw = bw / 2;
+  for (let d = 0; d < 2; d++) {
+    const dx = bx + d * dw, cxD = dx + dw / 2, sy = by + bh * 0.42;
+    ctx.fillStyle = '#34353A'; ctx.fillRect(dx + 3, by + 3, dw - 6, bh - 6);
+    ctx.fillStyle = '#0E0E10'; ctx.fillRect(dx + 8, sy - 1.5, dw - 16, 3);          // disk slot
+    ctx.fillStyle = '#E8E8E8'; ctx.fillRect(dx + 14, sy - 1, 3, 2); ctx.fillRect(dx + dw - 17, sy - 1, 3, 2);
+    ctx.fillStyle = '#3E3F45'; ctx.fillRect(cxD - 9, by + 4, 18, bh * 0.48);        // latch (up)
+    ctx.fillStyle = '#151518'; ctx.fillRect(cxD - 9, by + 4 + bh * 0.48, 18, bh * 0.34);
+    const on = crt.typing && Math.sin(time * 31 + d * 2) > 0.3;                      // drive light during "disk access"
+    ctx.save(); ctx.shadowBlur = on ? 6 : 0; ctx.shadowColor = '#FF4030';
+    ctx.fillStyle = on ? '#FF5A40' : '#4A1F1A'; ctx.beginPath(); ctx.arc(dx + 12, by + bh * 0.72, 1.8, 0, TAU); ctx.fill(); ctx.restore();
   }
-  // record on a little green LCD (turbo display style)
-  const lx = x + 200, lw = w - 200 - 74;
-  ctx.fillStyle = '#1B2A18'; rr(lx, cy - 9, lw, 18, 3); ctx.fill();
-  ctx.save(); ctx.shadowColor = 'rgba(90,255,130,.7)'; ctx.shadowBlur = 5;
-  txt(hiscore > 0 ? `RECORD ${fmt(hiscore)}` : 'TURBO 66 MHZ', lx + lw / 2, cy + 1, 13, '#6CFF8E', { font: F_CRT, weight: 400, stroke: false });
-  ctx.restore();
-  // power and reset buttons + LEDs
-  ctx.fillStyle = '#BDB399'; rr(x + w - 62, cy - 7, 18, 14, 3); ctx.fill(); ctx.strokeStyle = '#9C9279'; ctx.stroke();
-  ctx.fillStyle = '#B0A68C'; ctx.beginPath(); ctx.arc(x + w - 34, cy, 4, 0, TAU); ctx.fill();
-  ctx.save(); ctx.shadowBlur = 6;
-  ctx.shadowColor = '#4CFF6E'; ctx.fillStyle = '#4CFF6E'; ctx.beginPath(); ctx.arc(x + w - 18, cy - 4, 2.5, 0, TAU); ctx.fill();
-  const hd = crt.typing && Math.sin(time * 37) > 0.2;   // hard-disk LED flickers while the text is typed
-  ctx.shadowColor = '#FFB020'; ctx.fillStyle = hd ? '#FFB020' : '#6B5320'; ctx.beginPath(); ctx.arc(x + w - 18, cy + 4, 2.5, 0, TAU); ctx.fill();
-  ctx.restore();
 }
-function drawKeyboard(y, h) {   // beige keyboard seen slightly from above; keys light up while the text is typed
-  const wTop = W - 96, wBot = W - 56, cx = W / 2;
-  ctx.fillStyle = 'rgba(60,40,50,.18)'; ctx.beginPath(); ctx.moveTo(cx - wTop / 2 + 3, y + 4); ctx.lineTo(cx + wTop / 2 + 3, y + 4); ctx.lineTo(cx + wBot / 2 + 3, y + h + 4); ctx.lineTo(cx - wBot / 2 + 3, y + h + 4); ctx.closePath(); ctx.fill();
-  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#DDD4BE'); g.addColorStop(1, '#C3B99F');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - wTop / 2, y); ctx.lineTo(cx + wTop / 2, y); ctx.lineTo(cx + wBot / 2, y + h); ctx.lineTo(cx - wBot / 2, y + h); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#A99F86'; ctx.lineWidth = 1.5; ctx.stroke();
-  if (crt.typing && time > crt.keyT) { crt.key = Math.floor(Math.random() * 60); crt.keyT = time + 0.07; }
-  const rows = 4, pad = 5, rh = (h - pad * 2) / rows;
+function drawKeyboard(y, h) {   // chunky keyboard in front of the unit; keys light up while the text is typed
+  const x = 26, w = W - 52;
+  ctx.fillStyle = 'rgba(40,30,30,.22)'; rr(x + 3, y + 5, w, h, 6); ctx.fill();
+  ctx.fillStyle = PC_CASE[1]; rr(x, y + h - 9, w, 9, 4); ctx.fill();               // front edge
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#CDC8BB'); g.addColorStop(1, PC_CASE[0]);
+  ctx.fillStyle = g; rr(x, y, w, h - 6, 6); ctx.fill(); ctx.strokeStyle = PC_CASE[2]; ctx.lineWidth = 1.2; ctx.stroke();
+  if (crt.typing && time > crt.keyT) { crt.key = Math.floor(Math.random() * 64); crt.keyT = time + 0.07; }
+  const rows = h >= 42 ? 5 : 4, top = y + 4, rh = (h - 14) / rows, fk = 2, kw = (w - 16) / 17.2;
   let k = 0;
+  const key = (kx, ky, kwid) => {
+    const lit = crt.typing && crt.key === k++;
+    ctx.fillStyle = '#8E897D'; rr(kx, ky + 1, kwid - 1.6, rh - 1.2, 1.5); ctx.fill();               // key side
+    ctx.fillStyle = lit ? '#8CFFA6' : '#E2DED3'; rr(kx + 0.6, ky, kwid - 2.8, rh - 2.6, 1.5); ctx.fill();   // key top
+  };
   for (let r = 0; r < rows; r++) {
-    const ty = y + pad + r * rh, f0 = (ty - y) / h, f1 = (ty + rh - y) / h;
-    const rw = wTop + (wBot - wTop) * (f0 + f1) / 2 - 28, n = r === 3 ? 0 : 15, kw = rw / 15;
-    const rx = cx - rw / 2 + (r % 2) * kw * 0.3;
-    if (r === 3) {   // space bar row
-      for (const [ox, ow] of [[0, 2], [2, 1.5], [4.5, 6], [11, 1.5], [12.7, 2]]) {
-        const lit = crt.typing && crt.key === 59 && ow === 6;
-        ctx.fillStyle = lit ? '#8CFFA6' : '#EEE7D6'; rr(rx + ox * kw, ty + 0.5, ow * kw - 1.5, rh - 1.5, 1.5); ctx.fill();
-      }
-      continue;
-    }
-    for (let i = 0; i < n - (r % 2); i++, k++) {
-      ctx.fillStyle = crt.typing && crt.key === k ? '#8CFFA6' : (i === 0 || i === n - 1 ? '#CFC6AF' : '#EEE7D6');
-      rr(rx + i * kw, ty + 0.5, kw - 1.5, rh - 1.5, 1.5); ctx.fill();
-    }
+    const ky = top + r * rh;
+    for (let c = 0; c < fk; c++) key(x + 8 + c * kw, ky, kw);                         // function keys block (left)
+    const mx = x + 8 + fk * kw + kw * 0.4, mw = 12.4 * kw;
+    if (r === rows - 1) { key(mx, ky, kw * 1.6); key(mx + kw * 1.6, ky, kw * 9); key(mx + kw * 10.6, ky, kw * 1.8); }
+    else { const n = 12 - (r % 2); for (let c = 0; c < n; c++) key(mx + (r % 2) * kw * 0.5 + c * (mw / 12), ky, mw / 12); }
+    for (let c = 0; c < 3; c++) key(x + w - 8 - (3 - c) * kw, ky, kw);                 // numeric pad (right)
   }
 }
 function crtLines() {
@@ -3981,32 +3980,40 @@ function crtLines() {
       L.push({ s: `${String(i + 1).padStart(2)}. ${nm.padEnd(14)} ${lv.padStart(6)} ${fmt(b.score).padStart(9)}`, me, rank: i });
     });
   }
+  if (hiscore > 0) L.push({ s: 'VOTRE RECORD : ' + fmt(hiscore) + ' PTS', dim: true });
   L.push({ s: 'C:\\HELPDESK> ', prompt: true });
   return L;
 }
-function drawCrtBoard(x, y, w, h) {
-  // --- beige case
-  const chin = 22, bz = 12;
-  ctx.fillStyle = 'rgba(60,40,50,.18)'; rr(x + 3, y + 5, w, h, 18); ctx.fill();
-  const gC = ctx.createLinearGradient(0, y, 0, y + h); gC.addColorStop(0, '#E6DEC9'); gC.addColorStop(1, '#CFC5AC');
-  ctx.fillStyle = gC; rr(x, y, w, h, 18); ctx.fill();
-  ctx.strokeStyle = '#A99F86'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(x + 4, y + 3, w - 8, 5, 3); ctx.fill();
-  // recess around the glass
-  const sx = x + bz, sy = y + bz, sw = w - 2 * bz, sh = h - bz - chin;
-  ctx.fillStyle = '#8D856F'; rr(sx - 4, sy - 4, sw + 8, sh + 8, 14); ctx.fill();
-  // --- the screen (green phosphor)
+function drawCrtBoard(x, y, w, h) {   // monitor: screen on the left, control panel with two knobs on the right
+  const side = Math.round(w * 0.15), bz = 12;
+  ctx.fillStyle = 'rgba(40,30,30,.2)'; rr(x + 3, y + 5, w, h, 12); ctx.fill();
+  const gC = ctx.createLinearGradient(0, y, 0, y + h); gC.addColorStop(0, PC_CASE[0]); gC.addColorStop(1, PC_CASE[1]);
+  ctx.fillStyle = gC; rr(x, y, w, h, 12); ctx.fill(); ctx.strokeStyle = PC_CASE[2]; ctx.lineWidth = 1.5; ctx.stroke();
+  // bezel (recessed frame) around the screen and the side panel
+  const fx = x + bz, fy = y + bz, fw = w - 2 * bz, fh = h - 2 * bz;
+  ctx.fillStyle = '#B3AD9F'; rr(fx, fy, fw, fh, 8); ctx.fill();
+  ctx.fillStyle = PC_CASE[0]; rr(fx + fw - side, fy + 3, side - 3, fh - 6, 6); ctx.fill();    // side panel
+  ctx.fillStyle = '#9C968A'; rr(fx + fw - side + side * 0.3, fy + 12, side * 0.4, 18, 2); ctx.fill();   // blank badge plate
+  for (const ky of [0.58, 0.8]) {                                                            // the two knobs
+    const kx = fx + fw - side / 2 - 1, kyy = fy + fh * ky;
+    ctx.fillStyle = '#2A2A2E'; ctx.beginPath(); ctx.arc(kx, kyy, 8, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#4A4A50'; ctx.beginPath(); ctx.arc(kx - 1.5, kyy - 1.5, 4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#C9C9CF'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(kx, kyy); ctx.lineTo(kx + 4, kyy - 5); ctx.stroke();
+  }
+  const sx = fx + 8, sy = fy + 8, sw = fw - side - 14, sh = fh - 16;
+  ctx.fillStyle = '#7F796D'; rr(sx - 3, sy - 3, sw + 6, sh + 6, 18); ctx.fill();
+  // --- the screen (green phosphor on a dark green glass)
   ctx.save();
-  rr(sx, sy, sw, sh, 12); ctx.clip();
+  rr(sx, sy, sw, sh, 16); ctx.clip();
   const gS = ctx.createRadialGradient(sx + sw / 2, sy + sh / 2, 10, sx + sw / 2, sy + sh / 2, sw * 0.7);
-  gS.addColorStop(0, '#0F4A1E'); gS.addColorStop(1, '#041A0A');
+  gS.addColorStop(0, '#1C4A2A'); gS.addColorStop(1, '#0A2414');
   ctx.fillStyle = gS; ctx.fillRect(sx, sy, sw, sh);
   // text, typed live
   const lines = crtLines(), sig = lines.map(l => l.s).join('\n');
   if (time - crt.seen > 0.6 || sig !== crt.sig) { crt.t0 = time; crt.sig = sig; }
   crt.seen = time;
   let fs = 17; ctx.font = `400 ${fs}px ${F_CRT}`;
-  const wide = ctx.measureText('M'.repeat(44)).width;
+  const wide = ctx.measureText('M'.repeat(41)).width;
   if (wide > sw - 20) fs = fs * (sw - 20) / wide;
   const lh = Math.round(fs * 0.98), tx = sx + 10;
   const maxLines = Math.max(4, Math.floor((sh - 12) / lh));
@@ -4036,17 +4043,11 @@ function drawCrtBoard(x, y, w, h) {
   ctx.shadowBlur = 0;
   // scanlines, glass reflection, vignette
   ctx.fillStyle = 'rgba(0,0,0,.22)'; for (let yy = sy; yy < sy + sh; yy += 3) ctx.fillRect(sx, yy, sw, 1);
-  ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.ellipse(sx + sw * 0.3, sy + sh * 0.15, sw * 0.45, sh * 0.22, -0.2, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.ellipse(sx + sw * 0.3, sy + sh * 0.15, sw * 0.45, sh * 0.22, -0.2, 0, TAU); ctx.fill();
   const gV = ctx.createRadialGradient(sx + sw / 2, sy + sh / 2, sh * 0.3, sx + sw / 2, sy + sh / 2, sw * 0.75);
   gV.addColorStop(0, 'rgba(0,0,0,0)'); gV.addColorStop(1, 'rgba(0,0,0,.45)');
   ctx.fillStyle = gV; ctx.fillRect(sx, sy, sw, sh);
   ctx.restore();
-  // --- chin: vents, power button and LED (no brand)
-  const cy = y + h - chin / 2 - 1;
-  ctx.fillStyle = '#B5AB92'; for (let k = 0; k < 6; k++) rr(x + 22 + k * 9, cy - 4, 5, 8, 2), ctx.fill();
-  ctx.fillStyle = '#BDB399'; rr(x + w - 62, cy - 6, 22, 12, 4); ctx.fill(); ctx.strokeStyle = '#9C9279'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.save(); ctx.shadowColor = '#4CFF6E'; ctx.shadowBlur = 8; ctx.fillStyle = '#4CFF6E';
-  ctx.beginPath(); ctx.arc(x + w - 26, cy, 3.5, 0, TAU); ctx.fill(); ctx.restore();
 }
 /* Scoreboard (panel 236 px tall starting at y0) */
 function drawBoard(y0, ph = 236) {
