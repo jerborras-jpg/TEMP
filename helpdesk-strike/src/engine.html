@@ -359,7 +359,7 @@ const Voice = {
   say(text, o = {}) {
     if (!this.ok() || soundMode === 2 || !this.unlocked) return false;
     try {
-      if (speechSynthesis.pending) speechSynthesis.cancel();
+      if (speechSynthesis.pending || (o.cut && speechSynthesis.speaking)) speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(text).replace(EMOJI_RE, '').replace(/[«»]/g, '').trim());
       u.lang = 'fr-FR';
       if (this.list.length) u.voice = this.list[(o.voice || 0) % this.list.length];
@@ -2176,8 +2176,8 @@ function updateFx(dt) {
    ===================================================================== */
 const INTRO_PRE = 3.6;     // prologue (arrivals) before t = 0: the intro clock starts at -INTRO_PRE
 const INTRO_SH = 700;      // height of the scene (logical units), scaled to fit above the HTML menu
-const INTRO_FIN = 28.0;    // the hangar doors close (a tap on the canvas jumps here)
-const INTRO_END = 30.4;     // the hangar opens
+const INTRO_FIN = 33.0;    // the hangar doors close (a tap on the canvas jumps here)
+const INTRO_END = 35.4;     // the hangar opens
 const INTRO_MUSIC = (() => {
   const lead = N(`E5 . . G5 . . B5 . A5 . G5 . E5 . . .   C5 . . E5 . . A5 . G5 . E5 . C5 . . .
                   F5 . . A5 . . C6 . B5 . A5 . F5 . . .   D5 . . . G5 . . . F5 . . . D5 . B4 .`);
@@ -2207,7 +2207,7 @@ const INTRO_MUSIC = (() => {
 const INTRO_TECHS = [
   { id: 'dev', tag: "DUB'S", sub: 'rapide comme l’éclair', arr: 0.7, arrDur: 0.35, from: -1, fast: true, x: 82, y: 356, s: 0.9, skin: '#F0C6A4', shirt: '#2E3442',
     ring: 'mobile', pan: -0.7, phone: [-4, -3], handset: '#22252C', voice: { voice: 1, pitch: 0.8, rate: 1.3 } },
-  { id: 'chef', tag: "MARTIN", sub: "chef d'équipe · café XXL", arr: 2.5, arrDur: 0.8, from: 1, x: 240, y: 356, s: 0.9, skin: '#F0C8A6', shirt: '#3B404C',
+  { id: 'chef', tag: "MARTIN", sub: "chef d'équipe · café XXL", arr: 20.4, arrDur: 1.0, from: 1, x: 240, y: 356, s: 0.9, skin: '#F0C8A6', shirt: '#3B404C',
     ring: 'notif', pan: 0, phone: [0, 0], handset: null, voice: { voice: 2, pitch: 0.9, rate: 1.1 } },
   { id: 'vet', tag: 'DOUDOU', sub: 'solide depuis Win 95', x: 398, y: 356, s: 0.9, skin: '#EFC6A4', shirt: '#F3F3F1',
     ring: 'bell', pan: 0.7, phone: [30, -4], handset: '#8E2430', voice: { voice: 3, pitch: 0.6, rate: 1.1 } },
@@ -2215,11 +2215,11 @@ const INTRO_TECHS = [
     ring: 'desk', pan: -0.7, phone: [-42, -4], handset: '#5B6270', voice: { voice: 4, pitch: 1.0, rate: 1.25 } },
   { id: 'stag', tag: 'STAGIAIRE', sub: 'plein d’énergie', arr: 2.7, arrDur: 0.8, from: 1, x: 398, y: 540, s: 1.04, skin: '#F3CFB3', shirt: '#F4F4F2',
     ring: 'desk', pan: 0.7, phone: [40, -4], handset: '#5B6270', voice: { voice: 5, pitch: 1.5, rate: 1.3 } },
-  { id: 'fran', tag: 'FRANCISCO', sub: 'jamais à court d’idées', arr: 2.3, arrDur: 0.8, from: -1, x: 240, y: 540, s: 1.04, skin: '#F2CBAE', shirt: '#2C3346',
+  { id: 'fran', tag: 'FRANCISCO', sub: 'jamais à court d’idées', arr: 20.5, arrDur: 1.0, from: -1, x: 240, y: 540, s: 1.04, skin: '#F2CBAE', shirt: '#2C3346',
     ring: 'desk', pan: 0, phone: [40, -4], handset: '#5B6270', voice: { voice: 6, pitch: 1.15, rate: 1.15 } },
   // El Director (big boss): no desk; called by Martin, he walks into the office at the end
-  { id: 'dir', tag: 'EL DIRECTOR', sub: '', nodesk: true, arr: 22.0, arrDur: 1.1, from: 1, x: 240, y: 716, s: 1.0, skin: '#EFC9AE', shirt: '#4A4E57',
-    ring: 'desk', pan: 0, phone: [0, 0], handset: null, voice: { voice: 7, pitch: 0.7, rate: 1.0 } },
+  { id: 'dir', tag: 'EL DIRECTOR', sub: '', nodesk: true, arr: 24.8, arrDur: 1.1, from: 1, x: 240, y: 716, s: 1.0, skin: '#EFC9AE', shirt: '#4A4E57',
+    ring: 'desk', pan: 0, phone: [0, 0], handset: null, voice: { voice: 7, pitch: 0.7, rate: 1.1 } },
 ];
 /* real faces of the team (src/faces/*.jpg, inlined by tools/build.py), stuck on the cartoon bodies */
 const INTRO_FACE_SRC = __INTRO_FACES__;
@@ -2272,7 +2272,7 @@ function introTrack() {
   if (t < 10) return INTRO_MUSIC.busy;
   if (t < 16) return INTRO_MUSIC.rush;
   if (t < 19.3) return INTRO_MUSIC.panic;
-  if (t > 22.2 && t < INTRO_FIN) return INTRO_MUSIC.hero;
+  if (t > 24.9 && t < INTRO_FIN) return INTRO_MUSIC.hero;
   return null;
 }
 const introDuck = () => !!intro && (Voice.busy() || intro.bubbles.some(b => b.who >= 0));
@@ -2320,7 +2320,7 @@ function introNew(idx) {
     T.talkTo = o.t + dur;
     o.bubbles = o.bubbles.filter(b => b.who !== i);
     o.bubbles.push(introBubbleMake(i, show, o.t, dur));
-    if (Voice.say(speak || show, T.voice)) o.said++;
+    if (Voice.say(speak || show, Object.assign({ cut: true }, T.voice))) o.said++;
   };
   const caller = (i, s) => { o.caller = { s, t0: o.t, who: i }; introSquawk(techs[i].pan); };
   const ringOn = i => { techs[i].ringing = true; techs[i].ringT = 0; introRing(i); };
@@ -2335,14 +2335,13 @@ function introNew(idx) {
   ev(-1.0, () => say(3, 'Salut Doudou ! Je t’ai pris un café.', "Salut Doudou ! Je t'ai pris un café.", 1.6));
   ev(0.25, () => { caption('7h44.', 'Dub’s arrive… en coup de vent.'); SFX.whoosh(); });
   ev(0.8, () => say(0, 'Pas en retard !', null, 1.2));
-  ev(1.5, () => walkSteps(5));
-  ev(1.7, () => { walkSteps(1); walkSteps(4); caption('7h44.', 'Martin, Francisco et le stagiaire.'); });
+  ev(1.7, () => { walkSteps(4); caption('7h44.', 'Le stagiaire arrive, plein d’énergie.'); });
   ev(3.0, () => { caption('7h45.', 'Ouverture des lignes.');
     const d = introDest(0); if (d) { tone(1046, 0.5, 'sine', 0.05, 0, 0, d); tone(784, 0.8, 'sine', 0.05, 0, 0.32, d); } });
   // 2. the phones ring, one after the other
-  ev(3.4, () => ringOn(1));
-  ev(4.0, () => { pick(1); caller(1, 'Allô ? Ça marche pas !'); });
-  ev(4.5, () => { say(1, 'Support, bonjour !', null, 1.6); count(8); });
+  ev(3.4, () => ringOn(2));
+  ev(4.0, () => { pick(2); caller(2, 'Allô ? Ça marche pas !'); });
+  ev(4.5, () => { say(2, 'Support, bonjour !', null, 1.6); count(8); });
   ev(5.0, () => ringOn(0));
   ev(5.8, () => { pick(0); caller(0, 'Mon ordi fait une drôle de tête…'); });
   ev(6.2, () => { say(0, "Avez-vous essayé de l'éteindre et de le rallumer ?", null, 2.8); count(17); });
@@ -2351,12 +2350,13 @@ function introNew(idx) {
   ev(9.1, () => { say(3, "Non, Internet n'est pas rangé dans la box.", null, 2.5); count(42); });
   ev(10.0, () => ringOn(2));
   ev(11.0, () => { pick(2); caller(2, 'Ça marche pas.'); });
-  ev(11.6, () => { say(2, "Quel est le message d'erreur ?… « Ça marche pas » ? D'accord.", "Quel est le message d'erreur ? ... Ça marche pas ? ... D'accord.", 3.4); count(128); });
+  ev(11.6, () => { say(2, "Quel est le message d'erreur ?… « Ça marche pas » ? D'accord.", "Quel est le message d'erreur ? Ça marche pas ? D'accord.", 3.4); count(128); });
   ev(13.0, () => ringOn(4));
   ev(14.0, () => { pick(4); caller(4, "C'EST URGENT !!!"); });
   ev(15.1, () => { say(4, 'Je vous ouvre un ticket tout de suite !', null, 1.7); count(404); });
   // 3. crescendo: everything rings at once, the counter explodes, the giant bug shows up
-  ev(16.0, () => { o.chaos = true; o.alarm = true; caption('7h48.', 'Tous les postes sonnent en même temps.');
+  ev(13.2, () => caption('Et ça continue…', 'les appels s’enchaînent jusqu’à 9h.'));
+  ev(16.0, () => { o.chaos = true; o.alarm = true; caption('8h59.', 'Tous les postes sonnent en même temps.');
     for (const T of techs) { T.ringing = true; T.mood = 2; } count(999); });
   ev(16.4, () => { const d = introDest(0); if (d) { tone(70, 2.4, 'sawtooth', 0.07, -25, 0, d); noise(2.2, 0.12, 400, { dest: d, f1: 80 }); } });
   ev(17.0, () => say(2, 'Bah. J’ai déjà vu ça sous Windows 95.', "Bah. J'ai déjà vu ça sous Windows 95.", 2.2));
@@ -2365,12 +2365,13 @@ function introNew(idx) {
   ev(19.3, () => { o.chaos = false; o.caller = null; o.caption = null;
     for (const T of techs) { T.ringing = false; T.mood = 1; }
     const d = introDest(0); if (d) { tone(160, 0.25, 'square', 0.05, -100, 0, d); noise(0.3, 0.1, 900, { dest: d }); } });
-  ev(19.7, () => { techs[1].pickT = o.t; say(1, 'Allô, El Director ? On a besoin de vous. Tout de suite.', 'Allô, El Director ? On a besoin de vous. Tout de suite.', 2.4); });
-  ev(20.9, () => { const d = introDest(0.6); if (d) { noise(0.12, 0.25, 600, { dest: d }); noise(0.12, 0.25, 600, { dest: d, delay: 0.22 }); } });   // knock knock
-  ev(21.1, () => { caption('7h49.', 'El Director entre dans le bureau.'); walkSteps(6); });
-  ev(22.3, () => say(6, 'Messieurs… que la Fibre soit avec vous !', 'Messieurs... que la Fibre soit avec vous !', 2.4));
-  ev(24.8, () => say(6, 'Aujourd’hui, on ferme tous les tickets ! On abat des bugs. Tous au hangar !', "Aujourd'hui, on ferme tous les tickets ! On abat des bugs. Tous au hangar !", 2.8));
-  techs.forEach((T, i) => ev(27.1 + i * 0.1, () => { T.goggles = o.t; const d = introDest(T.pan); if (d) { tone(1400, 0.04, 'square', 0.04, 0, 0, d); tone(700, 0.08, 'triangle', 0.05, -200, 0.03, d); } }));
+  ev(19.4, () => { caption('9h00.', 'Martin et Francisco arrivent.'); walkSteps(1); walkSteps(5); });
+  ev(20.9, () => { techs[1].pickT = o.t; say(1, 'Allô, El Director ? On a besoin de vous !', 'Allô, El Director ? On a besoin de vous !', 2.8); });
+  ev(23.4, () => { const d = introDest(0.6); if (d) { noise(0.12, 0.25, 600, { dest: d }); noise(0.12, 0.25, 600, { dest: d, delay: 0.22 }); } });   // knock knock
+  ev(23.7, () => { caption('9h01.', 'El Director entre dans le bureau.'); walkSteps(6); });
+  ev(25.1, () => say(6, 'Messieurs… que la Fibre soit avec vous !', 'Messieurs... que la Fibre soit avec vous !', 3.0));
+  ev(28.2, () => say(6, 'Aujourd’hui, on ferme tous les tickets ! On abat des bugs. Tous au hangar !', "Aujourd'hui, on ferme tous les tickets ! On abat des bugs. Tous au hangar !", 4.4));
+  techs.forEach((T, i) => ev(31.8 + i * 0.1, () => { T.goggles = o.t; const d = introDest(T.pan); if (d) { tone(1400, 0.04, 'square', 0.04, 0, 0, d); tone(700, 0.08, 'triangle', 0.05, -200, 0.03, d); } }));
   // 5. transition: the hangar doors
   ev(INTRO_FIN, () => { o.bubbles.length = 0; o.alarm = false; SFX.whoosh(); });
   ev(INTRO_FIN + 0.45, () => { const d = introDest(0); if (d) { noise(0.5, 0.25, 700, { dest: d }); tone(55, 0.5, 'square', 0.08, -15, 0, d); } introSting(); });
@@ -2426,7 +2427,7 @@ function updateIntro(dt) {
   if (o.caller && o.t > o.caller.t0 + (o.chaos ? 0.9 : 2.6)) o.caller = null;
   // the techs: blink, look at whoever speaks, the lead stands up
   const speaker = o.bubbles.length ? o.bubbles[o.bubbles.length - 1].who : -1;
-  const dirIn = o.t > 21.4;
+  const dirIn = o.t > 23.9;
   for (let i = 0; i < o.techs.length; i++) {
     const T = o.techs[i];
     T.ringT += dt;
@@ -2434,10 +2435,10 @@ function updateIntro(dt) {
     let lk = 0;
     if (T.id === 'dir') lk = 0;
     else if (dirIn) lk = T.x < 238 ? 1 : T.x > 242 ? -1 : 0;        // everybody looks at El Director
-    else if (o.t > 19.3 && i !== 1) lk = T.x < 240 ? 1 : -1;         // everybody looks at the team lead
+    else if (o.t > 20.6 && i !== 1) lk = T.x < 240 ? 1 : -1;         // everybody looks at the team lead
     else if (speaker >= 0 && speaker !== i && !T.onPhone) lk = clamp((o.techs[speaker].x - T.x) / 80, -1, 1);
     T.look += (lk - T.look) * Math.min(1, dt * 8);
-    if (i === 1 && o.t > 19.3) T.stand = Math.min(1, T.stand + dt * 2.6);
+    if (i === 1 && o.t > 20.6) T.stand = Math.min(1, T.stand + dt * 2.6);
     if (o.t > 19.3) T.onPhone = false;   // phones down
   }
   if (o.t >= INTRO_END) skipIntro();
@@ -2572,11 +2573,11 @@ function introTech(T, i, t) {
   } else if (T.id === 'dev') {   // Dub's (from his photo): dark jacket, white shirt open at the collar
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-10, -62 + so); ctx.lineTo(10, -62 + so); ctx.lineTo(0, -38 + so); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#1F242F'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-11, -62 + so); ctx.lineTo(-2, -32 + so); ctx.moveTo(11, -62 + so); ctx.lineTo(2, -32 + so); ctx.stroke();
-  } else if (T.id === 'stag') {  // lanyard + « BIENVENUE » badge
+  } else if (T.id === 'stag') {  // lanyard + name badge « GILLIN »
     ctx.strokeStyle = C.rose; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(0, -40 + so); ctx.lineTo(9, -62 + so); ctx.stroke();
     ctx.fillStyle = '#fff'; rr(-17, -42 + so, 34, 20, 3); ctx.fill(); ctx.strokeStyle = C.prune; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.fillStyle = C.prune; rr(-17, -42 + so, 34, 6, 3); ctx.fill();
-    txt('BIENVENUE', 0, -29 + so, 6.5, C.prune, { stroke: false });
+    txt('GILLIN', 0, -29 + so, 8.5, C.prune, { stroke: false });
   } else if (T.id === 'fran' || T.id === 'dir') {   // Francisco / El Director (from their photos): dark suit, white shirt, dark tie
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(9, -62 + so); ctx.lineTo(0, -36 + so); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#1B1F2A'; ctx.beginPath(); ctx.moveTo(-3, -61 + so); ctx.lineTo(3, -61 + so); ctx.lineTo(4, -40 + so); ctx.lineTo(0, -34 + so); ctx.lineTo(-4, -40 + so); ctx.closePath(); ctx.fill();
@@ -2807,6 +2808,19 @@ function introDesk(T, i, t) {
     ctx.restore();
     if (T.id === 'stag') { ctx.fillStyle = C.jaune; ctx.save(); ctx.translate(-12, -14); ctx.rotate(0.1); ctx.fillRect(-9, -9, 18, 18); ctx.restore(); }
   }
+  if (T.id === 'fran') {   // Francisco: his toothbrush in a cup on the desk
+    ctx.save(); ctx.translate(-44, -6);
+    ctx.save(); ctx.rotate(-0.28);
+    ctx.fillStyle = '#2F9BD6'; rr(-2, -34, 4, 26, 2); ctx.fill();            // handle
+    ctx.fillStyle = '#fff'; rr(-3.5, -42, 7, 9, 2); ctx.fill();               // bristles
+    ctx.strokeStyle = '#9FD4F0'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(200,232,245,.9)'; ctx.beginPath(); ctx.moveTo(-8, -18); ctx.lineTo(8, -18); ctx.lineTo(6, 0); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill();   // cup
+    ctx.strokeStyle = '#7FB6CF'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-5, -15, 2, 12);
+    ctx.restore();
+  }
+
   if (ring) {
     const rx = T.id === 'chef' ? 0 : px, ry = T.id === 'chef' ? -88 + -40 * (T.stand > 0 ? 1 : 0) : py - 14;
     introRingFx(rx, ry, t + i, !o.chaos || i % 2 === ((t * 2) | 0) % 2);
@@ -2881,7 +2895,7 @@ function introWall(o, t) {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 31, 0, TAU); ctx.fill();
   ctx.strokeStyle = C.prune; ctx.lineWidth = 4; ctx.stroke();
   ctx.fillStyle = C.prune; for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; ctx.fillRect(cx + Math.cos(a) * 24 - 1.5, cy + Math.sin(a) * 24 - 1.5, 3, 3); }
-  const mins = o.t < 0.25 ? 43 : o.t < 3 ? 44 : o.t < 9 ? 45 : o.t < 13 ? 46 : o.t < 16 ? 47 : 48;   // minutes after 7h
+  const mins = o.t < 0.25 ? 43 : o.t < 3 ? 44 : o.t < 9 ? 45 : o.t < 13 ? 46 : o.t < 16 ? 46 + Math.floor((o.t - 13) / 3 * 73) : o.t < 19.4 ? 119 : o.t < 23.7 ? 120 : 121;   // minutes after 7h (time-lapse to 9h)
   const mA = (mins % 60) / 60 * TAU - Math.PI / 2, hA = (7 + mins / 60) / 12 * TAU - Math.PI / 2;
   ctx.strokeStyle = C.texte; ctx.lineCap = 'round';
   ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hA) * 14, cy + Math.sin(hA) * 14); ctx.stroke();
@@ -2988,9 +3002,9 @@ function introCallerStrip(o, y) {   // what the caller says, at the other end of
   ctx.restore();
 }
 function introSpotlight(o, t) {
-  const k = clamp((o.t - 19.3) / 0.4, 0, 1);
+  const k = clamp((o.t - 20.4) / 0.4, 0, 1);
   if (k <= 0 || o.t > INTRO_FIN + 0.5) return;
-  const T = o.t > 21.4 ? o.techs[6] : o.techs[1];
+  const T = o.t > 23.9 ? o.techs[6] : o.techs[1];
   ctx.save();
   ctx.fillStyle = `rgba(20,8,20,${0.42 * k})`;
   ctx.beginPath(); ctx.rect(-60, 0, 600, INTRO_SH + 300);

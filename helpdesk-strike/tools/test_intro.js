@@ -1,6 +1,6 @@
 // Intro cinematic test (title -> intro -> hangar): node tools/test_intro.js <file.html> <captures folder>
 // On iPhone 13 and iPhone SE: the intro plays (window.__hdsIntro = true), voices are spoken (speechSynthesis spy),
-// phones ring, El Director walks in at the end; screenshots at ~1, 5, 10, 15, 19, 21, 23, 25.5, 27.6 s and at the hangar, the hangar opens on its own.
+// phones ring, time-lapse to 9h, Martin and Francisco arrive, El Director walks in; screenshots from 7h43 to the hangar and at the hangar, the hangar opens on its own.
 // Then: « Passer l'intro » button, tap on the canvas (jump to the transition), Enter key, "Continuer" (start level kept),
 // muted sound (no voice), and without __hdsIntro the tests go straight to the hangar.
 const { chromium, devices } = require('playwright');
@@ -54,7 +54,7 @@ const path = require('path'), fs = require('fs');
     check(`${dev} : 1er bouton = Passer l'intro`, /Passer l.intro/.test(fb), fb);
     const shots = [];
     let rings = 0;
-    for (const t of [-3, -1.6, -0.8, 0.5, 1, 2.2, 5, 10, 15.4, 17.2, 19, 20.5, 21.8, 23, 25.5, 27.6, 28.9]) {
+    for (const t of [-3, -1.6, -0.8, 0.5, 1, 2.2, 5, 10, 14.5, 15.4, 17.2, 19, 20.2, 21.6, 24.2, 26, 29.5, 32.5, 33.8]) {
       await waitT(p, t);
       const i = await p.evaluate(() => window.__hds.intro);
       if (i) rings = Math.max(rings, i.rings);
@@ -102,7 +102,7 @@ const path = require('path'), fs = require('fs');
     await p.mouse.click(box.x + box.width / 2, box.y + box.height * 0.4);
     await p.waitForTimeout(150);
     const tj = await p.evaluate(() => window.__hds.introT);
-    check(`${dev} : toucher l'écran -> transition`, tj >= 27.9, tj);
+    check(`${dev} : toucher l'écran -> transition`, tj >= 32.9, tj);
     await p.waitForTimeout(700);
     await p.screenshot({ path: `${outDir}/${dev}-tap-carton.png` });
     check(`${dev} : puis le hangar`, await waitState(p, 'hangar', 6000), await st(p));
