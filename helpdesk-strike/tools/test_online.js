@@ -1,10 +1,8 @@
 // Online ranking test, game + real server script (server/scores.gs run by tools/gas_mock.js):
 // node tools/test_online.js <file.html> <captures folder>
-// HDS_SERVER=worker node tools/test_online.js …  -> same test against server/cloudflare-worker.js
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
-const WORKER = process.env.HDS_SERVER === 'worker';
-const { load } = require(WORKER ? './worker_mock' : './gas_mock');
+const { load } = require('./gas_mock');
 (async () => {
   const [file, outDir = '.'] = process.argv.slice(2);
   fs.mkdirSync(outDir, { recursive: true });
@@ -110,7 +108,7 @@ const { load } = require(WORKER ? './worker_mock' : './gas_mock');
   check('aucune erreur JavaScript', errors.length === 0, errors);
   const ok = res.every(x => x.ok);
   console.log(JSON.stringify({ ok, passed: res.filter(x => x.ok).length, total: res.length, failed: res.filter(x => !x.ok), board,
-    server: WORKER ? 'cloudflare-worker' : 'scores.gs', sheet: S.sheets ? S.sheets.Parties.data.map(r => r.slice(0, 9).map(String)) : S.runs().map(r => [r.name, r.cleared, r.score, r.flags]) }, null, 1));
+    server: 'scores.gs', sheet: S.sheets.Parties.data.map(r => r.slice(0, 9).map(String)) }, null, 1));
   await b.close();
   process.exit(ok ? 0 : 1);
 })();
