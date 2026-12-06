@@ -732,7 +732,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '4.10', GAME_BUILD = '06/12/2026';
+const GAME_VERSION = '4.11', GAME_BUILD = '06/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -901,6 +901,7 @@ function toGame(e) {
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); audioUnlock();
   if (state === 'intro') { introTap(); return; }
+  if (state === 'title' && !boot.done) { bootSkip(); return; }                           // tap: next boot phase
   if (state === 'title' && !titleAnim.done) { titleAnim.t0 = time - TA_END; return; }   // tap: skip the title reveal
   if (state === 'hangar') { const q = toGame(e); hangarPtr = { id: e.pointerId, x: q.x, y: q.y }; return; }
   if (state !== 'play') return;
@@ -3135,7 +3136,7 @@ function drawIntroOut() {   // over the hangar: the doors open
 function resolveTrack(x, def) { return (x && typeof x === 'object') ? x : (TRACKS[x || def] || TRACKS[def]); }
 function desiredTrack() {
   if (state === 'intro') return introTrack();
-  if (state === 'title') return titleView === 'scores' ? TRACKS.pcspeaker : TRACKS.title;   // the 80s PC on the home page
+  if (state === 'title') return !boot.done ? null : titleView === 'scores' ? TRACKS.pcspeaker : TRACKS.title;   // the 80s PC on the home page
   if (state === 'hangar' || state === 'victory') return TRACKS.title;
   if ((state === 'play' || state === 'pause') && L) {
     if (boss) return boss.dying > 0 ? null : resolveTrack(L.bossMusic, 'boss');
@@ -3919,6 +3920,102 @@ function menuTopLogical() {
   if (!cr.height) return H;
   return (mr.top - cr.top) * H / cr.height;
 }
+/* 90s boot before the home page (first time only): BIOS power-on self-test (memory count, drive detection,
+   energy-saving badge, all original, no real brand), then HELPDESK STRIKE loads from a 5¼" floppy. A tap skips a phase. */
+const boot = { t0: 0, played: false, done: false, ticks: 0, seeks: 0, beep: false, latch: false };
+const BOOT_POST = 4.9, BOOT_END = 9.2;
+function bootSkip() { const a = time - boot.t0; boot.t0 = time - (a < BOOT_POST ? BOOT_POST : BOOT_END); }
+function renderBoot() {
+  const a = time - boot.t0;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  ctx.font = `400 20px ${F_CRT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const put = (s, x, y, col = '#B8B8B8') => { ctx.fillStyle = col; ctx.fillText(s, x, y); };
+  const dots = (s, n, t) => s + '.'.repeat(clamp(Math.floor((a - t) * 14), 0, n));
+  if (a < BOOT_POST) {
+    if (!boot.beep && a > 0.1) { boot.beep = true; tone(988, 0.18, 'square', 0.04); }   // the single "all good" beep
+    const x = 14, lh = 23; let y = 30;
+    // top-left chip logo + header
+    ctx.fillStyle = '#2C5BD8'; rr(x, y - 9, 26, 30, 3); ctx.fill();
+    ctx.fillStyle = '#9FC0FF'; ctx.font = `400 15px ${F_CRT}`; ctx.fillText('HD', x + 5, y + 6); ctx.font = `400 20px ${F_CRT}`;
+    put('HelpDesk Modular BIOS v4.51,', x + 34, y); put("allié des économies d'énergie", x + 34, y + lh);
+    put('Copyright (C) 1984-97, Service Informatique', x, y + lh * 2.2, '#8C8C8C');
+    // top-right energy-saving badge (original drawing, not a real logo)
+    const bx = W - 92, by = 16;
+    ctx.strokeStyle = '#3BD16F'; ctx.lineWidth = 2; rr(bx, by, 78, 50, 6); ctx.stroke();
+    ctx.fillStyle = '#F2C230'; ctx.beginPath();
+    for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 13, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(bx + 22 + Math.cos(an) * r, by + 25 + Math.sin(an) * r); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3BD16F'; ctx.font = `400 14px ${F_CRT}`; ctx.fillText('ÉCO', bx + 40, by + 18); ctx.fillText('ÉNERGIE', bx + 38, by + 33); ctx.font = `400 20px ${F_CRT}`;
+    y += lh * 4;
+    if (a > 0.5) put('Processeur HELPDESK 486DX2 à 66 MHz', x, y);
+    y += lh * 1.4;
+    if (a > 0.7) {
+      const k = clamp((a - 0.7) / 1.5, 0, 1), kb = Math.floor(k * 32) * 1024;
+      if (k < 1 && Math.floor(a * 12) > boot.ticks) { boot.ticks = Math.floor(a * 12); tone(1800, 0.008, 'square', 0.012); }
+      put(`Test mémoire : ${String(kb).padStart(6)}K${k >= 1 ? ' OK' : ''}`, x, y, '#E0E0E0');
+    }
+    y += lh * 1.6;
+    const det = [[2.4, 'Disque maître ', 6, 'DD HELPDESK 540 Mo'], [2.7, 'Disque esclave ', 6, 'Aucun'],
+      [3.0, 'Lecteur A: ', 8, '1,2 Mo 5¼"'], [3.3, 'Clavier ', 8, 'OK'], [3.6, 'Café ', 8, 'INSUFFISANT'], [3.9, 'Tickets ', 8, '999+ EN ATTENTE']];
+    for (const [t, lab, n, res] of det) {
+      if (a > t) { const d = dots(lab, n, t); put(d, x, y); if (a > t + n / 14 + 0.05) put(res, x + ctx.measureText(d + ' ').width, y, res === 'INSUFFISANT' || res === '999+ EN ATTENTE' ? '#FF6B5A' : '#E0E0E0'); }
+      y += lh;
+    }
+    if (a > 4.45) put('Démarrage depuis la disquette A: ...', x, y + lh * 0.6, '#E0E0E0');
+    if (a > 0.3) {
+      put('Appuyez sur SUPPR pour entrer dans le SETUP', x, H - 46, '#8C8C8C');
+      put('06/12/96-HD486-HELPDESK-STRIKE-00', x, H - 26, '#8C8C8C');
+    }
+    if (Math.floor(time * 3) % 2) { ctx.fillStyle = '#B8B8B8'; ctx.fillRect(x, H - 72, 9, 3); }
+    return false;
+  }
+  // ---- loading from the floppy
+  const u = a - BOOT_POST, cx = W / 2;
+  put('A:\\> ' + 'HELPDESK.EXE'.slice(0, clamp(Math.floor(u * 22), 0, 12)), 14, 28, '#E0E0E0');
+  const dy = H * 0.5, dw = 330, dh = 96, dx = cx - dw / 2;
+  // the disk slides into the slot (clipped at the slot line)
+  const slotY = dy - 6, ins = clamp((u - 0.25) / 0.9, 0, 1), e = ins * ins * (3 - 2 * ins), ds = 190;
+  const diskTop = slotY - ds - 36 + e * (ds + 44);
+  if (ins < 1) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, slotY); ctx.clip();
+    const x0 = cx - ds / 2;
+    ctx.fillStyle = '#1B1B20'; ctx.fillRect(x0, diskTop, ds, ds);
+    ctx.fillStyle = '#000'; ctx.fillRect(x0 + ds - 8, diskTop + 40, 8, 14);                              // write-protect notch
+    ctx.fillStyle = '#F4F1E6'; ctx.fillRect(x0 + 14, diskTop + 10, ds - 28, 44);                         // label
+    ctx.fillStyle = '#C33'; ctx.fillRect(x0 + 14, diskTop + 10, ds - 28, 5);
+    txt('HELPDESK STRIKE', cx, diskTop + 32, 17, C.prune, { font: F_FUN, weight: 700, stroke: false });
+    txt(`disque 1/1 · v${GAME_VERSION}`, cx, diskTop + 47, 10, '#555', { font: F_FUN, weight: 700, stroke: false });
+    ctx.fillStyle = '#C9C3B5'; ctx.beginPath(); ctx.arc(cx, diskTop + ds * 0.62, 22, 0, TAU); ctx.fill();   // hub ring
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, diskTop + ds * 0.62, 14, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#4A3A2E'; rr(cx - 9, diskTop + ds * 0.75, 18, 40, 9); ctx.fill();                     // read window
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx + 34, diskTop + ds * 0.62, 3.5, 0, TAU); ctx.fill();  // index hole
+    ctx.restore();
+  }
+  // the 5¼" drive
+  ctx.fillStyle = '#C9C3B5'; rr(dx - 10, dy - 22, dw + 20, dh + 30, 6); ctx.fill();
+  ctx.fillStyle = '#26272B'; rr(dx, dy - 14, dw, dh, 3); ctx.fill();
+  ctx.fillStyle = '#0B0B0D'; ctx.fillRect(dx + 30, slotY - 3, dw - 60, 6);
+  const closed = u > 1.35, lx = cx;
+  ctx.fillStyle = '#3E3F45';
+  if (closed) { ctx.fillRect(lx - 14, dy - 12, 28, dh * 0.74); ctx.fillStyle = '#151518'; ctx.fillRect(lx - 14, dy - 12 + dh * 0.5, 28, dh * 0.24); }
+  else { ctx.fillRect(lx - 46, slotY - 16, 92, 12); }                                                    // latch open (horizontal) / closed (vertical)
+  const on = closed && u < 3.95 && Math.sin(time * 40) > -0.6;
+  ctx.save(); ctx.shadowBlur = on ? 10 : 0; ctx.shadowColor = '#FF4030';
+  ctx.fillStyle = on ? '#FF5A40' : '#4A1F1A'; ctx.beginPath(); ctx.arc(dx + 22, dy + dh * 0.55, 4, 0, TAU); ctx.fill(); ctx.restore();
+  if (u > 1.35 && !boot.latch) { boot.latch = true; noise(0.06, 0.25, 900); tone(120, 0.05, 'square', 0.05); }
+  // floppy seek noise while loading
+  if (closed && u < 3.95 && Math.floor(u * 9) > boot.seeks) { boot.seeks = Math.floor(u * 9); noise(0.05, 0.12, rand(500, 900), { type: 'bandpass', q: 3 }); if (boot.seeks % 3 === 0) tone(rand(70, 110), 0.07, 'square', 0.03); }
+  // progress
+  const pk = clamp((u - 1.5) / 2.4, 0, 1), py = dy + dh + 46;
+  put('Chargement de HELPDESK STRIKE...', dx - 8, py - 22, '#E0E0E0');
+  ctx.strokeStyle = '#E0E0E0'; ctx.lineWidth = 2; ctx.strokeRect(dx - 8, py - 8, dw + 16, 18);
+  const cells = 30, filled = Math.floor(pk * cells), cw = (dw + 8) / cells;
+  ctx.fillStyle = '#3BD16F'; for (let i = 0; i < filled; i++) ctx.fillRect(dx - 4 + i * cw, py - 4, cw - 2, 10);
+  put(`${Math.round(pk * 100)} %`, dx + dw - 30, py + 26, '#E0E0E0');
+  if (u > 4.0) put('OK. Bonne semaine au support !', dx - 8, py + 52, '#3BD16F');
+  return a >= BOOT_END;
+}
+
 /* Old-school title reveal (first home screen of the session): the letters appear one by one in the middle
    of the screen with a PC-speaker beep, then the title rises to its place; a tap skips it. */
 const titleAnim = { t0: 0, played: false, done: false, beeps: 0 };
@@ -3938,6 +4035,12 @@ function renderTitle() {
   ctx.fillStyle = 'rgba(250,245,247,.72)'; ctx.fillRect(0, 0, W, H);
   const top = Math.max(6, (H - 720) * 0.25);
   const bob = Math.sin(time * 2) * 3;
+  if (!boot.played) {
+    boot.played = true; boot.t0 = time;
+    boot.done = !!(TEST && !window.__hdsTitleAnim);   // tests skip it unless asked
+    if (!boot.done) menu.classList.add('wait');
+  }
+  if (!boot.done) { if (renderBoot()) boot.done = true; else return; }
   if (!titleAnim.played) {
     titleAnim.played = true; titleAnim.t0 = time; titleAnim.beeps = 0;
     titleAnim.done = !!(TEST && !window.__hdsTitleAnim);   // tests skip it unless asked
