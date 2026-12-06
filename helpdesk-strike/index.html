@@ -688,7 +688,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '4.2', GAME_BUILD = '06/12/2026';
+const GAME_VERSION = '4.3', GAME_BUILD = '06/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -2203,16 +2203,18 @@ const INTRO_MUSIC = (() => {
 /* the five heroes: three of them carry the team's nicknames (same as the planes), x,y = centre of the desk top in scene units.
    arr = time (intro clock) they sit down, arrDur = walk-in duration, from = side they come from (-1 left, 1 right). */
 const INTRO_TECHS = [
-  { id: 'dev', tag: "DUB'S", sub: 'rapide comme l’éclair', arr: 0.7, arrDur: 0.35, from: -1, fast: true, x: 82, y: 356, s: 0.9, skin: '#E9B895', shirt: '#3C4150',
+  { id: 'dev', tag: "DUB'S", sub: 'rapide comme l’éclair', arr: 0.7, arrDur: 0.35, from: -1, fast: true, x: 82, y: 356, s: 0.9, skin: '#F0C6A4', shirt: '#2E3442',
     ring: 'mobile', pan: -0.7, phone: [-4, -3], handset: '#22252C', voice: { voice: 1, pitch: 0.8, rate: 1.3 } },
-  { id: 'chef', tag: "MARTIN", sub: "chef d'équipe · café XXL", arr: 2.5, arrDur: 0.8, from: 1, x: 240, y: 356, s: 0.9, skin: '#8A5A3C', shirt: C.prune,
+  { id: 'chef', tag: "MARTIN", sub: "chef d'équipe · café XXL", arr: 2.5, arrDur: 0.8, from: 1, x: 240, y: 356, s: 0.9, skin: '#F0C8A6', shirt: '#3B404C',
     ring: 'notif', pan: 0, phone: [0, 0], handset: null, voice: { voice: 2, pitch: 0.9, rate: 1.1 } },
-  { id: 'vet', tag: 'DOUDOU', sub: 'solide depuis Win 95', x: 398, y: 356, s: 0.9, skin: '#F2C9AA', shirt: '#9C7650',
+  { id: 'vet', tag: 'DOUDOU', sub: 'solide depuis Win 95', x: 398, y: 356, s: 0.9, skin: '#EFC6A4', shirt: '#F3F3F1',
     ring: 'bell', pan: 0.7, phone: [30, -4], handset: '#8E2430', voice: { voice: 3, pitch: 0.6, rate: 1.1 } },
-  { id: 'net', tag: 'ROGERKOOL', sub: 'toujours serviable', arr: -1.2, arrDur: 0.9, from: -1, x: 152, y: 540, s: 1.04, skin: '#C28A62', shirt: '#2F7DBF',
-    ring: 'desk', pan: -0.35, phone: [-42, -4], handset: '#5B6270', voice: { voice: 4, pitch: 1.0, rate: 1.25 } },
-  { id: 'stag', tag: 'STAGIAIRE', sub: 'plein d’énergie', arr: 2.7, arrDur: 0.8, from: 1, x: 330, y: 540, s: 1.04, skin: '#F6D2B8', shirt: C.jaune,
-    ring: 'desk', pan: 0.35, phone: [40, -4], handset: '#5B6270', voice: { voice: 5, pitch: 1.5, rate: 1.3 } },
+  { id: 'net', tag: 'ROGERKOOL', sub: 'toujours serviable', arr: -1.2, arrDur: 0.9, from: -1, x: 82, y: 540, s: 1.04, skin: '#F3CDB0', shirt: '#EEE5D5',
+    ring: 'desk', pan: -0.7, phone: [-42, -4], handset: '#5B6270', voice: { voice: 4, pitch: 1.0, rate: 1.25 } },
+  { id: 'stag', tag: 'STAGIAIRE', sub: 'plein d’énergie', arr: 2.7, arrDur: 0.8, from: 1, x: 398, y: 540, s: 1.04, skin: '#F3CFB3', shirt: '#F4F4F2',
+    ring: 'desk', pan: 0.7, phone: [40, -4], handset: '#5B6270', voice: { voice: 5, pitch: 1.5, rate: 1.3 } },
+  { id: 'fran', tag: 'FRANCISCO', sub: 'jamais à court d’idées', arr: 2.3, arrDur: 0.8, from: -1, x: 240, y: 540, s: 1.04, skin: '#F2CBAE', shirt: '#2C3346',
+    ring: 'desk', pan: 0, phone: [40, -4], handset: '#5B6270', voice: { voice: 6, pitch: 1.15, rate: 1.15 } },
 ];
 const INTRO_POSTITS = [[22, 168, 'MOT DE PASSE ?'], [70, 182, 'URGENT'], [30, 214, 'REBOOT'], [86, 222, 'IMPRIMANTE'],
   [372, 176, 'WI-FI ?'], [420, 170, 'TICKET'], [384, 216, 'CÂBLE'], [440, 212, 'ASAP']];
@@ -2321,7 +2323,8 @@ function introNew(idx) {
   ev(-1.0, () => say(3, 'Salut Doudou ! Je t’ai pris un café.', "Salut Doudou ! Je t'ai pris un café.", 1.6));
   ev(0.25, () => { caption('7h44.', 'Dub’s arrive… en coup de vent.'); SFX.whoosh(); });
   ev(0.8, () => say(0, 'Pas en retard !', null, 1.2));
-  ev(1.7, () => { walkSteps(1); walkSteps(4); caption('7h44.', 'Martin, le chef, et le stagiaire.'); });
+  ev(1.5, () => walkSteps(5));
+  ev(1.7, () => { walkSteps(1); walkSteps(4); caption('7h44.', 'Martin, Francisco et le stagiaire.'); });
   ev(3.0, () => { caption('7h45.', 'Ouverture des lignes.');
     const d = introDest(0); if (d) { tone(1046, 0.5, 'sine', 0.05, 0, 0, d); tone(784, 0.8, 'sine', 0.05, 0, 0.32, d); } });
   // 2. the phones ring, one after the other
@@ -2535,25 +2538,29 @@ function introTech(T, i, t) {
   ctx.translate(jit, 0);
   const hy = -88 + so;
   // behind the body: hoodie hood / hair volume
-  if (T.id === 'dev') { ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, hy - 2, 27, 0, TAU); ctx.fill(); }
   // torso
   ctx.fillStyle = sh; rr(-31, -62 + so, 62, 120, 18); ctx.fill();
   if (T.id === 'chef') {   // blazer + white shirt + tie
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(9, -62 + so); ctx.lineTo(0, -36 + so); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.moveTo(-3, -61 + so); ctx.lineTo(3, -61 + so); ctx.lineTo(4, -40 + so); ctx.lineTo(0, -34 + so); ctx.lineTo(-4, -40 + so); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = C.prune2; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -62 + so); ctx.lineTo(-2, -30 + so); ctx.moveTo(10, -62 + so); ctx.lineTo(2, -30 + so); ctx.stroke();
-  } else if (T.id === 'vet') {   // cardigan buttons
-    ctx.fillStyle = '#E8D9B8'; ctx.beginPath(); ctx.moveTo(-8, -62 + so); ctx.lineTo(8, -62 + so); ctx.lineTo(0, -40 + so); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#5E4128'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(0, -34 + k * 11 + so, 2.2, 0, TAU); ctx.fill(); }
-  } else if (T.id === 'dev') {   // hoodie strings + pocket
-    ctx.strokeStyle = '#E8E8EE'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -60 + so); ctx.lineTo(-7, -42 + so); ctx.moveTo(6, -60 + so); ctx.lineTo(7, -42 + so); ctx.stroke();
+    ctx.fillStyle = '#1E2330'; ctx.beginPath(); ctx.moveTo(-3, -61 + so); ctx.lineTo(3, -61 + so); ctx.lineTo(4, -40 + so); ctx.lineTo(0, -34 + so); ctx.lineTo(-4, -40 + so); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#262A33'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -62 + so); ctx.lineTo(-2, -30 + so); ctx.moveTo(10, -62 + so); ctx.lineTo(2, -30 + so); ctx.stroke();
+  } else if (T.id === 'vet') {   // Doudou (from his photo): white shirt, black tie
+    ctx.strokeStyle = '#D9D9D6'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(-2, -54 + so); ctx.moveTo(9, -62 + so); ctx.lineTo(2, -54 + so); ctx.stroke();
+    ctx.fillStyle = '#16181E'; ctx.beginPath(); ctx.moveTo(-3, -60 + so); ctx.lineTo(3, -60 + so); ctx.lineTo(4, -38 + so); ctx.lineTo(0, -32 + so); ctx.lineTo(-4, -38 + so); ctx.closePath(); ctx.fill();
+  } else if (T.id === 'dev') {   // Dub's (from his photo): dark jacket, white shirt open at the collar
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-10, -62 + so); ctx.lineTo(10, -62 + so); ctx.lineTo(0, -38 + so); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#1F242F'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-11, -62 + so); ctx.lineTo(-2, -32 + so); ctx.moveTo(11, -62 + so); ctx.lineTo(2, -32 + so); ctx.stroke();
   } else if (T.id === 'stag') {  // lanyard + « BIENVENUE » badge
     ctx.strokeStyle = C.rose; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(0, -40 + so); ctx.lineTo(9, -62 + so); ctx.stroke();
     ctx.fillStyle = '#fff'; rr(-17, -42 + so, 34, 20, 3); ctx.fill(); ctx.strokeStyle = C.prune; ctx.lineWidth = 1.2; ctx.stroke();
     ctx.fillStyle = C.prune; rr(-17, -42 + so, 34, 6, 3); ctx.fill();
     txt('BIENVENUE', 0, -29 + so, 6.5, C.prune, { stroke: false });
-  } else if (T.id === 'net') {   // polo collar
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-12, -62 + so); ctx.lineTo(0, -52 + so); ctx.lineTo(12, -62 + so); ctx.closePath(); ctx.fill();
+  } else if (T.id === 'fran') {   // Francisco (from his photo): dark jacket, white shirt, dark tie
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-9, -62 + so); ctx.lineTo(9, -62 + so); ctx.lineTo(0, -36 + so); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1B1F2A'; ctx.beginPath(); ctx.moveTo(-3, -61 + so); ctx.lineTo(3, -61 + so); ctx.lineTo(4, -40 + so); ctx.lineTo(0, -34 + so); ctx.lineTo(-4, -40 + so); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#1D2230'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -62 + so); ctx.lineTo(-2, -30 + so); ctx.moveTo(10, -62 + so); ctx.lineTo(2, -30 + so); ctx.stroke();
+  } else if (T.id === 'net') {   // RogerKool (from his photo): cream crew-neck sweater
+    ctx.strokeStyle = '#D9CDB8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -66 + so, 11, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   }
   // neck + head
   ctx.fillStyle = sk; rr(-7, hy + 12, 14, 12, 4); ctx.fill();
@@ -2561,34 +2568,44 @@ function introTech(T, i, t) {
   // ears
   ctx.beginPath(); ctx.arc(-20, hy + 2, 4.5, 0, TAU); ctx.arc(20, hy + 2, 4.5, 0, TAU); ctx.fill();
   // hair & co.
-  if (T.id === 'dev') {
-    ctx.strokeStyle = shadeOf(sh); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, hy - 1, 22, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
-    ctx.fillStyle = '#4A3326'; ctx.beginPath(); ctx.ellipse(0, hy - 15, 15, 6, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(120,70,140,.55)'; ctx.lineWidth = 1.6;   // tired eyes
-    ctx.beginPath(); ctx.arc(-7, hy + 1, 4.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.moveTo(11.2, hy + 1.5); ctx.arc(7, hy + 1, 4.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  if (T.id === 'dev') {   // short brown hair with a side parting, light stubble
+    ctx.fillStyle = 'rgba(80,55,40,.16)'; ctx.beginPath(); ctx.arc(0, hy + 4, 18, 0.06 * Math.PI, 0.94 * Math.PI); ctx.fill();
+    ctx.fillStyle = '#5A3B27'; ctx.beginPath(); ctx.arc(0, hy - 4, 21, Math.PI * 1.08, Math.PI * 1.92); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-20, hy - 8); ctx.quadraticCurveTo(-8, hy - 24, 14, hy - 13); ctx.quadraticCurveTo(2, hy - 15, -20, hy - 8); ctx.fill();
+    ctx.strokeStyle = '#7A5638'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-9, hy - 22); ctx.lineTo(-7, hy - 14); ctx.stroke();
   } else if (T.id === 'chef') {
-    ctx.fillStyle = '#2B1B17'; ctx.beginPath(); ctx.arc(0, hy - 5, 20.5, Math.PI * 1.1, Math.PI * 1.9); ctx.fill();   // short hair
-  } else if (T.id === 'vet') {
-    ctx.fillStyle = '#D9D4CF'; ctx.beginPath(); ctx.arc(-17, hy - 5, 7, 0, TAU); ctx.arc(17, hy - 5, 7, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-5, hy - 14, 6, 3, -0.3, 0, TAU); ctx.fill();
-  } else if (T.id === 'net') {
-    ctx.fillStyle = '#1F1A1A'; ctx.beginPath(); ctx.arc(0, hy - 5, 20.5, Math.PI * 1.08, Math.PI * 1.92); ctx.fill();
-    ctx.fillStyle = '#2A211E'; ctx.beginPath(); ctx.arc(0, hy + 6, 16, 0.08 * Math.PI, 0.92 * Math.PI); ctx.fill();   // beard
-  } else if (T.id === 'stag') {
-    ctx.fillStyle = '#B07A3E';
-    ctx.beginPath(); ctx.moveTo(-20, hy - 4);
-    for (let k = 0; k <= 6; k++) ctx.lineTo(-20 + k * 6.7, hy - 18 - (k % 2 ? 10 : 2) - (k === 3 ? 4 : 0));
-    ctx.lineTo(20, hy - 4); ctx.quadraticCurveTo(0, hy - 14, -20, hy - 4); ctx.fill();
+    // Martin (from his photo): very short dark buzz cut, light stubble, moustache (drawn after the face)
+    ctx.fillStyle = 'rgba(52,38,30,.82)'; ctx.beginPath(); ctx.arc(0, hy - 3, 20.5, Math.PI * 1.13, Math.PI * 1.87); ctx.fill();
+    ctx.fillStyle = 'rgba(70,50,40,.16)'; ctx.beginPath(); ctx.arc(0, hy + 4, 18, 0.06 * Math.PI, 0.94 * Math.PI); ctx.fill();
+  } else if (T.id === 'vet') {   // very short dark hair, short full beard
+    ctx.fillStyle = 'rgba(40,30,26,.85)'; ctx.beginPath(); ctx.arc(0, hy - 3, 20.5, Math.PI * 1.13, Math.PI * 1.87); ctx.fill();
+    ctx.fillStyle = '#3A2B24'; ctx.beginPath(); ctx.moveTo(-20, hy - 1); ctx.quadraticCurveTo(-19, hy + 21, 0, hy + 22); ctx.quadraticCurveTo(19, hy + 21, 20, hy - 1);
+    ctx.quadraticCurveTo(14, hy + 9, 0, hy + 9); ctx.quadraticCurveTo(-14, hy + 9, -20, hy - 1); ctx.fill();
+  } else if (T.id === 'net') {   // short brown hair, fringe combed forward, clean-shaven
+    ctx.fillStyle = '#6B4830'; ctx.beginPath(); ctx.arc(0, hy - 4, 21, Math.PI * 1.06, Math.PI * 1.94); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-19, hy - 9); ctx.quadraticCurveTo(-6, hy - 16, 6, hy - 12); ctx.quadraticCurveTo(14, hy - 15, 19, hy - 9); ctx.lineTo(19, hy - 16); ctx.lineTo(-19, hy - 16); ctx.closePath(); ctx.fill();
+  } else if (T.id === 'stag') {   // stagiaire (from his photo): short textured light-brown hair, quiff at the front
+    ctx.fillStyle = '#8A6440'; ctx.beginPath(); ctx.arc(0, hy - 4, 21, Math.PI * 1.06, Math.PI * 1.94); ctx.fill();
+    for (const [cx, cy, r] of [[-12, -16, 7], [-4, -21, 8], [5, -21, 8], [13, -16, 7], [0, -24, 6]]) { ctx.beginPath(); ctx.arc(cx, hy + cy, r, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = '#A07A52'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-6, hy - 25); ctx.lineTo(-2, hy - 18); ctx.moveTo(4, hy - 26); ctx.lineTo(6, hy - 19); ctx.stroke();
+  } else if (T.id === 'fran') {   // Francisco (from his photo): blond curls, moustache + goatee (drawn after the face)
+    ctx.fillStyle = '#C9A266';
+    for (const [cx, cy, r] of [[-18, -6, 6.5], [-15, -15, 7.5], [-7, -21, 8], [2, -23, 8.5], [11, -20, 8], [17, -13, 7.5], [19, -5, 6]]) { ctx.beginPath(); ctx.arc(cx, hy + cy, r, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = '#E0BE84'; ctx.lineWidth = 1.4;
+    for (const [cx, cy] of [[-13, -16], [-4, -23], [6, -24], [14, -16]]) { ctx.beginPath(); ctx.arc(cx, hy + cy, 3, 0.2 * Math.PI, 1.3 * Math.PI); ctx.stroke(); }
     if (o.t > 13 && o.t < 19.3) { emoji('💦', 24, hy - 16 + ((t * 30) % 10), 14); }
   }
   introFace(T, hy, talking, t);
-  if (T.id === 'net') { ctx.fillStyle = '#2A211E'; ctx.beginPath(); ctx.ellipse(0, hy + 6.5, 7, 2.6, 0, 0, TAU); ctx.fill(); if (talking) { ctx.fillStyle = '#5A1E2E'; ctx.beginPath(); ctx.ellipse(0, hy + 10, 4, 1.5 + Math.abs(Math.sin(t * 17)) * 3, 0, 0, TAU); ctx.fill(); } }
-  if (T.id === 'vet') {   // glasses + moustache
-    if (!(T.goggles >= 0 && T.goggles <= o.t - 0.2)) {
-      ctx.strokeStyle = '#4A3A2E'; ctx.lineWidth = 1.8;
+  if (T.id === 'fran') {
+    if (!(T.goggles >= 0 && T.goggles <= o.t - 0.2)) {   // thin round glasses
+      ctx.strokeStyle = '#6B5A3A'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(-7, hy - 3, 6.5, 0, TAU); ctx.moveTo(13.5, hy - 3); ctx.arc(7, hy - 3, 6.5, 0, TAU); ctx.moveTo(-0.5, hy - 3); ctx.lineTo(0.5, hy - 3); ctx.stroke();
     }
-    ctx.fillStyle = '#CFC9C2'; ctx.beginPath(); ctx.ellipse(-5, hy + 6, 7, 3.2, 0.25, 0, TAU); ctx.ellipse(5, hy + 6, 7, 3.2, -0.25, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#9C7A4E'; ctx.beginPath(); ctx.ellipse(-4.2, hy + 5.4, 5, 1.9, 0.2, 0, TAU); ctx.ellipse(4.2, hy + 5.4, 5, 1.9, -0.2, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-5, hy + 13); ctx.quadraticCurveTo(0, hy + 22, 5, hy + 13); ctx.closePath(); ctx.fill();
+  }
+  if (T.id === 'vet' || T.id === 'chef') {   // moustache (Doudou's joins his beard)
+    ctx.fillStyle = T.id === 'vet' ? '#3A2B24' : '#3A2A22'; ctx.beginPath(); ctx.ellipse(-4.2, hy + 5.2, 5, 2, 0.2, 0, TAU); ctx.ellipse(4.2, hy + 5.2, 5, 2, -0.2, 0, TAU); ctx.fill();
   }
   if (T.id === 'chef') {   // headset
     ctx.strokeStyle = '#2E2E36'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, hy - 2, 23, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
@@ -2704,6 +2721,8 @@ function introDesk(T, i, t) {
     ctx.fillStyle = '#4A4F5C'; for (let k = 0; k < 8; k++) ctx.fillRect(19 + k * 5.6, -14, 4, 3.6);
   } else if (T.id === 'stag') {
     ctx.fillStyle = '#2C2F38'; rr(-76, -62, 40, 30, 4); ctx.fill(); ctx.fillStyle = '#4A4F5C'; ctx.fillRect(-59, -32, 6, 22);
+  } else if (T.id === 'fran') {
+    ctx.fillStyle = '#2C2F38'; rr(-76, -62, 40, 30, 4); ctx.fill(); ctx.fillStyle = '#4A4F5C'; ctx.fillRect(-59, -32, 6, 22);
   }
   // desk top + front
   ctx.fillStyle = '#FFFFFF'; rr(-74, -12, 148, 14, 4); ctx.fill();
@@ -2736,7 +2755,7 @@ function introDesk(T, i, t) {
     if (!T.onPhone) { introHandset(0, -17 - (ring ? Math.abs(Math.sin(t * 25)) * 3 : 0), Math.PI / 2, '#8E2430'); }
     ctx.restore();
     if (!((t > 0.5 && t < 1.8) || (t > 17.6 && t < 19.0))) introMug(60, -6, '#fff', false, t);
-  } else if (T.id === 'net' || T.id === 'stag') {
+  } else if (T.id === 'net' || T.id === 'stag' || T.id === 'fran') {
     ctx.save(); ctx.translate(px + shakeP, py);   // desk phone
     ctx.fillStyle = '#7B8494'; rr(-15, -12, 30, 12, 3); ctx.fill();
     ctx.fillStyle = '#C9D7E3'; ctx.fillRect(-11, -10, 10, 5);
