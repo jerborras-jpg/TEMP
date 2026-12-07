@@ -736,7 +736,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.2', GAME_BUILD = '07/12/2026';
+const GAME_VERSION = '5.3', GAME_BUILD = '07/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -4328,7 +4328,47 @@ function renderOver() {
    does a victory gesture or dance, a different one for every level (tap to skip).
    ===================================================================== */
 const DANCE_DUR = 3.8;
-const PLANE_HERO = { rooky: 'stag', wifly: null, doudou: 'vet', dubs: 'dev', francisco: 'fran', martino: 'chef', rogerkool: 'net', director: 'dir' };
+// the PILOT of each plane: the intro characters fly the plane that bears their name (team photo);
+// the other planes have invented pilots (drawn avatars)
+const PLANE_HERO = { rooky: 'av_rooky', wifly: 'av_wifly', doudou: 'vet', dubs: 'dev', francisco: 'fran', martino: 'av_martino', rogerkool: 'net', director: 'dir' };
+const AVATARS = {
+  av_rooky:   { name: 'Rooky, pilote débutant', skin: '#F6D2B8', shirt: '#8A5A3C' },
+  av_wifly:   { name: 'Capitaine Wi-Fly', skin: '#E9B895', shirt: '#6B7A3A' },
+  av_martino: { name: 'Martino, pilote furtif', skin: '#D9A27E', shirt: '#4E5563' },
+};
+function drawAvatarHead(id, hy, R, t) {   // invented pilots: cartoon faces with their flying gear
+  const a = AVATARS[id];
+  ctx.fillStyle = a.skin; ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.fill();
+  const eyes = (y, look) => { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-11, y, 6.5, 0, TAU); ctx.arc(11, y, 6.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2A1E26'; ctx.beginPath(); ctx.arc(-11 + look, y + 1, 3, 0, TAU); ctx.arc(11 + look, y + 1, 3, 0, TAU); ctx.fill(); };
+  const smile = (y, w) => { ctx.strokeStyle = '#5A1E2E'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, y, w, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); ctx.lineCap = 'butt'; };
+  if (id === 'av_rooky') {          // leather flying cap, goggles up on the forehead, freckles, big grin, white scarf
+    ctx.fillStyle = '#7A4B2A'; ctx.beginPath(); ctx.arc(0, hy - 4, R + 2, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-R + 2, hy + 6, 8, 16, 0.2, 0, TAU); ctx.ellipse(R - 2, hy + 6, 8, 16, -0.2, 0, TAU); ctx.fill();
+    for (const gx of [-12, 12]) { ctx.fillStyle = '#9FD4F0'; ctx.beginPath(); ctx.arc(gx, hy - 18, 8, 0, TAU); ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 3; ctx.stroke(); }
+    eyes(hy + 2, Math.sin(t * 3) * 1.5);
+    ctx.fillStyle = 'rgba(190,110,70,.55)'; for (const [fx, fy] of [[-16, 10], [-12, 13], [12, 13], [16, 10]]) { ctx.beginPath(); ctx.arc(fx, hy + fy, 1.6, 0, TAU); ctx.fill(); }
+    smile(hy + 10, 12);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-14, hy + R - 2); ctx.quadraticCurveTo(-40, hy + R + 6 + Math.sin(t * 8) * 6, -62, hy + R - 6 + Math.sin(t * 8 + 1) * 8); ctx.lineTo(-58, hy + R + 6); ctx.quadraticCurveTo(-36, hy + R + 14, -10, hy + R + 6); ctx.closePath(); ctx.fill();
+  } else if (id === 'av_wifly') {   // vintage captain: olive cap with Wi-Fi badge, handlebar moustache, headset
+    ctx.fillStyle = '#55612C'; ctx.beginPath(); ctx.arc(0, hy - 6, R + 1, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    ctx.fillStyle = '#3F4820'; rr(-R + 2, hy - 12, 2 * R - 4, 7, 3); ctx.fill();
+    ctx.strokeStyle = C.jaune; ctx.lineWidth = 2.5;
+    for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(0, hy - 16, k * 5, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke(); }
+    ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.arc(0, hy - 17, 2, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2E2E36'; rr(-R - 5, hy - 6, 9, 18, 3); ctx.fill(); rr(R - 4, hy - 6, 9, 18, 3); ctx.fill();
+    eyes(hy, 0);
+    ctx.fillStyle = '#4A3326'; ctx.beginPath(); ctx.ellipse(-9, hy + 9, 10, 3.5, 0.35, 0, TAU); ctx.ellipse(9, hy + 9, 10, 3.5, -0.35, 0, TAU); ctx.fill();
+    smile(hy + 11, 8);
+  } else {                          // stealth pilot: white helmet with a dark visor down, confident smile
+    ctx.fillStyle = '#E9ECF1'; ctx.beginPath(); ctx.arc(0, hy - 3, R + 3, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+    ctx.strokeStyle = C.prune; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, hy - 3, R - 4, Math.PI * 1.25, Math.PI * 1.75); ctx.stroke();
+    const g = ctx.createLinearGradient(0, hy - 12, 0, hy + 6); g.addColorStop(0, '#2B2F3A'); g.addColorStop(1, '#5B4AA0');
+    ctx.fillStyle = g; rr(-R + 4, hy - 12, 2 * R - 8, 18, 8); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-R + 10, hy - 9, 12, 3);
+    smile(hy + 14, 9);
+  }
+}
 // [move, caption, prop] for each level (the move names are ours: generic dance steps, no brand)
 const DANCES = [
   ['dab', 'Le dab du lundi matin', '☕'], ['jacks', 'Les jumping jacks du formateur', '📽️'], ['typing', 'Le Ctrl+Alt+Suppr de la victoire', '⌨️'],
@@ -4377,8 +4417,8 @@ function dancePose(move, t) {
   return P;
 }
 function drawDancer(cx, cy, sc, pose, t) {
-  const hero = dance.hero, def = hero && INTRO_TECHS.find(q => q.id === hero);
-  const skin = def ? def.skin : '#F2CBAE', sh = def ? def.shirt : C.prune, face = hero && introFaceImg(hero);
+  const hero = dance.hero, av = AVATARS[hero], def = !av && hero && INTRO_TECHS.find(q => q.id === hero);
+  const skin = av ? av.skin : def ? def.skin : '#F2CBAE', sh = av ? av.shirt : def ? def.shirt : C.prune, face = !av && hero && introFaceImg(hero);
   ctx.save(); ctx.translate(cx + pose.x, cy + pose.y); ctx.scale(sc * pose.flip, sc); ctx.rotate(pose.rot);
   const limb = (ox, oy, a1, a2, l1, l2, side, col, w) => {
     const x2 = ox + side * Math.sin(a1) * l1, y2 = oy + Math.cos(a1) * l1;
@@ -4404,13 +4444,14 @@ function drawDancer(cx, cy, sc, pose, t) {
   const R = 30, hy = -98;
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(0, hy + 3, R + 1.5, 0, TAU); ctx.fill();
   if (face) { ctx.save(); ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.clip(); ctx.drawImage(face, -R, hy - R, 2 * R, 2 * R); ctx.restore(); }
+  else if (av) drawAvatarHead(hero, hy, R, t);
   else {
     ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.fill();
     ctx.fillStyle = '#6B4830'; ctx.beginPath(); ctx.arc(0, hy - 6, R, Math.PI * 1.08, Math.PI * 1.92); ctx.fill();
     ctx.fillStyle = '#2A1E26'; ctx.beginPath(); ctx.arc(-10, hy - 2, 3.5, 0, TAU); ctx.arc(10, hy - 2, 3.5, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#5A1E2E'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, hy + 6, 10, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); ctx.lineCap = 'butt';
   }
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.stroke();
+  if (!av) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.stroke(); }
   // prop
   const pr = dance.prop;
   if (pose.prop === 'hand') emoji(pr, hr[0] + 10, hr[1] - 10, 30, 0);
@@ -4438,8 +4479,8 @@ function renderDance() {
   drawDancer(W / 2, cy, 1.45 * (0.6 + 0.4 * easeOutBack(k)), dancePose(dance.move, t), t);
   // captions
   txt(`NIVEAU ${levelIdx + 1} TERMINÉ !`, W / 2, H * 0.14, 34, C.jaune, { font: F_TITLE, weight: 400, strokeColor: C.prune, lw: 8 });
-  const who = { chef: 'Martin', vet: 'Doudou', dev: "Dub's", net: 'RogerKool', fran: 'Gazeur', dir: 'El Director', stag: 'Le stagiaire' }[dance.hero] || 'Le technicien';
-  txt(`${who} :`, W / 2, H * 0.21, 16, '#fff', { font: F_FUN, weight: 700, strokeColor: C.prune, lw: 5 });
+  const who = AVATARS[dance.hero] ? AVATARS[dance.hero].name : ({ vet: 'Doudou', dev: "Dub's", net: 'RogerKool', fran: 'Gazeur', dir: 'El Director' }[dance.hero] || 'Le pilote');
+  txt(`Pilote : ${who}`, W / 2, H * 0.21, 16, '#fff', { font: F_FUN, weight: 700, strokeColor: C.prune, lw: 5 });
   txt(dance.caption, W / 2, H * 0.255, 20, '#fff', { font: F_FUN, weight: 700, strokeColor: C.rose, lw: 6 });
   if (t > 1) txt('Toucher pour continuer', W / 2, H - 40, 11, 'rgba(255,255,255,.75)', { stroke: false });
 }
