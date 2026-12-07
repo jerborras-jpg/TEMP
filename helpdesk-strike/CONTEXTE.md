@@ -30,7 +30,7 @@ recadrées en 96 px dans `src/faces/<id>.jpg`, collées sur des corps cartoon.
 | `dev` | DUB'S « rapide comme l'éclair » | arrive en coup de vent à 7h44, canette |
 | `stag` | STAGIAIRE « plein d'énergie » | arrive à 7h44, badge « GILLIN », procédure à l'envers |
 | `chef` | MARTIN « chef d'équipe · café XXL » | arrive à 9h00, casque, appelle El Director |
-| `fran` | FRANCISCO « jamais à court d'idées » | arrive à 9h00, brosse à dents dans un gobelet |
+| `fran` | GAZEUR « jamais à court d'idées » (ex-Francisco ; l'avion `francisco` s'affiche « Gazeur ») | arrive à 9h00, brosse à dents dans un gobelet |
 | `dir` | EL DIRECTOR (sans bureau) | entre à 9h01 : « Messieurs… que la Fibre soit avec vous ! » puis « Aujourd'hui, on ferme tous les tickets ! On abat des bugs. Tous au hangar ! » |
 
 Les avions portent aussi les surnoms : Martino (avion historique), Dub's (mobylette volante), Doudou, RogerKool,

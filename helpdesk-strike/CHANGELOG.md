@@ -3,6 +3,7 @@
 The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
 (shown on the home screen and in the score email). Bump `VERSION` for every published release.
 
+- **4.14** (07/12/2026) — Francisco s'appelle désormais « Gazeur » (étiquette de l'intro, sous-titre « Martin et Gazeur arrivent. », nom de l'avion, remerciements du niveau final).
 - **4.13** (07/12/2026) — Plus de limitation horaire : on peut jouer à toute heure, y compris pendant les heures de bureau (jeu et script de scores Google ; le script doit être redéployé).
 - **4.12** (07/12/2026) — « Usagers » devient « Utilisateurs » (touche de l'accueil, liste, bilan de fin de partie, satisfaction).
 - **4.11** (06/12/2026) — Démarrage façon PC des années 90 avant l'accueil (première ouverture) : écran du BIOS (logo « HD », badge « ÉCO ÉNERGIE » original, bip de démarrage, test mémoire qui compte jusqu'à 32768K, détection des disques, café INSUFFISANT, 999+ tickets, « Appuyez sur SUPPR… »), puis chargement depuis une disquette 5¼ « HELPDESK STRIKE » glissée dans le lecteur (levier, voyant, bruits de lecture, barre de progression). Un toucher passe à l'étape suivante.

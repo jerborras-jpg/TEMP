@@ -691,7 +691,7 @@ const PLANES = [
     perk: '🛵 Moitié mobylette, moitié avion : ultra-rapide',
     desc: "Une mobylette bleue gonflée, des ailes, un pot de détente : plus rapide qu'une mise à jour qu'on n'a pas demandée. Il esquive tout, quitte à taper un peu moins fort.",
     stats: { handling: 9, speed: 10, precision: 5, armor: 3, size: 3, power: 4 } },
-  { id: 'francisco', name: 'Francisco', era: 'Chasseur multirôle · 2003', design: 'canard',
+  { id: 'francisco', name: 'Gazeur', era: 'Chasseur multirôle · 2003', design: 'canard',
     perk: '🎯 Tireur d\'élite : tir serré et rapide',
     desc: "Le tireur d'élite du service : un tir, un ticket clos. Jamais un projectile en copie inutile.",
     stats: { handling: 6, speed: 6, precision: 10, armor: 4, size: 4, power: 7 } },
@@ -2265,7 +2265,7 @@ const INTRO_TECHS = [
     ring: 'desk', pan: -0.7, phone: [-42, -4], handset: '#5B6270', voice: { voice: 4, pitch: 1.0, rate: 1.25 } },
   { id: 'stag', tag: 'STAGIAIRE', sub: 'plein d’énergie', arr: 2.7, arrDur: 0.8, from: 1, x: 398, y: 540, s: 1.04, skin: '#F3CFB3', shirt: '#F4F4F2',
     ring: 'desk', pan: 0.7, phone: [40, -4], handset: '#5B6270', voice: { voice: 5, pitch: 1.5, rate: 1.3 } },
-  { id: 'fran', tag: 'FRANCISCO', sub: 'jamais à court d’idées', arr: 20.5, arrDur: 1.0, from: -1, x: 240, y: 540, s: 1.04, skin: '#F2CBAE', shirt: '#2C3346',
+  { id: 'fran', tag: 'GAZEUR', sub: 'jamais à court d’idées', arr: 20.5, arrDur: 1.0, from: -1, x: 240, y: 540, s: 1.04, skin: '#F2CBAE', shirt: '#2C3346',
     ring: 'desk', pan: 0, phone: [40, -4], handset: '#5B6270', voice: { voice: 6, pitch: 1.15, rate: 1.15 } },
   // El Director (big boss): no desk; called by Martin, he walks into the office at the end
   { id: 'dir', tag: 'EL DIRECTOR', sub: '', nodesk: true, arr: 24.8, arrDur: 1.1, from: 1, x: 240, y: 716, s: 1.0, skin: '#EFC9AE', shirt: '#4A4E57',
@@ -2415,7 +2415,7 @@ function introNew(idx) {
   ev(19.3, () => { o.chaos = false; o.caller = null; o.caption = null;
     for (const T of techs) { T.ringing = false; T.mood = 1; }
     const d = introDest(0); if (d) { tone(160, 0.25, 'square', 0.05, -100, 0, d); noise(0.3, 0.1, 900, { dest: d }); } });
-  ev(19.4, () => { caption('9h00.', 'Martin et Francisco arrivent.'); walkSteps(1); walkSteps(5); });
+  ev(19.4, () => { caption('9h00.', 'Martin et Gazeur arrivent.'); walkSteps(1); walkSteps(5); });
   ev(20.9, () => { techs[1].pickT = o.t; say(1, 'Allô, El Director ? On a besoin de vous !', 'Allô, El Director ? On a besoin de vous !', 2.8); });
   ev(23.4, () => { const d = introDest(0.6); if (d) { noise(0.12, 0.25, 600, { dest: d }); noise(0.12, 0.25, 600, { dest: d, delay: 0.22 }); } });   // knock knock
   ev(23.7, () => { caption('9h01.', 'El Director entre dans le bureau.'); walkSteps(6); });

@@ -381,6 +381,6 @@ HDS.registerLevel({
     headline: 'Le Bug Originel est corrigé ! 🏆',
     rows: [['Tickets de l\'année', '412 873 clos. Enfin.'], ['Café de l\'équipe', 'Un petit lac'], ['Héros du jour', 'Toute l\'équipe, ensemble']],
     stars: 5,
-    quote: "« Merci El Director, Martino, Dub's, Doudou, Francisco, Rooky et RogerKool ! »",
+    quote: "« Merci El Director, Martino, Dub's, Doudou, Gazeur, Rooky et RogerKool ! »",
   },
 });
