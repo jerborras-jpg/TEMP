@@ -51,7 +51,8 @@ const path = require('path'), fs = require('fs');
   check('score inscrit au tableau', bd.board.length === 1 && bd.board[0].name === 'Quentin' && bd.board[0].lv === 1 && bd.rank === 1, bd);
   // second run with another name to check the ranking
   await p.evaluate(() => { window.__hds.setName('Jérôme'); });
-  await p.waitForTimeout(1600);
+  // the victory dance plays first (about 4 s), then the end-of-level menu
+  for (let k = 0; k < 50 && !(await p.evaluate(() => [...document.querySelectorAll('#menuButtons button')].some(b => /Tableau/.test(b.textContent)))); k++) await p.waitForTimeout(200);
   await p.screenshot({ path: `${outDir}/3-fin-niveau.png` });
   // menu "🏆 Tableau"
   const hasBoardBtn = await p.evaluate(() => [...document.querySelectorAll('#menuButtons button')].some(b => /Tableau/.test(b.textContent)));

@@ -667,6 +667,8 @@ const PICKS = {
   bomb:    { em:'💣', w:12, msg:'+1 SUPER BOMBE' },
   life:    { em:'🍕', w:8,  msg:'PIZZA ! +1 PATIENCE' },
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
+  coin:    { em:'🪙', w:0, msg:'' },
+  gear:    { em:'🧰', w:0, msg:'Équipement récupéré !' },
 };
 
 /* --- Les 8 avions du hangar, du plus ancien (le plus modeste) au plus récent (le plus puissant) ---
@@ -714,7 +716,7 @@ const planeDef = id => PLANES.find(p => p.id === id) || PLANES.find(p => p.id ==
 /* Points multiplier of the chosen plane (fair ranking): weak planes earn more, strong ones less. Martino = ×1. */
 const planeMul = () => planeDef(planeId).scoreMul || 1;
 const mulLabel = m => '×' + String(m).replace('.', ',');
-function addPts(n) { score += Math.round(n * planeMul()); }
+function addPts(n) { score += Math.round(n * scoreMul()); }
 function planeSpecs(pl) {
   const s = pl.stats;
   return {
@@ -1101,7 +1103,7 @@ function srvLevel(lvIdx, levelScore) {
   const me = srv;
   if (!me) return;
   const data = { action: 'level', level: lvIdx, levelScore: Math.round(levelScore), gameTime: Math.round(levelTime * 10) / 10,
-    kills: stats.kills, hits: stats.hits, bombs: stats.bombs, plane: player ? player.plane : planeId };
+    kills: stats.kills, hits: stats.hits, bombs: stats.bombs, plane: player ? player.plane : planeId, mult: scoreMul(), gear: gearSummary() };
   me.chain = (me.chain || Promise.resolve()).then(() => {
     if (me.ranked !== true) return;
     const body = { ...data, run: me.id, key: playerKey };
@@ -1161,7 +1163,7 @@ function startRun(idx) {
   if (!canPlay()) return;
   runId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); lastRank = 0;
   srvStart(idx);
-  player = newPlayer();
+  player = newPlayer(); gear = newGear();
   if (idx > 0) player.weapon = 2;
   score = 0; runScores = [];
   startLevel(idx);
@@ -1268,6 +1270,9 @@ function levelClear() {
   store.set('hds_best', best); store.set('hds_unlocked', unlocked);
   state = 'clear'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win(); Voice.stop();
   document.body.classList.remove('playing');
+  const bn = (stats.hits === 0 ? 10 : 0) + (stats.bombs === 0 ? 5 : 0);
+  gear.credits += bn; gear.bonus = bn ? `Bonus de fin de niveau : +🪙 ${bn}${stats.hits === 0 ? ' (aucun dégât)' : ''}${stats.bombs === 0 ? ' (sans bombe)' : ''}` : '';
+  makeOffers();
   startDance();
 }
 function gameOver() {
@@ -1309,7 +1314,7 @@ function showMenu(items, o = {}) {
     if (it.secondary || i > 0) b.className = 'secondary';
     b.addEventListener('click', e => { e.preventDefault(); audioUnlock(); it.fn(); });
     if (it.small) {
-      if (!row) { row = document.createElement('div'); row.className = 'row'; menuBtns.appendChild(row); }
+      if (!row || (o.perRow && row.children.length >= o.perRow)) { row = document.createElement('div'); row.className = 'row'; menuBtns.appendChild(row); }
       row.appendChild(b);
     } else { row = null; menuBtns.appendChild(b); }
   });
@@ -1340,6 +1345,7 @@ function showClearMenu() {
   const last = levelIdx >= LEVELS.length - 1;
   showMenu([
     last ? { label: '🏆  Voir le final', fn: finishGame } : { label: `▶  Niveau ${levelIdx + 2} : ${LEVELS[levelIdx + 1].name}`, fn: nextLevel },
+    ...(last ? [] : [{ label: `🛒  Magasin · 🪙 ${gear.credits}`, fn: openShop }]),
     { label: '✉️ Envoyer', small: true, fn: sendScores },
     { label: '🏆 Tableau', small: true, fn: () => goTitle('scores') },
     { label: '🏠 Menu', small: true, fn: () => goTitle() },
@@ -1456,7 +1462,7 @@ function updatePlayer(dt) {
 
   if (pressed.shield) {
     if (p.shield <= 0 && p.shieldCd <= 0) {
-      p.shield = 5; SFX.shield();
+      p.shield = shieldDur(); SFX.shield();
       floater(p.x, p.y - 50, 'BOUCLIER SENTINELONE !', BOMBS.sentinelone.col, 16);
     } else if (p.shield <= 0) { floater(p.x, p.y - 40, 'Bouclier en recharge…', C.texte, 12); SFX.denied(); }
   }
@@ -1518,6 +1524,7 @@ function hurtPlayer() {
   SFX.hurt(); shake = 0.5;
   floater(p.x, p.y - 40, pick(HURT_LINES), C.rose, 15);
   p.weapon = Math.max(1, p.weapon - 1);
+  loseGear(p);
   p.inv = sp ? sp.invHit : 3;
   p.bombs = Math.max(p.bombs, 2);
   // pitié : on nettoie autour
@@ -1613,7 +1620,8 @@ function updateEnemies(dt) {
     if (e.flash > 0) e.flash -= dt;
     if (e.sayT > 0) e.sayT -= dt;
     const mv = typeof e.pattern === 'function' ? e.pattern : ((L && L.patterns && L.patterns[e.pattern]) || PATTERNS[e.pattern] || PATTERNS.down);
-    try { mv(e, dt, api); } catch (err) { console.error('Erreur trajectoire', e.pattern, err); e.pattern = 'down'; }
+    if (e.slowT > 0) e.slowT -= dt;   // post-it: stuck, moves at half speed
+    try { mv(e, e.slowT > 0 ? dt * 0.45 : dt, api); } catch (err) { console.error('Erreur trajectoire', e.pattern, err); e.pattern = 'down'; }
     const d = e.d;
     if (d.atk && d.cd) {
       e.shootCd -= dt;
@@ -1640,6 +1648,7 @@ function killEnemy(e) {
   if (d.onDeath) { try { d.onDeath(e, api); } catch (err) { console.error(err); } }
   if (e.drop) dropPickup(e.x, e.y, e.drop);
   else if (Math.random() < 0.09) dropPickup(e.x, e.y, randomPick());
+  if (Math.random() < 0.45) dropCredits(e.x, e.y, Math.min(4, Math.max(1, Math.round(d.hp / 4))));
 }
 function randomPick() {
   const tot = Object.values(PICKS).reduce((s, p) => s + p.w, 0);
@@ -1947,7 +1956,7 @@ function damageBoss(n) {
   if (b.hp <= 0) {
     const d = b.d;
     b.hp = 0; b.dying = 3; b.beam = null; b.spiral = null; b.burst = null;
-    eBullets = []; addPts(d.bonus || 20000);
+    eBullets = []; addPts(d.bonus || 20000); dropCredits(b.x, b.y, 20);
     SFX.big();
     b.say = d.deathSay || 'Ah… en fait ça remarche.'; b.sayT = 3;
     const c = d.clear || ['INCIDENT CLOS ✔', ''];
@@ -1965,8 +1974,9 @@ function bossHit(x, y, pad = 0) {
    PROJECTILES, BONUS, EFFETS
    ===================================================================== */
 function updateBullets(dt) {
+  gearBullets(dt);
   for (const b of pBullets) { b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt; }
-  pBullets = pBullets.filter(b => !b.dead && b.y > -30 && b.x > -30 && b.x < W + 30);
+  pBullets = pBullets.filter(b => !b.dead && b.y > -30 && b.y < H + 30 && b.x > -30 && b.x < W + 30);
   for (const b of eBullets) {
     b.t += dt;
     if (b.homing > 0 && !player.dead) {
@@ -1980,10 +1990,16 @@ function updateBullets(dt) {
     if (b.spin) b.rot += b.spin * dt;
   }
   eBullets = eBullets.filter(b => !b.dead && b.y > -60 && b.y < H + 40 && b.x > -40 && b.x < W + 40);
-  const mag = player && !player.dead ? planeDef(player.plane).magnet || 0 : 0;   // RogerKool: brings the bonuses to him
+  const mag = player && !player.dead ? (planeDef(player.plane).magnet || 0) + gearLv('magnet') * 120 : 0;   // RogerKool / magnet: brings the bonuses
   for (const p of pickups) {
-    p.t += dt; p.y += 70 * dt; p.x += Math.sin(p.t * 3) * 30 * dt;
-    if (mag) {
+    p.t += dt; p.y += (p.type === 'coin' ? 110 : 70) * dt; p.x += Math.sin(p.t * 3) * 30 * dt;
+    if (p.type === 'gear' && p.t > p.life) p.dead = true;
+    const m = p.type === 'coin' ? Math.max(mag, 85) : mag;   // credits: always a little attracted (arcade feel)
+    if (m && player && !player.dead) {
+      const dx = player.x - p.x, dy = player.y - p.y, d = Math.hypot(dx, dy);
+      if (d < m && d > 1) { const v = 300 * (1 - d / m) + 80; p.x += dx / d * v * dt; p.y += dy / d * v * dt; }
+    }
+    if (mag && p.type !== 'coin') {
       const dx = player.x - p.x, dy = player.y - p.y, d = Math.hypot(dx, dy);
       if (d < mag && d > 1) { const v = 260 * (1 - d / mag) + 60; p.x += dx / d * v * dt; p.y += dy / d * v * dt; p.pull = 1; }
     }
@@ -1996,9 +2012,13 @@ function collisions() {
     for (const e of enemies) {
       if (e.dead) continue;
       const dx = b.x - e.x, dy = b.y - e.y, rs = b.r + e.r;
-      if (dx * dx + dy * dy < rs * rs) { b.dead = true; damageEnemy(e, b.dmg || 1); sparkle(b.x, b.y, C.jaune, 2); break; }
+      if (dx * dx + dy * dy < rs * rs) {
+        if (b.pierce) { if (b.pierce.has(e)) continue; b.pierce.add(e); } else b.dead = true;
+        if (b.slow) e.slowT = b.slow;
+        damageEnemy(e, b.dmg || 1); sparkle(b.x, b.y, C.jaune, 2); if (!b.pierce) break;
+      }
     }
-    if (!b.dead && bossHit(b.x, b.y)) { b.dead = true; damageBoss(b.dmg || 1); sparkle(b.x, b.y, C.jaune, 2); }
+    if (!b.dead && bossHit(b.x, b.y)) { if (b.pierce) { if (!b.pierce.has('boss')) { b.pierce.add('boss'); damageBoss(b.dmg || 1); } } else { b.dead = true; damageBoss(b.dmg || 1); } sparkle(b.x, b.y, C.jaune, 2); }
   }
   if (p.dead) return;
   glpiBlock();
@@ -2022,22 +2042,208 @@ function collisions() {
   }
   if (boss && p.shield <= 0 && bossHit(p.x, p.y, -20)) hurtPlayer();
   for (const k of pickups) {
-    if ((k.x - p.x) ** 2 + (k.y - p.y) ** 2 < 34 * 34) { k.dead = true; applyPickup(k.type); }
+    if (k.type === 'gear' && k.t < 1) continue;
+    if ((k.x - p.x) ** 2 + (k.y - p.y) ** 2 < 34 * 34) { k.dead = true; applyPickup(k.type, k); }
   }
 }
 function dropPickup(x, y, type) { pickups.push({ x, y, type, t: 0 }); }
-function applyPickup(type) {
+function applyPickup(type, k) {
   const p = player;
+  if (type === 'coin') { gear.credits += (k && k.v) || 1; if (limit('coinS', 70)) tone(rand(1500, 1700), 0.05, 'square', 0.02, 600); return; }
+  if (type === 'gear') { if (k && k.gear) { gear.lv[k.gear] = gearLv(k.gear) + 1; SFX.powerup(); floater(p.x, p.y - 46, `${GEAR[k.gear].em} récupéré !`, C.prune, 14); } return; }
   let msg = PICKS[type].msg;
   if (type === 'weapon') { if (p.weapon < 4) p.weapon++; else { addPts(500); msg = 'Déjà au max : +500'; } }
   if (type === 'coffee') p.coffee = 9;
-  if (type === 'battery') { p.shieldCd = 0; if (p.shield > 0) p.shield = 5; }
+  if (type === 'battery') { p.shieldCd = 0; if (p.shield > 0) p.shield = shieldDur(); }
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
   if (type === 'life') p.lives = Math.min(5, p.lives + 1);
   if (type === 'glpi') startGlpi();
   addPts(100);
   ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
+}
+/* =====================================================================
+   SHOP & GEAR (arcade style): credits 🪙 picked up in flight (separate from the score), spent in the shop
+   between levels; gear stacks during the whole game and is reset for each new game. Losing a life costs
+   one piece of gear, dropped as a blinking bonus that can be caught back. Every piece lowers the points
+   multiplier a little (fair ranking), down to ×0.4.
+   ===================================================================== */
+const GEAR = {
+  // weapons (fire together with the main weapon), max level 3
+  staple: { cat: 'w', em: '📎', name: 'Agrafeuse à répétition', desc: 'Tir très rapide depuis les ailes', cost: 15, malus: 0.04, max: 3 },
+  postit: { cat: 'w', em: '🟨', name: 'Lance-post-it', desc: 'Colle les ennemis : ils ralentissent', cost: 20, malus: 0.04, max: 3 },
+  rj45:   { cat: 'w', em: '🔌', name: 'Lasso RJ45', desc: 'Éclair qui saute d’un ennemi à l’autre', cost: 30, malus: 0.07, max: 3 },
+  disk:   { cat: 'w', em: '💾', name: 'Disquettes en éventail', desc: 'Tir très large sur les côtés', cost: 20, malus: 0.05, max: 3 },
+  mouse:  { cat: 'w', em: '🖱️', name: 'Souris boomerang', desc: 'Part, traverse tout, revient', cost: 25, malus: 0.05, max: 3 },
+  laser:  { cat: 'w', em: '🖨️', name: 'Imprimante laser', desc: 'Rayon qui traverse tout (surchauffe)', cost: 40, malus: 0.1, max: 3 },
+  usb:    { cat: 'w', em: '🔑', name: 'Clé USB à tête chercheuse', desc: 'Missiles qui suivent les ennemis', cost: 35, malus: 0.08, max: 3 },
+  mug:    { cat: 'w', em: '☕', name: 'Tasse thermique', desc: 'Explosion de café brûlant autour de vous', cost: 30, malus: 0.07, max: 3 },
+  // options
+  drone:  { cat: 'o', em: '🛰️', name: 'Drone d’escorte', desc: 'Tourne autour de l’avion et bloque les tirs', cost: 25, malus: 0.05, max: 4 },
+  batt:   { cat: 'o', em: '🔋', name: 'Batterie XXL', desc: 'Bouclier SentinelOne 30 % plus long', cost: 15, malus: 0.03, max: 3 },
+  magnet: { cat: 'o', em: '🧲', name: 'Aimant à bonus', desc: 'Attire bonus et crédits', cost: 15, malus: 0.02, max: 2 },
+  fan:    { cat: 'o', em: '🌀', name: 'Ventilateur de PC', desc: 'Souffle les projectiles trop proches', cost: 30, malus: 0.06, max: 2 },
+  bombx:  { cat: 'c', em: '💣', name: 'Licence de super bombe', desc: '+1 bombe tout de suite', cost: 12, malus: 0, max: 99 },
+  reboot: { cat: 'c', em: '🔄', name: 'Redémarrage d’urgence', desc: '+1 patience tout de suite', cost: 30, malus: 0, max: 99 },
+  // looks (no effect on the game, no malus): one trail at a time
+  rainbow: { cat: 'l', em: '🌈', name: 'Traînée arc-en-ciel', desc: 'Pour le style', cost: 6, malus: 0, max: 1 },
+  confetti:{ cat: 'l', em: '🎉', name: 'Traînée de confettis', desc: 'Tous les jours sont des fêtes', cost: 6, malus: 0, max: 1 },
+  hearts:  { cat: 'l', em: '💜', name: 'Traînée de cœurs', desc: 'Le support, c’est l’amour', cost: 6, malus: 0, max: 1 },
+};
+const newGear = () => ({ credits: 0, lv: {}, trail: '', offers: [], deal: '', bonus: '' });
+let gear = newGear();
+const gearLv = k => gear.lv[k] || 0;
+const gearMalus = () => Object.keys(gear.lv).reduce((a, k) => a + (GEAR[k] ? GEAR[k].malus * gear.lv[k] : 0), 0);
+const scoreMul = () => Math.max(0.4, Math.round(planeMul() * (1 - gearMalus()) * 100) / 100);
+const shieldDur = () => 5 * (1 + 0.3 * gearLv('batt'));
+const gearSummary = () => Object.keys(gear.lv).filter(k => gear.lv[k] > 0 && GEAR[k] && GEAR[k].cat !== 'l').map(k => k + gear.lv[k]).join(',');
+function gearPrice(k) { const g = GEAR[k]; return Math.round(g.cost * (1 + 0.6 * gearLv(k)) * (gear.deal === k ? 0.7 : 1)); }
+function makeOffers() {
+  const pool = Object.keys(GEAR).filter(k => gearLv(k) < GEAR[k].max && !(GEAR[k].cat === 'l' && gear.trail === k));
+  const w = pool.filter(k => GEAR[k].cat === 'w'), o = pool.filter(k => GEAR[k].cat !== 'w');
+  const pickN = (arr, n) => { const a = arr.slice(), out = []; while (a.length && out.length < n) out.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return out; };
+  gear.offers = pickN(w, 3).concat(pickN(o, 3));
+  gear.deal = gear.offers.length ? pick(gear.offers) : '';
+}
+function buyGear(k) {
+  const pr = gearPrice(k);
+  if (gear.credits < pr) { SFX.denied(); menuMsg.textContent = `Pas assez de crédits (il faut 🪙 ${pr}).`; return; }
+  gear.credits -= pr;
+  const g = GEAR[k];
+  if (g.cat === 'c') { if (k === 'bombx') player.bombs = Math.min(5 + 3, player.bombs + 1); else player.lives = Math.min(7, player.lives + 1); }
+  else if (g.cat === 'l') gear.trail = k;
+  else gear.lv[k] = gearLv(k) + 1;
+  if (gear.deal === k) gear.deal = '';
+  if (g.cat !== 'c' && gearLv(k) >= g.max || g.cat === 'l') gear.offers = gear.offers.filter(x => x !== k);
+  SFX.coin(); SFX.powerup();
+  menuMsg.textContent = `${g.em} ${g.name}${g.cat === 'w' || g.cat === 'o' ? ' niv. ' + gearLv(k) : ''} : acheté ! (points ${mulLabel(scoreMul())})`;
+  showShopMenu();
+}
+function sellGear(k) {
+  const g = GEAR[k]; if (!gearLv(k)) return;
+  gear.lv[k]--; if (!gear.lv[k]) delete gear.lv[k];
+  const back = Math.round(g.cost * (1 + 0.6 * gearLv(k)) / 2);
+  gear.credits += back; SFX.coin();
+  menuMsg.textContent = `${g.em} ${g.name} revendu : +🪙 ${back}`;
+  showSellMenu();
+}
+let shopFrom = 'clear';
+function openShop() { shopFrom = state; state = 'shop'; menuFor = 'shop'; showShopMenu(); }
+function closeShop() { state = shopFrom; menuFor = state; if (state === 'clear') { endT = DANCE_DUR + 1; showClearMenu(); } }
+function showShopMenu() {
+  const items = gear.offers.map(k => ({ label: `${GEAR[k].em} ${GEAR[k].name.split(' ')[0]}${GEAR[k].cat === 'w' || GEAR[k].cat === 'o' ? ' ' + (gearLv(k) + 1) : ''} · 🪙${gearPrice(k)}${gear.deal === k ? ' 🔥' : ''}`, small: true, secondary: true, fn: () => buyGear(k) }));
+  items.unshift({ label: '↩  Retour', fn: closeShop });
+  if (Object.keys(gear.lv).some(k => GEAR[k].cat !== 'l')) items.push({ label: '💱 Revendre', small: true, secondary: true, fn: showSellMenu });
+  showMenu(items, { perRow: 2 });
+}
+function showSellMenu() {
+  const own = Object.keys(gear.lv).filter(k => gear.lv[k] > 0 && GEAR[k].cat !== 'l');
+  const items = [{ label: '↩  Retour au magasin', fn: showShopMenu }];
+  for (const k of own) items.push({ label: `${GEAR[k].em} ${GEAR[k].name.split(' ')[0]} ${gearLv(k)} · +🪙${Math.round(GEAR[k].cost * (1 + 0.6 * (gearLv(k) - 1)) / 2)}`, small: true, secondary: true, fn: () => sellGear(k) });
+  showMenu(items, { perRow: 2 });
+}
+// credits: dropped by enemies (more by big ones), a rain from bosses
+function dropCredits(x, y, n) { for (let i = 0; i < n; i++) pickups.push({ x: x + rand(-14, 14), y: y + rand(-10, 10), type: 'coin', t: rand(0, 1), v: 1 }); }
+// losing a life costs one piece of gear (weapon or option), dropped as a blinking bonus
+function loseGear(p) {
+  const own = Object.keys(gear.lv).filter(k => gear.lv[k] > 0 && (GEAR[k].cat === 'w' || GEAR[k].cat === 'o'));
+  if (!own.length) return;
+  const k = pick(own);
+  gear.lv[k]--; if (!gear.lv[k]) delete gear.lv[k];
+  const side = p.x < W / 2 ? 1 : -1;
+  pickups.push({ x: p.x + side * 90, y: Math.max(120, p.y - 200), type: 'gear', t: 0, gear: k, life: 7 });
+  floater(p.x, p.y - 64, `${GEAR[k].em} perdu ! Rattrapez-le !`, C.rose, 13);
+}
+// secondary weapons, options and trail, every frame of play
+const zaps = [];
+function nearestEnemy(x, y, maxD, skip) {
+  let best = null, bd = maxD * maxD;
+  for (const e of enemies) { if (e.dead || (skip && skip.has(e))) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+function gearUpdate(dt) {
+  const p = player; if (!p || p.dead) return;
+  const cd = p.gcd || (p.gcd = {}), sc = p.scale || 1, firing = keys.fire || touch.active || isTouch;
+  for (const k in cd) cd[k] -= dt;
+  const shot = (o) => pBullets.push(Object.assign({ rot: 0, spin: 0, r: 9, dmg: 0.6 }, o));
+  let lv;
+  if (firing && (lv = gearLv('staple')) && !(cd.staple > 0)) {
+    cd.staple = 0.1;
+    for (let i = 0; i < lv; i++) { const side = (p.equip + i) % 2 ? 1 : -1; shot({ x: p.x + side * 24 * sc, y: p.y - 6, vx: side * i * 40, vy: -640, em: '📎', size: 14, dmg: 0.35 }); }
+  }
+  if (firing && (lv = gearLv('postit')) && !(cd.postit > 0)) { cd.postit = 1.1 - lv * 0.2; shot({ x: p.x, y: p.y - 30, vx: 0, vy: -420, em: '🟨', size: 18, dmg: 0.6, slow: 2.5 }); }
+  if (firing && (lv = gearLv('disk')) && !(cd.disk > 0)) {
+    cd.disk = 0.55;
+    for (let i = 1; i <= lv + 1; i++) for (const sd of [-1, 1]) { const a = sd * (0.35 + i * 0.16); shot({ x: p.x + sd * 14, y: p.y - 10, vx: Math.sin(a) * 480, vy: -Math.cos(a) * 480, em: '💾', size: 15, dmg: 0.5, spin: 6 }); }
+  }
+  if (firing && (lv = gearLv('mouse')) && !(cd.mouse > 0)) { cd.mouse = 1.6 - lv * 0.25; shot({ x: p.x, y: p.y - 30, vx: 0, vy: -560, em: '🖱️', size: 22, dmg: 0.8 + lv * 0.4, spin: 10, boom: 1, pierce: new Set() }); }
+  if (firing && (lv = gearLv('usb')) && !(cd.usb > 0)) {
+    cd.usb = 1.3 - lv * 0.25;
+    for (const sd of lv >= 2 ? [-1, 1] : [1]) shot({ x: p.x + sd * 18, y: p.y - 10, vx: sd * 120, vy: -320, em: '🔑', size: 18, dmg: 1.4, seek: 1 });
+  }
+  if ((lv = gearLv('rj45')) && !(cd.rj45 > 0)) {
+    let e = nearestEnemy(p.x, p.y, 280);
+    if (e) {
+      cd.rj45 = 1.7 - lv * 0.3;
+      const hit = new Set(); let x = p.x, y = p.y - 20;
+      for (let j = 0; j < 1 + lv && e; j++) { zaps.push({ x1: x, y1: y, x2: e.x, y2: e.y, t: 0.18 }); hit.add(e); damageEnemy(e, 1.6); x = e.x; y = e.y; e = nearestEnemy(x, y, 150, hit); }
+      tone(rand(1800, 2400), 0.06, 'square', 0.02, -900);
+    } else cd.rj45 = 0.3;
+  }
+  if ((lv = gearLv('laser'))) {
+    if (!(cd.laser > -0.7)) cd.laser = 3.4 - lv * 0.5;                   // cycle: charge, then fire for 0.7 s
+    if (cd.laser <= 0) {
+      const half = 10 + lv * 3;
+      for (const e of enemies) if (!e.dead && Math.abs(e.x - p.x) < half + e.r && e.y < p.y) damageEnemy(e, 7 * lv * dt);
+      if (boss && bossHit(p.x, Math.max(30, boss.y))) damageBoss(5 * lv * dt);
+      if (limit('laserS', 200)) tone(rand(900, 1100), 0.12, 'sawtooth', 0.012);
+    }
+  }
+  if ((lv = gearLv('mug')) && !(cd.mug > 0)) {
+    cd.mug = 5.5 - lv;
+    const R = 80 + lv * 20; let any = false;
+    for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < R + e.r) { damageEnemy(e, 2 + lv); any = true; }
+    zaps.push({ ring: R, x1: p.x, y1: p.y, t: 0.35 });
+    if (any) noise(0.3, 0.12, 700);
+  }
+  if ((lv = gearLv('fan')) && !(cd.fan > 0)) {
+    let n = 0; const R = 60 + lv * 15;
+    for (const b of eBullets) if (!b.dead && Math.hypot(b.x - p.x, b.y - p.y) < R) { b.dead = true; n++; }
+    if (n) { eBullets = eBullets.filter(b => !b.dead); cd.fan = 3.2 - lv * 0.6; zaps.push({ ring: R, x1: p.x, y1: p.y, t: 0.25, fan: 1 }); noise(0.25, 0.08, 1800, { type: 'highpass', f1: 600 }); }
+    else cd.fan = 0.2;
+  }
+  if (gear.trail && !(cd.trail > 0)) {
+    cd.trail = 0.06;
+    const em = gear.trail === 'rainbow' ? ['🟥', '🟧', '🟨', '🟩', '🟦', '🟪'][Math.floor(time * 12) % 6] : gear.trail === 'confetti' ? '🎉' : '💜';
+    particles.push({ x: p.x + rand(-6, 6), y: p.y + 26 * sc, vx: rand(-20, 20), vy: 90, t: 0, life: 0.6, em, size: 10 });
+  }
+  for (const z of zaps) z.t -= dt;
+  for (let i = zaps.length - 1; i >= 0; i--) if (zaps[i].t <= 0) zaps.splice(i, 1);
+}
+function gearBullets(dt) {   // special behaviours of the gear projectiles
+  for (const b of pBullets) {
+    if (b.boom) { b.vy += 900 * dt; if (b.vy > 0) { const dx = player.x - b.x; b.vx = clamp(dx * 3, -500, 500); if (b.y > player.y) b.dead = true; } }
+    if (b.seek) {
+      const e = nearestEnemy(b.x, b.y, 400) || (boss ? { x: boss.x, y: boss.y } : null);
+      if (e) { const a = Math.atan2(e.y - b.y, e.x - b.x), cur = Math.atan2(b.vy, b.vx); let d = a - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+        const na = cur + clamp(d, -5 * dt, 5 * dt), sp = Math.min(560, Math.hypot(b.vx, b.vy) + 500 * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
+    }
+  }
+}
+function drawGearFx() {
+  const p = player;
+  for (const z of zaps) {
+    if (z.ring) { ctx.strokeStyle = z.fan ? 'rgba(120,200,255,.6)' : 'rgba(150,90,50,.55)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(z.x1, z.y1, z.ring * (1.2 - z.t), 0, TAU); ctx.stroke(); continue; }
+    ctx.strokeStyle = '#7DD3FF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(z.x1, z.y1);
+    for (let k = 1; k <= 4; k++) ctx.lineTo(z.x1 + (z.x2 - z.x1) * k / 4 + rand(-8, 8), z.y1 + (z.y2 - z.y1) * k / 4 + rand(-8, 8));
+    ctx.stroke();
+  }
+  const lv = gearLv('laser');
+  if (lv && p && !p.dead && p.gcd && p.gcd.laser <= 0) {
+    const half = 10 + lv * 3, g = ctx.createLinearGradient(p.x - half, 0, p.x + half, 0);
+    g.addColorStop(0, 'rgba(255,60,90,0)'); g.addColorStop(0.5, 'rgba(255,80,120,.85)'); g.addColorStop(1, 'rgba(255,60,90,0)');
+    ctx.fillStyle = g; ctx.fillRect(p.x - half, 0, half * 2, p.y - 20);
+  } else if (lv && p && !p.dead && p.gcd && p.gcd.laser < 0.6) { ctx.fillStyle = 'rgba(255,80,120,.25)'; ctx.fillRect(p.x - 2, 0, 4, p.y - 20); }
 }
 /* =====================================================================
    GLPI: curved barrier IN FRONT of the plane only (pickup 'glpi').
@@ -2102,8 +2308,9 @@ function satellites(x, y, s, n, t) {
   }
   return satPts;
 }
+const satCount = id => (planeDef(id).satellites || 0) + ((state === 'play' || state === 'pause') && player && id === player.plane ? gearLv('drone') : 0);
 function satBlock() {
-  const p = player, n = planeDef(p.plane).satellites || 0;
+  const p = player, n = satCount(p.plane);
   if (!n) return;
   const pts = satellites(p.x, p.y, p.scale || 1, n, time);
   let hit = 0;
@@ -2136,7 +2343,7 @@ function drawSatDrone(x, y, s, rot = 0) {
 }
 /* the orbit ring + the drones; behind = only the drones in the upper half (drawn before the plane) */
 function drawSatellites(x, y, s, id, layer) {
-  const n = planeDef(id).satellites || 0;
+  const n = satCount(id);
   if (!n) return;
   if (layer === 'back') {
     ctx.save();
@@ -3189,6 +3396,7 @@ function update(dt) {
   if (state === 'intro') { updateIntro(dt); return; }
   if (state === 'hangar') { updateHangar(dt); return; }
   if (state === 'title' || state === 'boot') { if (pressed.start && primaryAction) primaryAction(); return; }
+  if (state === 'shop') { updateFx(dt); return; }
   if (state === 'pause') { if (pressed.pause) resume(); else if (pressed.start && primaryAction) primaryAction(); return; }
   if (state === 'over' || state === 'clear' || state === 'victory') {
     endT += dt; updateFx(dt);
@@ -3209,6 +3417,7 @@ function update(dt) {
   if (L.onUpdate) { try { L.onUpdate(dt, api); } catch (err) { console.error(err); L.onUpdate = null; } }
 
   updatePlayer(dt);
+  gearUpdate(dt);
   updateGlpi(dt);
   updateBomb(dt);
   updateEnemies(dt);
@@ -3781,7 +3990,7 @@ function drawHUD() {
   if (p.bombs === 0) txt('—', W - 30, by + 9, 12, '#fff', { stroke: false });
   for (let i = 0; i < p.bombs; i++) drawLogo(BOMB_ORDER[(p.bombIdx + i) % 3], W - 28 - i * 25, by + 9, 10);
 
-  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(planeDef(p.plane).scoreMul || 1)} · MATOS NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''}`;
+  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🪙 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
   if (p.coffee > 0) txt(`☕ ${p.coffee.toFixed(0)}s`, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
 
@@ -3854,6 +4063,9 @@ function drawBombFx() {
 }
 function drawPickup(k) {
   const info = PICKS[k.type];
+  if (k.type === 'coin') { emoji('🪙', k.x, k.y, 16, Math.sin(k.t * 6) * 0.5); return; }
+  if (k.type === 'gear' && k.t > k.life - 2.5 && Math.floor(k.t * 10) % 2) return;   // blinking before it disappears
+  if (k.type === 'gear') { ctx.fillStyle = hexA(C.rose, 0.4); ctx.beginPath(); ctx.arc(k.x, k.y, 20, 0, TAU); ctx.fill(); emoji(GEAR[k.gear].em, k.x, k.y, 24); return; }
   const pulse = 1 + Math.sin(k.t * 8) * 0.08;
   ctx.fillStyle = hexA(C.jaune, 0.45);
   ctx.beginPath(); ctx.arc(k.x, k.y, 19 * pulse, 0, TAU); ctx.fill();
@@ -3868,7 +4080,8 @@ function renderPlay() {
   if (L && L.drawUnder) { try { L.drawUnder(ctx, api); } catch (err) { console.error(err); L.drawUnder = null; } }
   for (const e of enemies) drawEnemy(e);
   if (boss) { drawBeam(boss); drawBoss(boss); }
-  for (const b of pBullets) emoji(b.em, b.x, b.y, 20, b.rot);
+  drawGearFx();
+  for (const b of pBullets) emoji(b.em, b.x, b.y, b.size || 20, b.rot);
   for (const b of eBullets) {
     ctx.fillStyle = hexA(C.rose, 0.32);
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 6, 0, TAU); ctx.fill();
@@ -4484,6 +4697,45 @@ function renderDance() {
   txt(dance.caption, W / 2, H * 0.255, 20, '#fff', { font: F_FUN, weight: 700, strokeColor: C.rose, lw: 6 });
   if (t > 1) txt('Toucher pour continuer', W / 2, H - 40, 11, 'rgba(255,255,255,.75)', { stroke: false });
 }
+function renderShop() {   // the shop, on the green screen of the old PC
+  ctx.fillStyle = 'rgba(30,20,30,.72)'; ctx.fillRect(0, 0, W, H);
+  const x = 14, y = 16, w = W - 28, h = Math.max(300, menuTopLogical() - 26 - y);
+  ctx.fillStyle = '#D8D3C7'; rr(x, y, w, h, 14); ctx.fill(); ctx.strokeStyle = '#A39D90'; ctx.lineWidth = 2; ctx.stroke();
+  const sx = x + 10, sy = y + 10, sw = w - 20, sh = h - 20;
+  ctx.fillStyle = '#0B2414'; rr(sx, sy, sw, sh, 12); ctx.fill();
+  ctx.save(); rr(sx, sy, sw, sh, 12); ctx.clip();
+  ctx.font = `400 19px ${F_CRT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(90,255,130,.7)'; ctx.shadowBlur = 5;
+  const put = (t, xx, yy, col = '#7DFF9B', size = 19) => { ctx.font = `400 ${size}px ${F_CRT}`; ctx.fillStyle = col; ctx.fillText(t, xx, yy); };
+  let yy = sy + 20;
+  put('C:\\HELPDESK> MAGASIN.EXE', sx + 12, yy, '#B8FFC8'); yy += 24;
+  put(`CRÉDITS : ${gear.credits} 🪙`, sx + 12, yy, '#FFE07A', 22);
+  ctx.textAlign = 'right'; put(`POINTS ${mulLabel(scoreMul())}`, sx + sw - 12, yy, '#FFE07A', 22); ctx.textAlign = 'left'; yy += 22;
+  if (gear.bonus) { put(gear.bonus, sx + 12, yy, '#3FBF63', 16); yy += 20; }
+  put('— EN RAYON —', sx + 12, yy + 4, '#3FBF63'); yy += 28;
+  for (const k of gear.offers) {
+    const g = GEAR[k], lvTxt = g.cat === 'w' || g.cat === 'o' ? ` NIV.${gearLv(k) + 1}` : '';
+    if (yy > sy + sh - 60) break;
+    ctx.shadowBlur = 0; emoji(g.em, sx + 24, yy + 2, 20); ctx.shadowBlur = 5;
+    put(`${g.name.toUpperCase()}${lvTxt}`, sx + 42, yy, gear.deal === k ? '#FFE07A' : '#7DFF9B', 18);
+    ctx.textAlign = 'right'; put(`${gearPrice(k)} 🪙${gear.deal === k ? ' −30%' : ''}`, sx + sw - 12, yy, gear.credits >= gearPrice(k) ? '#7DFF9B' : '#3F7F55', 18); ctx.textAlign = 'left';
+    put(g.desc + (g.malus ? `  (points −${Math.round(g.malus * 100)} %)` : ''), sx + 42, yy + 17, '#3FBF63', 15);
+    yy += 40;
+  }
+  if (!gear.offers.length) { put('Rayon vide : vous avez tout acheté !', sx + 12, yy, '#7DFF9B'); yy += 30; }
+  const own = Object.keys(gear.lv).filter(k => gear.lv[k] > 0 && GEAR[k].cat !== 'l');
+  if (yy < sy + sh - 40) {
+    put('— VOTRE AVION —', sx + 12, yy + 4, '#3FBF63'); yy += 26;
+    let ox = sx + 12;
+    if (!own.length) put('Aucun équipement pour l’instant.', ox, yy, '#3FBF63', 16);
+    ctx.shadowBlur = 0;
+    for (const k of own) { if (ox > sx + sw - 50) { ox = sx + 12; yy += 26; } emoji(GEAR[k].em, ox + 10, yy, 20); ctx.shadowBlur = 5; put('×' + gear.lv[k], ox + 22, yy + 1, '#B8FFC8', 16); ctx.shadowBlur = 0; ox += 56; }
+    if (gear.trail) emoji(GEAR[gear.trail].em, sx + sw - 24, yy, 20);
+  }
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; for (let k = sy; k < sy + sh; k += 3) ctx.fillRect(sx, k, sw, 1);
+  ctx.restore();
+}
 function renderClear() {
   ctx.fillStyle = 'rgba(151,58,115,.45)'; ctx.fillRect(0, 0, W, H);
   const y0 = 60, rp = (L && L.report) || {};
@@ -4541,6 +4793,7 @@ function render() {
   if (flashFx) { ctx.fillStyle = hexA(flashFx.col, Math.min(0.7, flashFx.t)); ctx.fillRect(0, 0, W, H); }
   if (state === 'pause') renderPause();
   else if (state === 'over' && endT > 0.6) renderOver();
+  else if (state === 'shop') renderShop();
   else if (state === 'clear' && danceOn()) renderDance();
   else if (state === 'clear' && endT > 0.3) renderClear();
   else if (state === 'victory') renderVictory();
@@ -4588,6 +4841,7 @@ if (TEST) window.__hds = {
   get state() { return state; }, get score() { return score; }, get boss() { return boss; }, get player() { return player; },
   get levels() { return LEVELS.map(l => l.name); }, get levelIndex() { return levelIdx; }, get enemies() { return enemies.length; },
   get bullets() { return eBullets.length; }, get lastMail() { return lastMailUrl; }, get time() { return levelTime; },
+  get gear() { return gear; }, scoreMul: () => scoreMul(), openShop: () => openShop(), hurt: () => { if (player) { player.inv = 0; player.shield = 0; hurtPlayer(); } },
   get board() { return board; }, get lastRank() { return lastRank; }, workLock: () => workLock(),
   get panic() { return panic; }, version: GAME_VERSION, build: GAME_BUILD,
   get boardStatus() { return boardStatus; }, get retry() { return retryQ; }, get srv() { return srv; }, sync: () => syncBoard(), rankLine: () => rankLine(),
