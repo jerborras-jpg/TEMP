@@ -463,6 +463,15 @@ const limiter = {};
 function limit(name, ms) { const n = performance.now(); if (limiter[name] && n - limiter[name] < ms) return false; limiter[name] = n; return true; }
 
 const SFX = {
+  // super weapons
+  fibreOn()  { tone(180, 0.55, 'square', 0.035, 1700); tone(360, 0.55, 'sawtooth', 0.02, 2600, 0.05); noise(0.5, 0.06, 4000, { type: 'highpass', f1: 9000, delay: 0.35 });
+               [1568, 2093, 2637].forEach((f, i) => tone(f, 0.09, 'square', 0.025, 0, 0.55 + i * 0.06)); },
+  fibreHum() { if (!limit('fibreHum', 95)) return; const f = 220 + Math.sin(time * 9) * 25; tone(f, 0.12, 'sawtooth', 0.022, rand(-20, 20)); tone(f * 2.01, 0.12, 'square', 0.009); tone(rand(3000, 4200), 0.03, 'sine', 0.008); },
+  fibreOff() { tone(1400, 0.5, 'sawtooth', 0.025, -1300); noise(0.25, 0.05, 1500, { delay: 0.1 }); },
+  lockOn()   { [0, 0.11, 0.22].forEach(d => tone(1250, 0.06, 'square', 0.03, 0, d)); tone(1850, 0.3, 'square', 0.03, 0, 0.34); },
+  missileGo(){ if (!limit('missileGo', 120)) return; noise(0.32, 0.09, 5000, { type: 'highpass', f1: 700 }); tone(140, 0.18, 'square', 0.03, -80); tone(rand(500, 650), 0.25, 'sawtooth', 0.012, -350); },
+  missileHit(){ if (!limit('missileHit', 90)) return; noise(0.35, 0.16, 600); tone(110, 0.3, 'sine', 0.08, -70); },
+
   shoot()   { if (limit('shoot', 110)) tone(rand(820, 980), 0.05, 'square', 0.014, -400); },
   hit()     { if (limit('hit', 60)) tone(240, 0.05, 'square', 0.025, -80); },
   boom()    { if (!limit('boom', 40)) return; noise(0.35, 0.16, 1500); tone(rand(500, 900), 0.08, 'sine', 0.04, -300); },
@@ -756,7 +765,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.5', GAME_BUILD = '07/12/2026';
+const GAME_VERSION = '5.5.1', GAME_BUILD = '07/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -2035,7 +2044,7 @@ function collisions() {
       if (dx * dx + dy * dy < rs * rs) {
         if (b.pierce) { if (b.pierce.has(e)) continue; b.pierce.add(e); } else b.dead = true;
         if (b.slow) e.slowT = b.slow;
-        if (b.blast) { explosion(b.x, b.y, 12, C.jaune); for (const o of enemies) if (o !== e && !o.dead && Math.hypot(o.x - b.x, o.y - b.y) < 50) damageEnemy(o, 1.5); }
+        if (b.blast) { explosion(b.x, b.y, 12, C.jaune); SFX.missileHit(); for (const o of enemies) if (o !== e && !o.dead && Math.hypot(o.x - b.x, o.y - b.y) < 50) damageEnemy(o, 1.5); }
         damageEnemy(e, b.dmg || 1); sparkle(b.x, b.y, C.jaune, 2); if (!b.pierce) break;
       }
     }
@@ -2082,7 +2091,7 @@ function applyPickup(type, k) {
   if (type === 'fibre') { p.fibre = 10; shake = Math.max(shake, 0.25); }
   if (type === 'missile') p.missile = 10;
   addPts(100);
-  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.powerup, missile: SFX.powerup })[type]();
+  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
 /* =====================================================================
@@ -2198,15 +2207,15 @@ function gearUpdate(dt) {
       if (boss && bossHit(bx, Math.max(40, boss.y))) damageBoss(14 * dt);
     }
     for (const b of eBullets) if (!b.dead && b.y < p.y && FIBRE_X.some(ox => Math.abs(b.x - (p.x + ox * sc)) < 8 + b.r)) b.dead = true;   // the beams burn the projectiles too
-    if (limit('fibreS', 160)) tone(rand(1300, 1500), 0.14, 'sawtooth', 0.012, 200);
-    if (p.fibre <= 0) { p.fibre = 0; floater(p.x, p.y - 50, 'Fibre coupée (un tractopelle)', C.prune, 12); }
+    SFX.fibreHum();
+    if (p.fibre <= 0) { p.fibre = 0; SFX.fibreOff(); floater(p.x, p.y - 50, 'Fibre coupée (un tractopelle)', C.prune, 12); }
   }
   if (p.missile > 0) {
     p.missile -= dt;
     if (!(cd.missile > 0)) {
       cd.missile = 0.32;
       for (const sd of [-1, 1]) pBullets.push({ x: p.x + sd * 20 * sc, y: p.y, vx: sd * 220, vy: -160, em: '🚀', size: 22, r: 10, dmg: 3, rot: 0, spin: 0, seek: 1, nose: 1, blast: 1 });
-      noise(0.18, 0.08, 900, { type: 'bandpass', f1: 300 });
+      SFX.missileGo();
     }
     if (p.missile <= 0) { p.missile = 0; floater(p.x, p.y - 50, 'Plus de missiles', C.prune, 12); }
   }

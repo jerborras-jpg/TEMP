@@ -3,6 +3,7 @@
 The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
 (shown on the home screen and in the score email). Bump `VERSION` for every published release.
 
+- **5.5.1** (07/12/2026) — Sons propres aux super-armes : montée en charge à l'activation de la Fibre optique, bourdonnement électrique des lasers, extinction en descente ; bips de verrouillage au ramassage des missiles, « fwoosh » à chaque lancement, explosion sourde à l'impact.
 - **5.5** (07/12/2026) — Deux super-armes à gagner en cours de partie, actives 10 secondes : 🔆 « Fibre optique » (trois lasers surpuissants qui traversent tout et brûlent les projectiles) et 🚀 missiles air-air (salves de missiles à tête chercheuse qui explosent à l'impact). Elles tombent au hasard des ennemis, et l'une des deux est garantie à chaque niveau ; minuteur affiché en bas de l'écran.
 - **5.4.2** (07/12/2026) — Pièces d'or partout : dans le bandeau du jeu, sur l'écran du magasin et sur les boutons (pièce dorée « C »), à la place du rond jaune.
 - **5.4.1** (07/12/2026) — Crédits bien visibles : pièces d'or dessinées (brillantes, qui tournent, avec un halo jaune) au lieu de l'emoji gris ; symbole 🟡 dans le bandeau et le magasin.
