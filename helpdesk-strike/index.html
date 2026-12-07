@@ -667,7 +667,7 @@ const PICKS = {
   bomb:    { em:'💣', w:12, msg:'+1 SUPER BOMBE' },
   life:    { em:'🍕', w:8,  msg:'PIZZA ! +1 PATIENCE' },
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
-  coin:    { em:'🪙', w:0, msg:'' },
+  coin:    { em:'🟡', w:0, msg:'' },
   gear:    { em:'🧰', w:0, msg:'Équipement récupéré !' },
 };
 
@@ -738,7 +738,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.4', GAME_BUILD = '07/12/2026';
+const GAME_VERSION = '5.4.1', GAME_BUILD = '07/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -1271,7 +1271,7 @@ function levelClear() {
   state = 'clear'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win(); Voice.stop();
   document.body.classList.remove('playing');
   const bn = (stats.hits === 0 ? 10 : 0) + (stats.bombs === 0 ? 5 : 0);
-  gear.credits += bn; gear.bonus = bn ? `Bonus de fin de niveau : +🪙 ${bn}${stats.hits === 0 ? ' (aucun dégât)' : ''}${stats.bombs === 0 ? ' (sans bombe)' : ''}` : '';
+  gear.credits += bn; gear.bonus = bn ? `Bonus de fin de niveau : +🟡 ${bn}${stats.hits === 0 ? ' (aucun dégât)' : ''}${stats.bombs === 0 ? ' (sans bombe)' : ''}` : '';
   makeOffers();
   startDance();
 }
@@ -1345,7 +1345,7 @@ function showClearMenu() {
   const last = levelIdx >= LEVELS.length - 1;
   showMenu([
     last ? { label: '🏆  Voir le final', fn: finishGame } : { label: `▶  Niveau ${levelIdx + 2} : ${LEVELS[levelIdx + 1].name}`, fn: nextLevel },
-    ...(last ? [] : [{ label: `🛒  Magasin · 🪙 ${gear.credits}`, fn: openShop }]),
+    ...(last ? [] : [{ label: `🛒  Magasin · 🟡 ${gear.credits}`, fn: openShop }]),
     { label: '✉️ Envoyer', small: true, fn: sendScores },
     { label: '🏆 Tableau', small: true, fn: () => goTitle('scores') },
     { label: '🏠 Menu', small: true, fn: () => goTitle() },
@@ -2063,7 +2063,7 @@ function applyPickup(type, k) {
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
 /* =====================================================================
-   SHOP & GEAR (arcade style): credits 🪙 picked up in flight (separate from the score), spent in the shop
+   SHOP & GEAR (arcade style): credits 🟡 picked up in flight (separate from the score), spent in the shop
    between levels; gear stacks during the whole game and is reset for each new game. Losing a life costs
    one piece of gear, dropped as a blinking bonus that can be caught back. Every piece lowers the points
    multiplier a little (fair ranking), down to ×0.4.
@@ -2107,7 +2107,7 @@ function makeOffers() {
 }
 function buyGear(k) {
   const pr = gearPrice(k);
-  if (gear.credits < pr) { SFX.denied(); menuMsg.textContent = `Pas assez de crédits (il faut 🪙 ${pr}).`; return; }
+  if (gear.credits < pr) { SFX.denied(); menuMsg.textContent = `Pas assez de crédits (il faut 🟡 ${pr}).`; return; }
   gear.credits -= pr;
   const g = GEAR[k];
   if (g.cat === 'c') { if (k === 'bombx') player.bombs = Math.min(5 + 3, player.bombs + 1); else player.lives = Math.min(7, player.lives + 1); }
@@ -2124,14 +2124,14 @@ function sellGear(k) {
   gear.lv[k]--; if (!gear.lv[k]) delete gear.lv[k];
   const back = Math.round(g.cost * (1 + 0.6 * gearLv(k)) / 2);
   gear.credits += back; SFX.coin();
-  menuMsg.textContent = `${g.em} ${g.name} revendu : +🪙 ${back}`;
+  menuMsg.textContent = `${g.em} ${g.name} revendu : +🟡 ${back}`;
   showSellMenu();
 }
 let shopFrom = 'clear';
 function openShop() { shopFrom = state; state = 'shop'; menuFor = 'shop'; showShopMenu(); }
 function closeShop() { state = shopFrom; menuFor = state; if (state === 'clear') { endT = DANCE_DUR + 1; showClearMenu(); } }
 function showShopMenu() {
-  const items = gear.offers.map(k => ({ label: `${GEAR[k].em} ${GEAR[k].name.split(' ')[0]}${GEAR[k].cat === 'w' || GEAR[k].cat === 'o' ? ' ' + (gearLv(k) + 1) : ''} · 🪙${gearPrice(k)}${gear.deal === k ? ' 🔥' : ''}`, small: true, secondary: true, fn: () => buyGear(k) }));
+  const items = gear.offers.map(k => ({ label: `${GEAR[k].em} ${GEAR[k].name.split(' ')[0]}${GEAR[k].cat === 'w' || GEAR[k].cat === 'o' ? ' ' + (gearLv(k) + 1) : ''} · 🟡${gearPrice(k)}${gear.deal === k ? ' 🔥' : ''}`, small: true, secondary: true, fn: () => buyGear(k) }));
   items.unshift({ label: '↩  Retour', fn: closeShop });
   if (Object.keys(gear.lv).some(k => GEAR[k].cat !== 'l')) items.push({ label: '💱 Revendre', small: true, secondary: true, fn: showSellMenu });
   showMenu(items, { perRow: 2 });
@@ -2139,7 +2139,7 @@ function showShopMenu() {
 function showSellMenu() {
   const own = Object.keys(gear.lv).filter(k => gear.lv[k] > 0 && GEAR[k].cat !== 'l');
   const items = [{ label: '↩  Retour au magasin', fn: showShopMenu }];
-  for (const k of own) items.push({ label: `${GEAR[k].em} ${GEAR[k].name.split(' ')[0]} ${gearLv(k)} · +🪙${Math.round(GEAR[k].cost * (1 + 0.6 * (gearLv(k) - 1)) / 2)}`, small: true, secondary: true, fn: () => sellGear(k) });
+  for (const k of own) items.push({ label: `${GEAR[k].em} ${GEAR[k].name.split(' ')[0]} ${gearLv(k)} · +🟡${Math.round(GEAR[k].cost * (1 + 0.6 * (gearLv(k) - 1)) / 2)}`, small: true, secondary: true, fn: () => sellGear(k) });
   showMenu(items, { perRow: 2 });
 }
 // credits: dropped by enemies (more by big ones), a rain from bosses
@@ -3990,7 +3990,7 @@ function drawHUD() {
   if (p.bombs === 0) txt('—', W - 30, by + 9, 12, '#fff', { stroke: false });
   for (let i = 0; i < p.bombs; i++) drawLogo(BOMB_ORDER[(p.bombIdx + i) % 3], W - 28 - i * 25, by + 9, 10);
 
-  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🪙 ${gear.credits}`;
+  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🟡 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
   if (p.coffee > 0) txt(`☕ ${p.coffee.toFixed(0)}s`, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
 
@@ -4061,9 +4061,23 @@ function drawBombFx() {
   txt(info.sub, W / 2, H * 0.42 + 156, 15, C.prune, { font: F_FUN, weight: 700, lw: 5 });
   ctx.restore();
 }
+function drawCoin(x, y, r, t) {   // shiny gold credit that spins (well visible on every phone, unlike the coin emoji)
+  const sx = Math.max(0.45, Math.abs(Math.cos(t * 2.2)));
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(251,195,3,.35)'; ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, TAU); ctx.fill();   // glow
+  ctx.scale(sx, 1);
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.4, 1, 0, 0, r);
+  g.addColorStop(0, '#FFF6B0'); g.addColorStop(0.55, '#FBC303'); g.addColorStop(1, '#C98A00');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#8A5A00'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(138,90,0,.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, TAU); ctx.stroke();
+  if (sx > 0.5) { ctx.fillStyle = '#8A5A00'; ctx.font = `800 ${Math.round(r * 1.1)}px ${F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('C', 0, 1); }
+  ctx.restore();
+  if (Math.sin(t * 5) > 0.92) emoji('✨', x + r * 0.7, y - r * 0.8, 10);
+}
 function drawPickup(k) {
   const info = PICKS[k.type];
-  if (k.type === 'coin') { emoji('🪙', k.x, k.y, 16, Math.sin(k.t * 6) * 0.5); return; }
+  if (k.type === 'coin') { drawCoin(k.x, k.y, 11, k.t); return; }
   if (k.type === 'gear' && k.t > k.life - 2.5 && Math.floor(k.t * 10) % 2) return;   // blinking before it disappears
   if (k.type === 'gear') { ctx.fillStyle = hexA(C.rose, 0.4); ctx.beginPath(); ctx.arc(k.x, k.y, 20, 0, TAU); ctx.fill(); emoji(GEAR[k.gear].em, k.x, k.y, 24); return; }
   const pulse = 1 + Math.sin(k.t * 8) * 0.08;
@@ -4709,7 +4723,7 @@ function renderShop() {   // the shop, on the green screen of the old PC
   const put = (t, xx, yy, col = '#7DFF9B', size = 19) => { ctx.font = `400 ${size}px ${F_CRT}`; ctx.fillStyle = col; ctx.fillText(t, xx, yy); };
   let yy = sy + 20;
   put('C:\\HELPDESK> MAGASIN.EXE', sx + 12, yy, '#B8FFC8'); yy += 24;
-  put(`CRÉDITS : ${gear.credits} 🪙`, sx + 12, yy, '#FFE07A', 22);
+  put(`CRÉDITS : ${gear.credits} 🟡`, sx + 12, yy, '#FFE07A', 22);
   ctx.textAlign = 'right'; put(`POINTS ${mulLabel(scoreMul())}`, sx + sw - 12, yy, '#FFE07A', 22); ctx.textAlign = 'left'; yy += 22;
   if (gear.bonus) { put(gear.bonus, sx + 12, yy, '#3FBF63', 16); yy += 20; }
   put('— EN RAYON —', sx + 12, yy + 4, '#3FBF63'); yy += 28;
@@ -4718,7 +4732,7 @@ function renderShop() {   // the shop, on the green screen of the old PC
     if (yy > sy + sh - 60) break;
     ctx.shadowBlur = 0; emoji(g.em, sx + 24, yy + 2, 20); ctx.shadowBlur = 5;
     put(`${g.name.toUpperCase()}${lvTxt}`, sx + 42, yy, gear.deal === k ? '#FFE07A' : '#7DFF9B', 18);
-    ctx.textAlign = 'right'; put(`${gearPrice(k)} 🪙${gear.deal === k ? ' −30%' : ''}`, sx + sw - 12, yy, gear.credits >= gearPrice(k) ? '#7DFF9B' : '#3F7F55', 18); ctx.textAlign = 'left';
+    ctx.textAlign = 'right'; put(`${gearPrice(k)} 🟡${gear.deal === k ? ' −30%' : ''}`, sx + sw - 12, yy, gear.credits >= gearPrice(k) ? '#7DFF9B' : '#3F7F55', 18); ctx.textAlign = 'left';
     put(g.desc + (g.malus ? `  (points −${Math.round(g.malus * 100)} %)` : ''), sx + 42, yy + 17, '#3FBF63', 15);
     yy += 40;
   }
