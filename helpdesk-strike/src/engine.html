@@ -3545,10 +3545,30 @@ function propeller(g, y, r, blades, col) {
   }
   g.lineCap = 'butt';
 }
+/* afterburner (like a modern fighter jet): long flickering plume, blue-violet cone at the nozzle,
+   white-hot core and shock diamonds along the axis */
 function jetFlame(g, x, y, w, len) {
-  const l = len * (0.8 + 0.25 * Math.sin(time * 47 + x * 3) + 0.1 * Math.sin(time * 31));
-  g.fillStyle = hexA(C.rose, 0.85); g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y + l * 1.4, x + w, y); g.fill();
-  g.fillStyle = C.jaune; g.beginPath(); g.moveTo(x - w * 0.55, y); g.quadraticCurveTo(x, y + l * 0.8, x + w * 0.55, y); g.fill();
+  const fl = 0.85 + 0.2 * Math.sin(time * 47 + x * 3) + 0.08 * Math.sin(time * 31 + x);
+  const L = len * 3.4 * fl, W2 = w * 1.3;
+  // glow
+  g.fillStyle = 'rgba(255,140,40,.18)'; g.beginPath(); g.ellipse(x, y + L * 0.45, W2 * 2.2, L * 0.6, 0, 0, TAU); g.fill();
+  // outer plume (orange -> red, fading)
+  let gr = g.createLinearGradient(0, y, 0, y + L * 1.25);
+  gr.addColorStop(0, 'rgba(255,170,40,.95)'); gr.addColorStop(0.55, 'rgba(255,90,40,.75)'); gr.addColorStop(1, 'rgba(255,40,60,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(x - W2, y); g.bezierCurveTo(x - W2 * 1.1, y + L * 0.5, x - W2 * 0.3, y + L, x, y + L * 1.25);
+  g.bezierCurveTo(x + W2 * 0.3, y + L, x + W2 * 1.1, y + L * 0.5, x + W2, y); g.closePath(); g.fill();
+  // inner flame (yellow -> white)
+  gr = g.createLinearGradient(0, y, 0, y + L * 0.8);
+  gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(0.5, 'rgba(255,220,80,.95)'); gr.addColorStop(1, 'rgba(255,200,60,0)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(x - w * 0.7, y); g.quadraticCurveTo(x, y + L * 0.95, x + w * 0.7, y); g.fill();
+  // blue-violet cone right at the nozzle
+  g.fillStyle = 'rgba(120,110,255,.85)'; g.beginPath(); g.moveTo(x - w * 0.75, y); g.quadraticCurveTo(x, y + L * 0.3, x + w * 0.75, y); g.fill();
+  // shock diamonds
+  for (let k = 1; k <= 3; k++) {
+    const dy = y + L * (0.18 + k * 0.17), r = w * (0.55 - k * 0.08);
+    g.fillStyle = `rgba(255,255,255,${0.9 - k * 0.2})`; g.beginPath();
+    g.moveTo(x, dy - r * 1.6); g.lineTo(x + r, dy); g.lineTo(x, dy + r * 1.6); g.lineTo(x - r, dy); g.closePath(); g.fill();
+  }
 }
 function wifiMark(g, x, y) {
   g.strokeStyle = C.rose; g.fillStyle = C.rose; g.lineWidth = 1.8; g.lineCap = 'round';
@@ -3611,6 +3631,7 @@ const PLANE_DESIGNS = {
   heavy: { cockpit: -33, draw(g, sh) {
     wingPair(g, sh, [[7, -13], [52, 9], [52, 16], [7, 9]], C.jaune);
     wingPair(g, sh, [[6, 28], [22, 38], [22, 42], [6, 39]], C.jaune);
+    if (!sh) for (const [x, y] of [[22, -6], [38, 2], [-22, -6], [-38, 2]]) jetFlame(g, x, y + 9, 2.4, 5);
     for (const [x, y] of [[22, -6], [38, 2], [-22, -6], [-38, 2]]) { rr(x - 3.5, y - 8, 7, 17, 3.5, g); paint(g, sh, C.rose, C.prune, 1.5); }
     rr(-8.5, -44, 17, 88, 8.5, g); paint(g, sh, C.prune, C.prune2, 1.5);
     if (sh) return;
@@ -3643,6 +3664,7 @@ const PLANE_DESIGNS = {
      blue teardrop tank, saddle (the pilot sits on it), luggage rack, rear wheel, chrome exhaust puffing smoke, short swept wings */
   mobylette: { cockpit: 2, draw(g, sh) {
     const BLEU = '#2F6FE0', CHROME = '#C9CED6';
+    if (!sh) jetFlame(g, 11, 38, 2.6, 6);   // « à réaction » : the exhaust spits an afterburner
     if (!sh) {   // two-stroke smoke puffs behind the exhaust
       for (let i = 0; i < 4; i++) {
         const k = (time * 2.6 + i / 4) % 1;
