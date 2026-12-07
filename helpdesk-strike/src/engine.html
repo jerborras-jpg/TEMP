@@ -120,7 +120,7 @@ kbd { display:inline-block; min-width:22px; padding:0 7px; border-radius:500px; 
   border-color:#F3EEE0 #D3CDBB #A69F8C #DDD7C6; background:radial-gradient(ellipse at 50% 35%, #FBF8EF 0%, #ECE7D9 60%, #DED8C8 100%); }
 #menu.retro #menuButtons button[data-k]::before { content:attr(data-k); position:absolute; right:12px; bottom:6px;
   font:700 18px Montserrat,sans-serif; color:#6E685C; letter-spacing:0; }
-#menu.retro #menuButtons .row button { font-size:12px; padding:12px 9px 5px; }
+#menu.retro #menuButtons .row button { font-size:12px; padding:12px 9px 5px; flex:1 1 0; min-width:0; white-space:nowrap; letter-spacing:.4px; }
 #menu.retro #menuButtons button:active { transform:translateY(3px); border-bottom-width:7px; box-shadow:0 1px 0 #7F7A6F, 0 2px 4px rgba(50,35,40,.25); }
 #menu.retro #menuMsg { background:#0E2A17; color:#7DFF9B; font:400 16px VT323,"Courier New",monospace; border-radius:8px; }
 #menu.retro #menuMsg:not(:empty) { border:2px solid #8F897C; }
@@ -1318,7 +1318,7 @@ function showTitleMenu() {
   const items = [{ label: lk ? `Fermé jusqu'à ${lk.until}` : 'Nouvelle partie', key: lk ? '' : '↵', fn: () => playIntro(0) }];
   if (unlocked > 1 && LEVELS[unlocked - 1]) items.push({ label: `Continuer : niveau ${unlocked}`, fn: () => playIntro(unlocked - 1) });
   items.push(titleView === 'scores'
-    ? { label: 'Usagers', small: true, secondary: true, fn() { titleView = 'roster'; showTitleMenu(); } }
+    ? { label: 'Utilisateurs', small: true, secondary: true, fn() { titleView = 'roster'; showTitleMenu(); } }
     : { label: 'Classement', small: true, secondary: true, fn() { titleView = 'scores'; showTitleMenu(); } });
   if (Object.keys(best).length) items.push({ label: 'Envoyer', small: true, secondary: true, fn: sendScores });
   items.push({ label: 'Son : ' + ['tout', 'bruitages', 'coupé'][soundMode], small: true, secondary: true,
@@ -4072,7 +4072,7 @@ function renderTitle() {
   if (titleView === 'scores') drawCrtStation(top + 172);   // the scoreboard on a 90s PC (monitor, desktop unit, keyboard)
   else {
     panel(26, top + 180, W - 52, ph);
-    txt('LES USAGERS (ils ne pensent pas à mal)', W / 2, top + 204, 11, C.rose, { stroke: false });
+    txt('LES UTILISATEURS (ils ne pensent pas à mal)', W / 2, top + 204, 11, C.rose, { stroke: false });
     ROSTER.forEach(([k, desc, atk], i) => {
       const y = top + 232 + i * 30, d = ET[k];
       if (y + 16 > top + 180 + ph) return;
@@ -4311,7 +4311,7 @@ function renderOver() {
   ctx.font = `800 12px ${F_UI}`;
   txt(lvl, W / 2, y0 + 238, ctx.measureText(lvl).width > W - 90 ? 10 : 12, C.texte, { stroke: false });
   txt(`SCORE : ${fmt(score)}`, W / 2, y0 + 266, 20, C.texte, { stroke: false });
-  txt(`Usagers dépannés : ${stats.kills}  •  Menaces bloquées : ${stats.blocked}`, W / 2, y0 + 294, 11, C.texte, { stroke: false });
+  txt(`Utilisateurs dépannés : ${stats.kills}  •  Menaces bloquées : ${stats.blocked}`, W / 2, y0 + 294, 11, C.texte, { stroke: false });
   const rl = rankLine();
   if (rl) wrapTxt(rl, W / 2, y0 + 318, W - 90, 11, C.rose);
 }
@@ -4324,7 +4324,7 @@ function renderClear() {
   ctx.fillStyle = C.pale; rr(42, y0 + 100, W - 84, 252, 14); ctx.fill();
   txt(`RAPPORT D'INTERVENTION #${String(levelIdx + 1).padStart(4, '0')}  ·  ✈ ${planeDef(player && player.plane).name.toUpperCase()}`, W / 2, y0 + 120, 12, C.prune, { stroke: false });
   const rows = [
-    ['Usagers dépannés', String(stats.kills)],
+    ['Utilisateurs dépannés', String(stats.kills)],
     ['Menaces bloquées (S1)', String(stats.blocked)],
     ['Super bombes déployées', String(stats.bombs)],
     ['Points du niveau', fmt(score - levelStartScore)],
@@ -4335,7 +4335,7 @@ function renderClear() {
     ctx.font = `800 11px ${F_UI}`;
     txt(v, W - 58, y, ctx.measureText(v).width > 190 ? 9 : 11, C.prune, { align: 'right', stroke: false });
   });
-  txt(`Satisfaction usager : ${'⭐'.repeat(rp.stars || 5)}`, W / 2, y0 + 316, 12, C.texte, { stroke: false });
+  txt(`Satisfaction utilisateur : ${'⭐'.repeat(rp.stars || 5)}`, W / 2, y0 + 316, 12, C.texte, { stroke: false });
   wrapTxt(rp.quote || '« Merci ! »', W / 2, y0 + 340, W - 110, 13, C.rose);
   txt(`SCORE TOTAL : ${fmt(score)}`, W / 2, y0 + 392, 24, C.prune, { font: F_TITLE, weight: 400, stroke: false });
   const rl = rankLine();
