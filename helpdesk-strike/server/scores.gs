@@ -15,8 +15,7 @@
  *  Version : « Nouvelle version » (l'URL reste la même).
  *
  * ANTI-TRICHE (le score n'est jamais pris tel quel) :
- *  - Le serveur ouvre chaque partie (heure officielle de Paris : refus pendant les heures de bureau)
- *    et chronomètre lui-même la partie.
+ *  - Le serveur ouvre chaque partie et la chronomètre lui-même (plus de limitation horaire depuis le 07/12/2026).
  *  - Chaque niveau terminé est envoyé séparément et vérifié : ordre des niveaux, une seule fois,
  *    score du niveau plafonné, durée minimale du niveau, temps réel écoulé côté serveur
  *    cohérent avec le temps de jeu (impossible d'accélérer le jeu).
@@ -46,7 +45,8 @@ const CAP =  [70000, 70000, 80000, 75000, 75000, 75000, 70000, 70000, 76000, 600
   101000, 157000, 104000, 126000, 114000, 136000, 114000, 122000, 131000, 203000];
 const FLAG = [42000, 44000, 50000, 47000, 46000, 47000, 44000, 45000, 48000, 36000, 68000,
   63000, 98000, 65000, 79000, 71000, 85000, 71000, 76000, 82000, 127000];
-const WORK_SLOTS = [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]];
+// Plus de limitation horaire (07/12/2026). Pour la remettre : [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]]
+const WORK_SLOTS = [];
 const RUN_MAX_HOURS = 6;
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 

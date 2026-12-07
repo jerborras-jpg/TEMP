@@ -1,4 +1,4 @@
-// Office hours + scoreboard test: node tools/test_rules.js <file.html> <captures folder>
+// No office-hours lock any more + scoreboard test: node tools/test_rules.js <file.html> <captures folder>
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 (async () => {
@@ -19,42 +19,29 @@ const path = require('path'), fs = require('fs');
   const lock = t => p.evaluate(t => { window.__hdsTest = true; window.__hdsScoreApi = '';  /* offline mode: no real server during tests */ window.__hdsFakeNow = t; return window.__hds.workLock(); }, t);
 
   // 1) office hours boundaries
-  const cases = [['2026-12-07T07:59:00', false], ['2026-12-07T08:00:00', true], ['2026-12-07T11:59:00', true], ['2026-12-07T12:00:00', false],
-    ['2026-12-07T13:29:00', false], ['2026-12-07T13:30:00', true], ['2026-12-07T17:29:00', true], ['2026-12-07T17:30:00', false],
-    ['2026-12-11T16:00:00', true], ['2026-12-12T10:00:00', false], ['2026-12-13T15:00:00', false]];
+  const cases = [['2026-12-07T07:59:00', false], ['2026-12-07T08:00:00', false], ['2026-12-07T11:59:00', false], ['2026-12-07T12:00:00', false],
+    ['2026-12-07T13:30:00', false], ['2026-12-07T17:29:00', false], ['2026-12-11T16:00:00', false], ['2026-12-12T10:00:00', false]];
   for (const [t, exp] of cases) { const r = await lock(t); check(`créneau ${t} bloqué=${exp}`, !!r === exp, r); }
 
-  // 2) title screen during office hours: refused
+  // 2) Monday 10:00 (formerly office hours): the game is open
   await setNow('2026-12-07T10:00:00');
   await p.fill('#nameInput', 'Quentin');
-  const lbl = await p.evaluate(() => document.querySelector('#menuButtons button').textContent);
-  check('bouton titre fermé', /Fermé jusqu'à 12h00/.test(lbl), lbl);
-  await p.click('#menuButtons button'); await p.waitForTimeout(300);
-  check('partie refusée en heures de bureau', (await st()) === 'title', await p.evaluate(() => document.getElementById('menuMsg').textContent));
-  await p.screenshot({ path: `${outDir}/1-titre-ferme.png` });
-
-  // 3) lunch break: allowed
-  await setNow('2026-12-07T12:30:00');
+  await p.screenshot({ path: `${outDir}/1-titre-lundi-10h.png` });
   const lbl2 = await p.evaluate(() => document.querySelector('#menuButtons button').textContent);
-  check('bouton titre rouvert à midi', /Nouvelle partie/.test(lbl2), lbl2);
+  check('bouton titre ouvert lundi 10h', /Nouvelle partie/.test(lbl2), lbl2);
   await p.click('#menuButtons button'); await p.waitForTimeout(500);
   check('hangar avant la partie', (await st()) === 'hangar');
   await p.click('#menuButtons button'); await p.waitForTimeout(500);   // hangar (plane choice): take off with the remembered plane
-  check('partie lancée à 12h30', (await st()) === 'play');
+  check('partie lancée lundi 10h', (await st()) === 'play');
   await p.evaluate(() => window.__hds.god(true));
   await p.waitForTimeout(1500);
 
-  // 4) 13:30 arrives mid-game: automatic pause, resume refused
+  // 4) 13:30 arrives mid-game: no automatic pause any more
   await setNow('2026-12-07T13:30:00');
-  check('pause auto à 13h30', (await st()) === 'pause');
-  await p.screenshot({ path: `${outDir}/2-pause-travail.png` });
-  await p.click('#menuButtons button'); await p.waitForTimeout(300);
-  check('reprise refusée', (await st()) === 'pause');
+  check('pas de pause auto à 13h30', (await st()) === 'play');
+  await p.screenshot({ path: `${outDir}/2-en-jeu-13h30.png` });
 
-  // 5) evening: resume, then finish the level -> scoreboard
-  await setNow('2026-12-07T18:05:00');
-  await p.click('#menuButtons button'); await p.waitForTimeout(300);
-  check('reprise à 18h05', (await st()) === 'play');
+  // 5) finish the level -> scoreboard
   await p.evaluate(() => { window.__hdsTimeScale = 6; window.__hds.skipTo(85); });
   for (let k = 0; k < 60 && !(await p.evaluate(() => !!window.__hds.boss)); k++) await p.waitForTimeout(200);
   await p.evaluate(() => { window.__hdsTimeScale = 1; }); await p.waitForTimeout(2500);
@@ -85,9 +72,10 @@ const path = require('path'), fs = require('fs');
   await p.evaluate(() => window.__hds.send()); await p.waitForTimeout(200);
   const body = decodeURIComponent((await p.evaluate(() => window.__hds.lastMail)).split('&body=')[1] || '');
   check('e-mail contient le tableau', /Tableau des scores/.test(body) && /Ginette/.test(body), body.split('\n').slice(0, 18).join('\n'));
-  // office hours on the title in scoreboard view
+  // title in scoreboard view on a weekday morning: open
   await setNow('2026-12-08T09:15:00');
-  await p.screenshot({ path: `${outDir}/6-titre-ferme-tableau.png` });
+  check('accueil ouvert mardi 9h15', !(await p.evaluate(() => window.__hds.workLock())));
+  await p.screenshot({ path: `${outDir}/6-titre-tableau-mardi.png` });
 
   console.log(JSON.stringify({ ok: errors.length === 0 && checks.every(x => x.ok), checks, errors: errors.slice(0, 20) }, null, 1));
   await b.close();

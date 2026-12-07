@@ -55,7 +55,7 @@ check('formule dans le nom neutralisée', r.ok && !String(r.name).startsWith('='
 // office hours (Paris time)
 S.clock.set('2026-12-07T10:00:00+01:00');   // Monday 10:00
 r = S.post({ action: 'start', name: 'Quentin', key: qKey, startLevel: 0 });
-check('heures de bureau (heure du serveur) : refusé', !r.ok && r.code === 'office_hours', r);
+check('plus de limitation horaire : lundi 10h accepté', r.ok, r);
 S.clock.set('2026-12-07T12:30:00+01:00');
 r = S.post({ action: 'start', name: 'Quentin', key: qKey, startLevel: 0 });
 check('pause de midi : accepté', r.ok, r);

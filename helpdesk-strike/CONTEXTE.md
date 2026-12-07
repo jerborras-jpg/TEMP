@@ -54,7 +54,7 @@ El Director (4 satellites en orbite).
 - **Classement en ligne** : feuille Google « HELPDESK STRIKE - Scores » + script `server/scores.gs` déployé en
   Application Web ; son URL est dans `SCORE_API` (`src/engine.html`). Avec un serveur branché, aucun score n'est gardé
   sur l'appareil. Après une modification du script : Déployer › Gérer les déploiements › modifier › Nouvelle version.
-  Parties refusées pendant les heures de bureau (8h–12h, 13h30–17h30, heure de Paris).
+  Plus de limitation horaire depuis le 07/12/2026 (WORK_SLOTS vide dans src/engine.html et server/scores.gs).
 
 ## En attente / idées
 - Retour de l'utilisateur sur la difficulté des niveaux 17, 20 et 21 sur un vrai iPhone.

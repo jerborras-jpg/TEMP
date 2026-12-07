@@ -978,7 +978,8 @@ let board = store.get('hds_board', []);       // scoreboard: online top 10 (cach
 let runId = 0, lastRank = 0, titleView = 'scores';
 
 /* --- Office hours: no playing Monday to Friday 8:00–12:00 and 13:30–17:30 --- */
-const WORK_SLOTS = [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]];
+// Office-hours lock: removed at the owner's request (07/12/2026). To bring it back: [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]]
+const WORK_SLOTS = [];
 function nowDate() { return window.__hdsTest && window.__hdsFakeNow ? new Date(window.__hdsFakeNow) : new Date(); }
 const hhmm = m => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
 function workLock() {
