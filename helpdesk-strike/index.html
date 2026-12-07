@@ -523,6 +523,10 @@ const SFX = {
     m.forEach(([f, t]) => { tone(f, 0.22, 'square', 0.05, 0, t); tone(f / 2, 0.22, 'triangle', 0.08, 0, t); });
     [1046, 1319, 1568].forEach(f => tone(f, 1.2, 'triangle', 0.04, 0, 1.45));
   },
+  ejectGo()  { noise(0.35, 0.22, 2500, { type: 'bandpass', f1: 400, q: 0.8 }); tone(140, 0.5, 'sawtooth', 0.05, 520); noise(1.1, 0.12, 900, { f1: 120, delay: 0.1 }); },   // canopy blown + rocket seat
+  chuteOpen() { noise(0.12, 0.25, 700, { f1: 200, q: 2 }); noise(0.18, 0.18, 500, { f1: 120, delay: 0.09 }); tone(220, 0.25, 'triangle', 0.04, -80, 0.05); },   // « flomp » of the canopy
+  chuteWind() { noise(1.6, 0.05, 600, { type: 'bandpass', f1: 300, q: 0.6 }); },
+  landThud()  { tone(90, 0.3, 'sine', 0.12, -40); noise(0.25, 0.16, 400, { f1: 80 }); tone(660, 0.1, 'square', 0.025, 0, 0.35); tone(880, 0.16, 'square', 0.025, 0, 0.46); },
   lose() { [392, 370, 349, 330].forEach((f, i) => tone(f, i === 3 ? 0.9 : 0.35, 'sawtooth', 0.05, i === 3 ? -120 : 0, i * 0.38)); },
 };
 
@@ -765,7 +769,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.6', GAME_BUILD = '07/12/2026';
+const GAME_VERSION = '5.7', GAME_BUILD = '07/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
@@ -935,6 +939,7 @@ canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); audioUnlock();
   if (state === 'intro') { introTap(); return; }
   if (danceOn()) { skipDance(); return; }
+  if (ejectOn()) { skipEject(); return; }
   if (state === 'title' && !boot.done) { bootSkip(); return; }                           // tap: next boot phase
   if (state === 'title' && !titleAnim.done) { titleAnim.t0 = time - TA_END; return; }   // tap: skip the title reveal
   if (state === 'hangar') { const q = toGame(e); hangarPtr = { id: e.pointerId, x: q.x, y: q.y }; return; }
@@ -1197,6 +1202,7 @@ function startRun(idx) {
   SFX.coin();
 }
 function startLevel(idx) {
+  eject = null;
   levelIdx = idx; L = LEVELS[idx];
   pBullets = []; eBullets = []; enemies = []; particles = []; pickups = []; floaters = []; banners = [];
   boss = null; levelTime = 0; shake = 0; flashFx = null; bombFx = null; warnT = 0; events = [];
@@ -1558,7 +1564,7 @@ function hurtPlayer() {
   p.bombs = Math.max(p.bombs, 2);
   // pitié : on nettoie autour
   eBullets = eBullets.filter(b => Math.hypot(b.x - p.x, b.y - p.y) > 160);
-  if (p.lives <= 0) { p.dead = true; p.deadT = 2.2; explosion(p.x, p.y, 80, C.rose); SFX.big(); }
+  if (p.lives <= 0) { p.dead = true; p.deadT = 2.2; explosion(p.x, p.y, 80, C.rose); SFX.big(); startEject(p); }
 }
 
 /* --- Super bombe --- */
@@ -2193,7 +2199,7 @@ function nearestEnemy(x, y, maxD, skip) {
   for (const e of enemies) { if (e.dead || (skip && skip.has(e))) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; best = e; } }
   return best;
 }
-const FIBRE_X = [-20, 0, 20];
+const FIBRE_X = [-46, 0, 46];   // the three beams: wingtips + nose
 function gearUpdate(dt) {
   const p = player; if (!p || p.dead) return;
   const cd = p.gcd || (p.gcd = {}), sc = p.scale || 1, firing = keys.fire || touch.active || isTouch;
@@ -3470,11 +3476,12 @@ function update(dt) {
   if (state === 'over' || state === 'clear' || state === 'victory') {
     endT += dt; updateFx(dt);
     if (state === 'clear' && danceOn()) { if (pressed.start) skipDance(); return; }
-    if (endT > (state === 'clear' ? DANCE_DUR + 0.2 : 1) && menuFor !== state) {
+    if (ejectOn()) { ejectSounds(); if (pressed.start) skipEject(); return; }
+    if (endT > (state === 'clear' ? DANCE_DUR + 0.2 : state === 'over' && eject ? EJECT_DUR + 0.2 : 1) && menuFor !== state) {
       menuFor = state;
       if (state === 'over') showOverMenu(); else if (state === 'clear') showClearMenu(); else showVictoryMenu();
     }
-    if (endT > (state === 'clear' ? DANCE_DUR + 0.5 : 1.3) && pressed.start && primaryAction) primaryAction();
+    if (endT > (state === 'clear' ? DANCE_DUR + 0.5 : state === 'over' && eject ? EJECT_DUR + 0.5 : 1.3) && pressed.start && primaryAction) primaryAction();
     return;
   }
   // --- en jeu
@@ -4212,6 +4219,7 @@ function renderPlay() {
     txt(f.s, f.x, f.y, f.size, f.col, { strokeColor: '#fff', lw: 4 });
     ctx.globalAlpha = 1;
   }
+  if (p.dead && eject) drawEjectSeat();
   if (bombFx) drawBombFx();
   drawPanic();
   if (warnT > 0) {
@@ -4735,8 +4743,8 @@ function dancePose(move, t) {
   }
   return P;
 }
-function drawDancer(cx, cy, sc, pose, t) {
-  const hero = dance.hero, av = AVATARS[hero], def = !av && hero && INTRO_TECHS.find(q => q.id === hero);
+function drawDancer(cx, cy, sc, pose, t, hero = dance && dance.hero, pr = dance && dance.prop) {
+  const av = AVATARS[hero], def = !av && hero && INTRO_TECHS.find(q => q.id === hero);
   const skin = av ? av.skin : def ? def.skin : '#F2CBAE', sh = av ? av.shirt : def ? def.shirt : C.prune, face = !av && hero && introFaceImg(hero);
   ctx.save(); ctx.translate(cx + pose.x, cy + pose.y); ctx.scale(sc * pose.flip, sc); ctx.rotate(pose.rot);
   const limb = (ox, oy, a1, a2, l1, l2, side, col, w) => {
@@ -4772,12 +4780,136 @@ function drawDancer(cx, cy, sc, pose, t) {
   }
   if (!av) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.stroke(); }
   // prop
-  const pr = dance.prop;
-  if (pose.prop === 'hand') emoji(pr, hr[0] + 10, hr[1] - 10, 30, 0);
+  if (!pr) {}
+  else if (pose.prop === 'hand') emoji(pr, hr[0] + 10, hr[1] - 10, 30, 0);
   else if (pose.prop === 'front') emoji(pr, 0, 6, 40, 0);
   else if (pose.prop === 'top') emoji(pr, (hl[0] + hr[0]) / 2, Math.min(hl[1], hr[1]) - 18, 44, 0);
   else if (pose.prop === 'spin') { const a = t * 9; emoji(pr, hr[0] + Math.cos(a) * 34, hr[1] - 20 + Math.sin(a) * 12, 28, a); }
   ctx.restore();
+}
+/* --- Éjection : quand l'avion explose pour de bon, le pilote s'éjecte, ouvre son parachute
+   et se pose sur la piste, devant le hangar. Puis l'écran de fin. Un toucher passe l'animation. --- */
+const EJECT_DUR = 6.0, EJECT_LAND = 3.9;
+const EJECT_LINES = ['Atterrissage réussi. L’avion, un peu moins.', 'Ticket ouvert : « Avion introuvable ».', 'Le pilote va bien. L’avion est à recommander.',
+  'Retour au hangar… à pied.', 'Le parachute, lui, n’a jamais planté.', 'Demande de matériel : 1 avion (urgent).'];
+let eject = null;
+function startEject(p) {
+  eject = { t0: time, x: p.x, y: p.y, hero: PLANE_HERO[planeId], line: pick(EJECT_LINES), sx: rand(-1, 1) > 0 ? 1 : -1, snd: 0 };
+  SFX.ejectGo();
+}
+const ejectOn = () => state === 'over' && eject && endT < EJECT_DUR;
+function skipEject() { if (ejectOn()) { endT = EJECT_DUR; eject.snd = 9; } }
+function ejectSounds() {   // sounds of the descent, played once each as endT passes them
+  const e = eject;
+  if (e.snd < 1 && endT > 0.05) { e.snd = 1; SFX.chuteWind(); }
+  if (e.snd < 2 && endT > 1.7) { e.snd = 2; SFX.chuteWind(); }
+  if (e.snd < 3 && endT > EJECT_LAND) { e.snd = 3; SFX.landThud(); }
+}
+function drawChute(x, y, r, open, sway) {   // canopy (prune / yellow / white stripes) + lines to (x, y + r*1.15)
+  ctx.save(); ctx.translate(x, y); ctx.rotate(sway);
+  const w = r * (0.35 + 0.65 * open), h = r * (0.25 + 0.4 * open), ly = r * 1.15;
+  ctx.strokeStyle = 'rgba(60,40,50,.7)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); for (let i = 0; i <= 6; i++) { const lx = -w + (2 * w * i) / 6; ctx.moveTo(lx, 0); ctx.lineTo(i < 3 ? -6 : 6, ly); } ctx.stroke();
+  const cols = [C.prune, C.jaune, '#fff', C.rose, '#fff', C.jaune, C.prune];
+  for (let i = 0; i < 7; i++) {
+    const a0 = Math.PI + (Math.PI * i) / 7, a1 = Math.PI + (Math.PI * (i + 1)) / 7;
+    ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.moveTo(0, h * 0.15);
+    ctx.ellipse(0, 0, w, h, 0, a0, a1); ctx.closePath(); ctx.fill();
+  }
+  // scalloped hem
+  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(0, 0, w, h * 0.16, 0, 0, Math.PI); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,40,50,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, w, h, 0, Math.PI, TAU); ctx.stroke();
+  ctx.restore();
+}
+function drawEjectSeat() {   // over the gameplay, during the explosion: the seat shoots up, then the canopy pops
+  const e = eject, t = time - e.t0;
+  if (t > 2.4) return;
+  const k = Math.min(1, t / 0.9), y = e.y - 40 - (1 - Math.pow(1 - k, 2)) * (e.y + 60) - Math.max(0, t - 0.9) * 120;
+  const x = e.x + e.sx * Math.sin(k * 2.2) * 40, sc = 0.32;
+  if (t < 0.9) jetFlame(ctx, x, y + 30, 7, 9 * (1 - k * 0.5));
+  if (t > 0.75) drawChute(x, y - 70, 60, Math.min(1, (t - 0.75) / 0.3), Math.sin(t * 3) * 0.1);
+  ctx.fillStyle = '#4A4F5C'; rr(x - 13, y + 2, 26, 24, 5); ctx.fill();   // seat
+  drawDancer(x, y, sc, ejectPose(t, false), t, e.hero, null);
+  if (t < 1.6) txt('ÉJECTION !', W / 2, H * 0.36, 40, C.jaune, { font: F_TITLE, weight: 400, strokeColor: C.prune, lw: 8 });
+}
+function ejectPose(t, landed) {
+  const P = dancePose('none', t);
+  if (!landed) { P.la = [2.75, 0.15]; P.ra = [2.75, 0.15]; P.ll = 0.15 + Math.sin(t * 5) * 0.18; P.rl = 0.15 - Math.sin(t * 5 + 1) * 0.18; }
+  else { const w = Math.sin(t * 9); P.ra = [2.5 + w * 0.35, 0.3]; P.la = [0.3, 0.3]; }   // waves: « tout va bien ! »
+  return P;
+}
+function drawAirfield(t) {   // sky, hangar in the background, runway in perspective
+  const gy = H * 0.6;
+  let g = ctx.createLinearGradient(0, 0, 0, gy);
+  g.addColorStop(0, '#7EC4F2'); g.addColorStop(1, '#DDF0FB'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, gy);
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (const [cx, cy, r, v] of [[80, H * 0.12, 26, 6], [330, H * 0.08, 34, 4], [430, H * 0.22, 22, 8], [190, H * 0.27, 20, 5]]) {
+    const x = ((cx + t * v) % (W + 120)) - 60;
+    ctx.beginPath(); ctx.arc(x, cy, r, 0, TAU); ctx.arc(x + r, cy + 6, r * 0.8, 0, TAU); ctx.arc(x - r, cy + 7, r * 0.7, 0, TAU); ctx.fill();
+  }
+  // distant hills + grass
+  ctx.fillStyle = '#9CCB86'; ctx.beginPath(); ctx.moveTo(0, gy);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, gy - 14 - Math.sin(x / 70) * 10); ctx.lineTo(W, gy); ctx.fill();
+  g = ctx.createLinearGradient(0, gy, 0, H); g.addColorStop(0, '#7DB35E'); g.addColorStop(1, '#5E9A43'); ctx.fillStyle = g; ctx.fillRect(0, gy, W, H - gy);
+  // hangar (arched roof, open doors)
+  const hx = W * 0.6, hw = 250, hh = 105, hb = gy + 4;
+  ctx.fillStyle = '#C9CDD4'; ctx.fillRect(hx - hw / 2, hb - hh * 0.62, hw, hh * 0.62);
+  ctx.fillStyle = '#AEB4BE'; ctx.beginPath(); ctx.ellipse(hx, hb - hh * 0.62, hw / 2 + 6, hh * 0.42, 0, Math.PI, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,90,100,.35)'; ctx.lineWidth = 2;
+  for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(hx + i * 28, hb - hh * 0.62); ctx.lineTo(hx + i * 22, hb - hh * 0.62 - Math.sqrt(Math.max(0, 1 - (i * 28 / (hw / 2 + 6)) ** 2)) * hh * 0.42); ctx.stroke(); }
+  ctx.fillStyle = '#2B2E36'; ctx.fillRect(hx - 78, hb - 56, 156, 56);                     // dark inside
+  ctx.fillStyle = '#9097A3'; ctx.fillRect(hx - 112, hb - 56, 34, 56); ctx.fillRect(hx + 78, hb - 56, 34, 56);   // doors slid open
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; for (const dx of [-104, -94, -86, 86, 94, 104]) { ctx.beginPath(); ctx.moveTo(hx + dx, hb - 56); ctx.lineTo(hx + dx, hb); ctx.stroke(); }
+  ctx.save(); ctx.globalAlpha = 0.55; drawPlane(hx, hb - 24, 0, 0.55, planeId); ctx.restore();   // a spare plane inside
+  ctx.fillStyle = C.prune; rr(hx - 70, hb - 82, 140, 20, 5); ctx.fill();
+  txt('HANGAR · SUPPORT', hx, hb - 72, 12, C.jaune, { stroke: false, font: F_UI, weight: 800 });
+  // control tower (left)
+  const tx = W * 0.16; ctx.fillStyle = '#D9D4C8'; ctx.fillRect(tx - 9, gy - 70, 18, 70);
+  ctx.fillStyle = '#5B6B7A'; rr(tx - 20, gy - 92, 40, 22, 4); ctx.fill(); ctx.fillStyle = '#BFE6FF'; ctx.fillRect(tx - 16, gy - 88, 32, 12);
+  // windsock
+  const wx = W * 0.9, wy = gy + 8;
+  ctx.strokeStyle = '#666'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx, wy - 44); ctx.stroke();
+  for (let i = 0; i < 4; i++) { const f = Math.sin(t * 4 + i) * 2; ctx.fillStyle = i % 2 ? '#fff' : '#FF6A1A'; ctx.beginPath(); ctx.moveTo(wx - i * 7, wy - 44 + f); ctx.lineTo(wx - (i + 1) * 7, wy - 43 + f + 1); ctx.lineTo(wx - (i + 1) * 7, wy - 33 + f - 1); ctx.lineTo(wx - i * 7, wy - 34 + f); ctx.fill(); }
+  // runway in perspective
+  const top = gy + 6, tw = 70, bw = 430, cx = W * 0.46;
+  ctx.fillStyle = '#5D6169'; ctx.beginPath(); ctx.moveTo(cx - tw / 2, top); ctx.lineTo(cx + tw / 2, top); ctx.lineTo(cx + bw / 2, H); ctx.lineTo(cx - bw / 2, H); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#E8E8E8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - tw / 2 + 3, top); ctx.lineTo(cx - bw / 2 + 12, H); ctx.moveTo(cx + tw / 2 - 3, top); ctx.lineTo(cx + bw / 2 - 12, H); ctx.stroke();
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 9; i++) {   // centre line dashes, bigger when nearer
+    const a = Math.pow(i / 9, 1.7), b = Math.pow((i + 0.45) / 9, 1.7), y0 = top + a * (H - top), y1 = top + b * (H - top);
+    const w0 = 1 + a * 6, w1 = 1 + b * 6; ctx.beginPath(); ctx.moveTo(cx - w0 / 2, y0); ctx.lineTo(cx + w0 / 2, y0); ctx.lineTo(cx + w1 / 2, y1); ctx.lineTo(cx - w1 / 2, y1); ctx.fill();
+  }
+  ctx.fillStyle = C.jaune; const ty = H - 26;   // threshold bars
+  for (let i = -4; i <= 4; i++) if (i) ctx.fillRect(cx + i * 40 - 12, ty, 24, 16);
+}
+function renderEject() {
+  const e = eject, t = endT, land = EJECT_LAND, gy = H * 0.6;
+  drawAirfield(t);
+  const fy = H - 70;                                             // where the pilot's feet touch the runway
+  const sc = 0.62, feet = 110 * sc;
+  const k = Math.min(1, t / land), x0 = W * 0.46 + e.sx * 60;
+  const swayA = t < land ? Math.sin(t * 2.1) * 0.14 * (1 - k * 0.5) : 0;
+  let x = x0 - e.sx * 60 * k + Math.sin(t * 2.1) * 26 * (1 - k), y = -40 + (fy - feet + 40) * (1 - Math.pow(1 - k, 1.4));
+  if (t >= land) { const b = t - land; y = fy - feet - Math.max(0, Math.sin(Math.min(1, b / 0.35) * Math.PI)) * 10; x = W * 0.46; }
+  // shadow on the runway, grows as he comes down
+  ctx.fillStyle = `rgba(0,0,0,${0.1 + 0.2 * k})`; ctx.beginPath(); ctx.ellipse(x, fy + 4, 14 + 26 * k, 4 + 4 * k, 0, 0, TAU); ctx.fill();
+  // canopy: above him in the air, then it collapses beside him
+  if (t < land) {
+    drawChute(x - Math.sin(swayA) * 170 * sc, y - 260 * sc, 140 * sc, 1, swayA);
+  } else {
+    const c = Math.min(1, (t - land) / 0.9);
+    const cx = x - e.sx * (60 + 70 * c), cy = fy - 160 * sc * (1 - c) - 8;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 1 - 0.75 * c); drawChute(0, 0, 140 * sc * (1 - 0.15 * c), 1 - 0.4 * c, -e.sx * c * 0.9); ctx.restore();
+    if (t - land < 0.8) for (let i = 0; i < 10; i++) {   // dust
+      const a = (i / 10) * Math.PI, r = (t - land) * 90;
+      ctx.fillStyle = `rgba(200,190,170,${0.55 * (1 - (t - land) / 0.8)})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r * (i % 2 ? 1 : -1), fy - Math.sin(a) * r * 0.25, 8 + r * 0.12, 0, TAU); ctx.fill();
+    }
+  }
+  drawDancer(x, y, sc, ejectPose(t, t >= land), t, e.hero, null);
+  // captions
+  txt(t < land ? 'ÉJECTION RÉUSSIE !' : 'POSÉ !', W / 2, H * 0.1, 34, C.jaune, { font: F_TITLE, weight: 400, strokeColor: C.prune, lw: 8 });
+  if (t >= land + 0.3) wrap(e.line, W - 80, `700 20px ${F_FUN}`).forEach((l, i) => txt(l, W / 2, H * 0.19 + i * 26, 20, '#fff', { font: F_FUN, weight: 700, strokeColor: C.prune, lw: 6 }));
+  if (t > 1 && ejectOn()) txt('Toucher pour continuer', W / 2, H - 12, 11, 'rgba(255,255,255,.8)', { stroke: false });
 }
 function renderDance() {
   const t = endT;
@@ -4898,6 +5030,7 @@ function render() {
   ctx.restore();
   if (flashFx) { ctx.fillStyle = hexA(flashFx.col, Math.min(0.7, flashFx.t)); ctx.fillRect(0, 0, W, H); }
   if (state === 'pause') renderPause();
+  else if (state === 'over' && eject) { renderEject(); if (!ejectOn()) renderOver(); }
   else if (state === 'over' && endT > 0.6) renderOver();
   else if (state === 'shop') renderShop();
   else if (state === 'clear' && danceOn()) renderDance();
