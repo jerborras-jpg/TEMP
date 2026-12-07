@@ -85,6 +85,9 @@ kbd { display:inline-block; min-width:22px; padding:0 7px; border-radius:500px; 
 #nameInput:focus { border-color:var(--rose); box-shadow:0 0 0 4px rgba(251,195,3,.6); }
 #nameBox.shake { animation:shake .4s; }
 @keyframes shake { 20%,60% { transform:translateX(-8px); } 40%,80% { transform:translateX(8px); } }
+#menuButtons .coin { display:inline-block; font:900 .62em Montserrat,sans-serif; width:1.8em; height:1.8em; line-height:1.5em; margin:0 .2em;
+  border-radius:50%; background:radial-gradient(circle at 35% 30%, #FFF6B0 0%, #FBC303 55%, #C98A00 100%); border:2px solid #8A5A00;
+  color:#8A5A00; text-align:center; vertical-align:middle; box-sizing:border-box; flex:none; }
 #menuButtons { display:flex; flex-direction:column; gap:9px; }
 #menuButtons .row { display:flex; gap:9px; }
 #menuButtons .row button { flex:1; }
@@ -264,6 +267,7 @@ function emoji(ch, x, y, size, rot = 0, alpha = 1) {
   ctx.restore();
 }
 function txt(s, x, y, size, color, o = {}) {
+  if (typeof s === 'string' && s.indexOf('🟡') >= 0 && !o.noCoin) { txtCoins(s, x, y, size, color, o); return; }
   ctx.font = `${o.weight || 800} ${size}px ${o.font || F_UI}`;
   ctx.textAlign = o.align || 'center';
   ctx.textBaseline = 'middle';
@@ -275,6 +279,18 @@ function txt(s, x, y, size, color, o = {}) {
   }
   ctx.fillStyle = color;
   ctx.fillText(s, x, y);
+}
+function txtCoins(s, x, y, size, color, o) {   // text with gold coins in place of 🟡
+  ctx.font = `${o.weight || 800} ${size}px ${o.font || F_UI}`;
+  const parts = s.split('🟡'), cw = size * 1.15, gap = size * 0.15;
+  const ws = parts.map(t => ctx.measureText(t).width), total = ws.reduce((a, b) => a + b, 0) + (parts.length - 1) * (cw + gap * 2);
+  const al = o.align || 'center';
+  let cx = al === 'left' ? x : al === 'right' ? x - total : x - total / 2;
+  parts.forEach((t, i) => {
+    if (t) txt(t, cx, y, size, color, Object.assign({}, o, { align: 'left', noCoin: true }));
+    cx += ws[i];
+    if (i < parts.length - 1) { drawCoin(cx + gap + cw / 2, y, cw / 2, time * 0.4 + i); cx += cw + gap * 2; }
+  });
 }
 function wrap(s, maxW, font) {
   ctx.font = font;
@@ -667,7 +683,7 @@ const PICKS = {
   bomb:    { em:'💣', w:12, msg:'+1 SUPER BOMBE' },
   life:    { em:'🍕', w:8,  msg:'PIZZA ! +1 PATIENCE' },
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
-  coin:    { em:'🟡', w:0, msg:'' },
+  coin:    { em:'🪙', w:0, msg:'' },
   gear:    { em:'🧰', w:0, msg:'Équipement récupéré !' },
 };
 
@@ -1271,7 +1287,7 @@ function levelClear() {
   state = 'clear'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win(); Voice.stop();
   document.body.classList.remove('playing');
   const bn = (stats.hits === 0 ? 10 : 0) + (stats.bombs === 0 ? 5 : 0);
-  gear.credits += bn; gear.bonus = bn ? `Bonus de fin de niveau : +🟡 ${bn}${stats.hits === 0 ? ' (aucun dégât)' : ''}${stats.bombs === 0 ? ' (sans bombe)' : ''}` : '';
+  gear.credits += bn; gear.bonus = bn ? `Bonus de fin de niveau : +${bn} crédits${stats.hits === 0 ? ' (aucun dégât)' : ''}${stats.bombs === 0 ? ' (sans bombe)' : ''}` : '';
   makeOffers();
   startDance();
 }
@@ -1310,6 +1326,7 @@ function showMenu(items, o = {}) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = it.label;
+    if (it.label.indexOf('🟡') >= 0) b.innerHTML = it.label.split('🟡').map(t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))).join('<span class="coin">C</span>');
     if (it.key) b.dataset.k = it.key;
     if (it.secondary || i > 0) b.className = 'secondary';
     b.addEventListener('click', e => { e.preventDefault(); audioUnlock(); it.fn(); });
@@ -2107,7 +2124,7 @@ function makeOffers() {
 }
 function buyGear(k) {
   const pr = gearPrice(k);
-  if (gear.credits < pr) { SFX.denied(); menuMsg.textContent = `Pas assez de crédits (il faut 🟡 ${pr}).`; return; }
+  if (gear.credits < pr) { SFX.denied(); menuMsg.textContent = `Pas assez de crédits (il en faut ${pr}).`; return; }
   gear.credits -= pr;
   const g = GEAR[k];
   if (g.cat === 'c') { if (k === 'bombx') player.bombs = Math.min(5 + 3, player.bombs + 1); else player.lives = Math.min(7, player.lives + 1); }
@@ -2124,7 +2141,7 @@ function sellGear(k) {
   gear.lv[k]--; if (!gear.lv[k]) delete gear.lv[k];
   const back = Math.round(g.cost * (1 + 0.6 * gearLv(k)) / 2);
   gear.credits += back; SFX.coin();
-  menuMsg.textContent = `${g.em} ${g.name} revendu : +🟡 ${back}`;
+  menuMsg.textContent = `${g.em} ${g.name} revendu : +${back} crédits`;
   showSellMenu();
 }
 let shopFrom = 'clear';
@@ -4064,7 +4081,7 @@ function drawBombFx() {
 function drawCoin(x, y, r, t) {   // shiny gold credit that spins (well visible on every phone, unlike the coin emoji)
   const sx = Math.max(0.45, Math.abs(Math.cos(t * 2.2)));
   ctx.save(); ctx.translate(x, y);
-  ctx.fillStyle = 'rgba(251,195,3,.35)'; ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, TAU); ctx.fill();   // glow
+  if (r >= 9) { ctx.fillStyle = 'rgba(251,195,3,.35)'; ctx.beginPath(); ctx.arc(0, 0, r + 5, 0, TAU); ctx.fill(); }   // glow
   ctx.scale(sx, 1);
   const g = ctx.createRadialGradient(-r * 0.3, -r * 0.4, 1, 0, 0, r);
   g.addColorStop(0, '#FFF6B0'); g.addColorStop(0.55, '#FBC303'); g.addColorStop(1, '#C98A00');
@@ -4073,7 +4090,7 @@ function drawCoin(x, y, r, t) {   // shiny gold credit that spins (well visible 
   ctx.strokeStyle = 'rgba(138,90,0,.6)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, TAU); ctx.stroke();
   if (sx > 0.5) { ctx.fillStyle = '#8A5A00'; ctx.font = `800 ${Math.round(r * 1.1)}px ${F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('C', 0, 1); }
   ctx.restore();
-  if (Math.sin(t * 5) > 0.92) emoji('✨', x + r * 0.7, y - r * 0.8, 10);
+  if (r >= 9 && Math.sin(t * 5) > 0.92) emoji('✨', x + r * 0.7, y - r * 0.8, 10);
 }
 function drawPickup(k) {
   const info = PICKS[k.type];
@@ -4723,7 +4740,7 @@ function renderShop() {   // the shop, on the green screen of the old PC
   const put = (t, xx, yy, col = '#7DFF9B', size = 19) => { ctx.font = `400 ${size}px ${F_CRT}`; ctx.fillStyle = col; ctx.fillText(t, xx, yy); };
   let yy = sy + 20;
   put('C:\\HELPDESK> MAGASIN.EXE', sx + 12, yy, '#B8FFC8'); yy += 24;
-  put(`CRÉDITS : ${gear.credits} 🟡`, sx + 12, yy, '#FFE07A', 22);
+  put(`CRÉDITS : ${gear.credits}`, sx + 12, yy, '#FFE07A', 22); ctx.font = `400 22px ${F_CRT}`; drawCoin(sx + 26 + ctx.measureText(`CRÉDITS : ${gear.credits}`).width, yy, 9, time);
   ctx.textAlign = 'right'; put(`POINTS ${mulLabel(scoreMul())}`, sx + sw - 12, yy, '#FFE07A', 22); ctx.textAlign = 'left'; yy += 22;
   if (gear.bonus) { put(gear.bonus, sx + 12, yy, '#3FBF63', 16); yy += 20; }
   put('— EN RAYON —', sx + 12, yy + 4, '#3FBF63'); yy += 28;
@@ -4732,7 +4749,7 @@ function renderShop() {   // the shop, on the green screen of the old PC
     if (yy > sy + sh - 60) break;
     ctx.shadowBlur = 0; emoji(g.em, sx + 24, yy + 2, 20); ctx.shadowBlur = 5;
     put(`${g.name.toUpperCase()}${lvTxt}`, sx + 42, yy, gear.deal === k ? '#FFE07A' : '#7DFF9B', 18);
-    ctx.textAlign = 'right'; put(`${gearPrice(k)} 🟡${gear.deal === k ? ' −30%' : ''}`, sx + sw - 12, yy, gear.credits >= gearPrice(k) ? '#7DFF9B' : '#3F7F55', 18); ctx.textAlign = 'left';
+    ctx.textAlign = 'right'; put(`${gearPrice(k)}${gear.deal === k ? ' −30%' : ''}`, sx + sw - 30, yy, gear.credits >= gearPrice(k) ? '#7DFF9B' : '#3F7F55', 18); ctx.textAlign = 'left'; drawCoin(sx + sw - 18, yy, 7, time + k.length);
     put(g.desc + (g.malus ? `  (points −${Math.round(g.malus * 100)} %)` : ''), sx + 42, yy + 17, '#3FBF63', 15);
     yy += 40;
   }
