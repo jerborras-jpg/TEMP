@@ -1,0 +1,191 @@
+/* Niveau 23 — Lundi 14h : la réserve du service informatique (semaine 2) */
+/* Bruitages : tiroir qui grince, câbles qui s'emmêlent, bric-à-brac qui dégringole */
+const grince = api => { api.tone(180, 0.35, 'sawtooth', 0.02, 120); api.tone(240, 0.25, 'sawtooth', 0.015, -60, 0.2); };
+const emmele = api => api.noise(0.25, 0.08, 1800, { type: 'bandpass', f1: 600, q: 3 });
+const degringole = api => { for (let i = 0; i < 4; i++) api.tone(api.rand(300, 700), 0.05, 'square', 0.02, -200, i * 0.07); };
+/* Attaque originale « SAC DE NŒUDS » : des câbles qui serpentent en vague */
+function sacDeNoeuds(b, api) {
+  for (let i = 0; i < 9; i++) {
+    const s = api.eShot(b.x - 160 + i * 40, b.y + 50, Math.PI / 2, 120, '➰', 22, { spin: 3 });
+    s.wig = i;
+  }
+  emmele(api); api.bossSay('Je les avais rangés. Avant.');
+  return 2.3;
+}
+/* Attaque originale « AU CAS OÙ » : il garde tout, et vous renvoie tout */
+function auCasOu(b, api) {
+  const junk = ['🖱️', '🔌', '💿', '📼', '⌨️'];
+  for (let i = 0; i < 7; i++) api.eShot(b.x, b.y + 30, Math.PI / 2 + (i - 3) * 0.22, 150 + i * 6, junk[i % junk.length], 20);
+  degringole(api); api.bossSay('Ça peut toujours servir !');
+  return 1.8;
+}
+HDS.registerLevel({
+  id: 23,
+  name: 'Lundi 14h : la réserve du service info',
+  clock: { day: 'LUN', from: 14 * 60, to: 16 * 60 + 30 },
+  bossAt: 93,
+  difficulty: { hp: 2.1, bullet: 1.52 },
+  scrollSpeed: 54,
+  panic: {
+    lines: ["Il me faut un câble, n'importe lequel !", "Vous avez un chargeur pour ça ?", "Il reste des souris ?", "C'est quoi ce câble violet ?", "On garde ça pour le SAV ?", "La réserve est fermée à clé !"],
+    rings: ['desk', 'bell', 'notif', 'vibrate'],
+  },
+  bg: {
+    floor: '#F6F4F8', floorAlt: '#ECE7F0',
+    corridor: '#FFF4CF', line: '#FBC303',
+    plan: [['etagere', 'tiroir'], ['bacs', '_'], ['tiroir', 'etagere'], ['_', 'bacs'], ['etagere', 'tiroir'], ['bacs', 'etagere']],
+    props: {
+      etagere(g, x, y, h) {
+        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 8); g.fill();
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 8); g.fill(); g.strokeStyle = '#9C8FA8'; g.lineWidth = 3; g.stroke();
+        const junk = ['🖱️', '⌨️', '💿', '📼', '🔌', '🖨️', '📠', '💾', '🎧'];
+        for (let r = 0; r < 4; r++) {
+          g.fillStyle = '#B9AEC5'; g.fillRect(x + 8, y + 70 + r * 40, 160, 5);
+          for (let c = 0; c < 4; c++) h.em(junk[Math.floor(h.R() * junk.length)], x + 28 + c * 40, y + 56 + r * 40, 18);
+        }
+        h.label('RÉSERVE INFO', x + 88, y + 26, h.C.prune, 10);
+      },
+      tiroir(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#C9C3B5'; h.rr(x + 18, y + 60, 140, 110, 6); g.fill();
+        g.fillStyle = '#E6E1D6'; g.fillRect(x + 24, y + 66, 128, 40);
+        const cs = ['#FF5A5A', '#2F6FE0', '#FBC303', '#3DDC84', '#973A73', '#333'];
+        for (let i = 0; i < 12; i++) { g.strokeStyle = cs[i % 6]; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 30 + i * 9, y + 70); g.bezierCurveTo(x + 10 + i * 13, y + 20, x + 160 - i * 9, y + 30, x + 60 + i * 7, y + 66); g.stroke(); }
+        h.label('TIROIR À CÂBLES', x + 88, y + 140, h.C.texte, 10);
+        h.label('NE PAS OUVRIR', x + 88, y + 190, h.C.rose, 9);
+      },
+      bacs(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        const lab = ['AU CAS OÙ', 'SAV ?', 'VIEUX', 'DIVERS'];
+        for (let i = 0; i < 4; i++) {
+          const bx = x + 12 + (i % 2) * 82, by = y + 44 + Math.floor(i / 2) * 82;
+          g.fillStyle = ['#CFE3FA', '#FDE7B0', '#E7D3F0', '#D6F2DE'][i]; h.rr(bx, by, 72, 70, 6); g.fill();
+          h.label(lab[i], bx + 36, by + 14, h.C.prune, 8); h.em(['🔌', '📦', '🖱️', '❓'][i], bx + 36, by + 44, 22);
+        }
+        h.label('BACS DE TRI', x + 88, y + 26, h.C.prune, 10);
+      },
+    },
+    signs: [['RÉSERVE', 140], ['ÇA PEUT SERVIR', 540, '#CC3366'], ['INVENTAIRE ?', 930], ['CÂBLES', 1280, '#973A73']],
+  },
+  music: { bpm: 118, swing: 0.14,
+    lead: HDS.api.N(`D5 . . F5 . A5 . F5 E5 . D5 . C5 . . .   Bb4 . . D5 . F5 . D5 C5 . Bb4 . A4 . . .
+                     G4 . Bb4 . D5 . G5 . F5 . E5 . D5 . C#5 .   D5 . A4 . F4 . A4 . D4 . . . . . . .`),
+    bass: HDS.api.N(`D2 . . . A2 . . . D3 . . . A2 . . .   Bb1 . . . F2 . . . Bb2 . . . F2 . . .
+                     G1 . . . D2 . . . G2 . . . A2 . . .   D2 . . . A2 . . . D2 . A1 . D2 . . .`),
+    arp: HDS.api.riff(['D4', 'Bb3', 'G3', 'A3'], [0, 3, 7, 10]).map((n, i) => i % 2 ? null : n),
+    drums: HDS.api.Dr(`k . . h s . . h k . k h s . h .`),
+    leadType: 'triangle', leadVol: 0.12, bassType: 'square', bassVol: 0.07, arpType: 'square', arpVol: 0.025 },
+  bossMusic: { bpm: 156, swing: 0,
+    lead: HDS.api.N(`D5 . F5 . D5 . A4 . Bb4 . A4 . G4 . A4 .   D5 . F5 . A5 . G5 . F5 . E5 . D5 . . .
+                     C5 . E5 . G5 . E5 . F5 . D5 . Bb4 . G4 .   A4 . C#5 . E5 . A5 . G5 . E5 . C#5 . . .`),
+    bass: HDS.api.riff(['D2', 'Bb1', 'C2', 'A1'], [0, 0, 12, 0, 7, 0, 12, 0]),
+    arp: null, drums: HDS.api.Dr(`kh . h . sh . h k kh . h k sh . h h`),
+    leadType: 'square', leadVol: 0.07, bassType: 'sawtooth', bassVol: 0.13, arpType: 'square', arpVol: 0 },
+  enemies: {
+    cable: { name: 'Câble « au cas où »', em: '➰', hp: 2, size: 36, score: 140, col: '#2F6FE0', atk: 'noeud', cd: [1.7, 2.4], noChair: true, spin: 2,
+      say: ['Je sers à quelque chose.', 'Je suis en USB-quelque chose.', 'On m’a gardé par prudence.'], kill: ['Câble enroulé ✔', 'Étiqueté et rangé', 'Recyclé'], voice: 1.2 },
+    souris: { name: 'Souris à boule', em: '🖱️', hp: 3, size: 38, score: 200, col: '#9C8FA8', atk: 'boule', cd: [1.8, 2.5], noChair: true,
+      say: ['Il faut nettoyer ma boule.', 'Je saute un peu, c’est normal.', 'J’ai connu Windows 3.1.'], kill: ['Boule nettoyée ✔', 'Souris recyclée'], voice: 1.3 },
+    chargeur: { name: 'Chargeur mystère', em: '🔌', hp: 3, size: 38, score: 200, col: '#333', atk: 'jus', cd: [1.6, 2.3], noChair: true,
+      say: ['Je vais sur… quelque chose.', '19 volts. Ou 12. On verra.', 'Mon appareil a disparu en 2014.'], kill: ['Chargeur identifié ✔', 'Il allait sur le fax !'], voice: 0.9 },
+    boite: { name: 'Boîte vide gardée pour le SAV', em: '🎁', hp: 7, size: 48, score: 400, col: '#D9B98A', atk: 'vide', cd: [2.1, 2.9], tough: true, noChair: true,
+      say: ['On ne jette pas la boîte !', 'Le SAV exige l’emballage d’origine.', 'Je suis vide. Et fière.'], kill: ['Boîte aplatie ✔', 'Direction le tri !'], voice: 0.8 },
+  },
+  attacks: {
+    noeud(e, api) { const r = api.rand(0, 6); for (let i = 0; i < 5; i++) api.eShot(e.x, e.y, r + i / 5 * api.TAU, 115, '➰', 18, { spin: 4 }); emmele(api); },
+    boule(e, api) { const s = api.eShot(e.x, e.y + 10, api.aim(e.x, e.y), 170, '⚪', 16); s.bounce = 1; api.SFX.hit(); },
+    jus(e, api) { api.fan(e.x, e.y + 12, api.aim(e.x, e.y), 3, 0.5, 190, '⚡', 20); api.SFX.usb(); },
+    vide(e, api) { api.fan(e.x, e.y + 16, Math.PI / 2, 6, 1.2, 150, '📦', 20); grince(api); },
+  },
+  killLines: ['Rangé ✔', 'Étiqueté', 'Jeté (enfin)', 'Ça ne servira plus', 'Recyclé', 'Tri fait'],
+  onUpdate(dt, api) {
+    const bs = api.bullets;
+    for (let i = 0; i < bs.length; i++) {
+      const s = bs[i];
+      if (s.wig !== undefined) s.vx = Math.sin(api.time * 4 + s.wig) * 70;
+      if (s.bounce === 1 && (s.x < 12 || s.x > 468)) { s.vx = -s.vx; s.bounce = 2; }
+    }
+  },
+  script(api) {
+    const { at, banner, line, vform, stream, loopWave, spawn, W } = api;
+    at(0.3, () => banner('LUNDI 14H00', 'Niveau 23 — La réserve du service info'));
+    at(3, () => stream('cable', 6, 'L', 90, 0.3, 'swoop'));
+    at(6, () => line('souris', 4, 'down', { vy: 115 }));
+    at(9, () => { spawn('chargeur', 120, -40, 'hover', { ty: 150, stay: 6 }); spawn('chargeur', 360, -40, 'hover', { ty: 190, stay: 6 }); });
+    at(12, () => stream('stagiaire', 6, 'R', 110, 0.3, 'swoop'));
+    at(15, () => stream('urgent', 5, 'T', 0, 0.4, 'kamikaze'));
+    at(18, () => spawn('boite', 240, -60, 'hover', { ty: 150, stay: 8, drop: 'weapon' }));
+    at(20, () => banner('14H20', '« Il me faut juste un câble. Un. »'));
+    at(22, () => stream('cable', 6, 'R', 140, 0.3, 'swoop'));
+    at(25, () => vform('souris', 5, 'down', { vy: 120 }));
+    at(28, () => { spawn('compta', 110, -40, 'dive', { ty: 170 }); spawn('compta', 370, -40, 'dive', { ty: 170 }); spawn('chargeur', 240, -80, 'hover', { ty: 140, stay: 6 }); });
+    at(31, () => stream('commercial', 4, 'L', 90, 0.45, 'swoop'));
+    at(34, () => line('cable', 5, 'sine', { vy: 90 }));
+    at(37, () => { spawn('boite', 130, -60, 'hover', { ty: 150, stay: 8 }); spawn('boite', 350, -60, 'hover', { ty: 190, stay: 8, drop: 'battery' }); });
+    at(40, () => stream('urgent', 7, 'T', 0, 0.3, 'kamikaze'));
+    at(43, () => stream('souris', 5, 'L', 120, 0.3, 'swoop'));
+    at(46, () => loopWave('cable', 5, 'L'));
+    at(48, () => banner('15H00', 'Trouvé : 47 câbles. Le bon : non.'));
+    at(50, () => { spawn('chargeur', 90, -40, 'hover', { ty: 160, stay: 7 }); spawn('chargeur', 390, -40, 'hover', { ty: 160, stay: 7 }); spawn('manager', 240, -60, 'hover', { ty: 200, stay: 7, drop: 'life' }); });
+    at(54, () => stream('stagiaire', 7, 'R', 90, 0.25, 'swoop'));
+    at(57, () => spawn('boite', W / 2, -60, 'hover', { ty: 150, stay: 9, drop: 'weapon' }));
+    at(60, () => { stream('cable', 5, 'L', 100, 0.3, 'swoop'); stream('souris', 4, 'R', 170, 0.4, 'swoop'); });
+    at(64, () => { spawn('boite', 110, -60, 'hover', { ty: 150, stay: 8 }); spawn('chargeur', 370, -60, 'hover', { ty: 170, stay: 8 }); });
+    at(67, () => stream('urgent', 7, 'T', 0, 0.3, 'kamikaze'));
+    at(70, () => line('souris', 5, 'sine', { vy: 85 }));
+    at(72, () => banner('15H45', 'La boîte « au cas où » est pleine'));
+    at(74, () => { stream('cable', 6, 'L', 80, 0.25, 'swoop'); stream('cable', 6, 'R', 150, 0.25, 'swoop'); });
+    at(78, () => { for (let i = 0; i < 5; i++) spawn('chargeur', 60 + i * 90, -40 - (i % 2) * 50, 'down', { vy: 125 }); });
+    at(81, () => { spawn('boite', 240, -60, 'hover', { ty: 150, stay: 8, drop: 'bomb' }); spawn('souris', 100, -60, 'hover', { ty: 190, stay: 7 }); spawn('souris', 380, -60, 'hover', { ty: 190, stay: 7 }); });
+    at(85, () => stream('commercial', 5, 'R', 100, 0.35, 'swoop'));
+    at(88, () => { stream('urgent', 8, 'T', 0, 0.28, 'kamikaze'); line('stagiaire', 5, 'down', { vy: 135 }); });
+    at(91, () => banner('16H15', 'Le tiroir du bas bouge tout seul'));
+    at(4.5, () => stream('stagiaire', 4, 'R', 60, 0.3, 'swoop'));
+    at(10.5, () => line('stagiaire', 4, 'down', { vy: 130 }));
+    at(23.5, () => stream('stagiaire', 4, 'L', 70, 0.3, 'swoop'));
+    at(33, () => line('stagiaire', 5, 'sine', { vy: 100 }));
+    at(52.5, () => stream('urgent', 4, 'T', 0, 0.4, 'kamikaze'));
+    at(62, () => line('stagiaire', 5, 'down', { vy: 135 }));
+    at(76.5, () => stream('commercial', 4, 'L', 70, 0.4, 'swoop'));
+    at(83.5, () => line('stagiaire', 5, 'down', { vy: 140 }));
+  },
+  warning: ['⚠ LE TIROIR S’OUVRE ⚠', 'Personne ne l’a rangé depuis 2008.'],
+  boss: {
+    name: 'LE TIROIR À CÂBLES',
+    quote: 'Tout y est. Rien ne se trouve.',
+    intro: ['LE TIROIR À CÂBLES', 'Contient : tout · Trouvable : rien'],
+    firstSay: 'Vous cherchez un câble ? J’en ai 400.',
+    hp: 500,
+    look: { body: '#9C8FA8', trim: '#FBC303', seat: '#C9C3B5', seatLine: '#6E6278', turret: '🔌', turretBg: '#2F6FE0', props: ['➰', '🖱️'], tie: null,
+      heads: ['🗄️', '😬', '🤯'], dead: '📭',
+      screen: ['RANGÉ (NON)', 'EMMÊLÉ', 'NŒUD GORDIEN'], screenBg: ['#fff', '#FFF4CF', '#973A73'], screenFg: ['#6E6278', '#6E6278', '#fff'] },
+    says: ['Le câble HDMI ? Tout au fond.', 'Ce câble ? C’est celui du minitel.', 'J’ai aussi des souris à boule !', 'On ne jette rien ici.', 'Le chargeur va sur le fax.', 'Démêlez-moi si vous l’osez.', 'J’ai un adaptateur pour tout. Sauf ça.'],
+    phaseLines: [null, ['PHASE 2', 'Les câbles se rebellent', 'Ils étaient rangés ! (non)'],
+      ['PHASE 3', 'Le grand nœud', 'TOUT EST BRANCHÉ À TOUT !']],
+    phases: [
+      [{ type: 'fan', em: '➰', n: 5, spread: 0.9, speed: 160, size: 22, cd: 1.5 },
+       { type: 'custom', fn: sacDeNoeuds, cd: 2.3 },
+       { type: 'ring', em: '🔌', n: 12, speed: 120, cd: 1.7, sfx: 'usb' }],
+      [{ type: 'custom', fn: sacDeNoeuds, cd: 2.1 },
+       { type: 'custom', fn: auCasOu, cd: 1.8 },
+       { type: 'burst', em: '⚡', n: 5, gap: 0.12, speed: 240, cd: 1.7 },
+       { type: 'summon', enemy: 'cable', pattern: 'kamikaze', offsets: [-90, 90], cd: 1.6 },
+       { type: 'spiral', em: '➰', dur: 1.5, rate: 0.08, arms: 2, speed: 150, cd: 2 }],
+      [{ type: 'beam', label: 'CÂBLE DE 30 MÈTRES', em: '🔌', say: 'Je me déroule… JUSQU’À VOUS !', cd: 1.2 },
+       { type: 'custom', fn: sacDeNoeuds, cd: 1.9 },
+       { type: 'custom', fn: auCasOu, cd: 1.6 },
+       { type: 'ring', em: '➰', n: 18, speed: 140, cd: 1.3 },
+       { type: 'spiral', em: '⚡', dur: 2, rate: 0.06, arms: 3, speed: 160, cd: 2.0 }],
+    ],
+    summon: { type: 'souris', from: 2, every: [8, 5], pattern: ['down', 'kamikaze'], offsets: [-110, 110] },
+    deathSay: 'D’accord… je me laisse ranger.',
+    clear: ['TIROIR RANGÉ ✔', 'Câbles étiquetés. Le HDMI était dedans.'],
+    bonus: 34000,
+  },
+  report: {
+    headline: 'Lundi 16h30 : la réserve est rangée 🗄️',
+    rows: [['Câbles étiquetés', '412'], ['Chargeurs identifiés', '3 sur 58'], ['Boîtes « au cas où »', 'Aplaties (sauf une)']],
+    stars: 4,
+    quote: '« Ah, finalement j’avais pas besoin de câble. »',
+  },
+});
