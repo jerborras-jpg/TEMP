@@ -683,6 +683,8 @@ const PICKS = {
   bomb:    { em:'💣', w:12, msg:'+1 SUPER BOMBE' },
   life:    { em:'🍕', w:8,  msg:'PIZZA ! +1 PATIENCE' },
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
+  fibre:   { em:'🔆', w:6, msg:'FIBRE OPTIQUE ! Lasers 10 s' },
+  missile: { em:'🚀', w:6, msg:'MISSILES AIR-AIR ! 10 s' },
   coin:    { em:'🪙', w:0, msg:'' },
   gear:    { em:'🧰', w:0, msg:'Équipement récupéré !' },
 };
@@ -1192,13 +1194,14 @@ function startLevel(idx) {
   stats = { kills: 0, blocked: 0, bombs: 0, hits: 0 };
   levelStartScore = score;
   panicReset(); Voice.stop(); glpi = null; rushNow = 0;
-  Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
+  Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, fibre: 0, missile: 0, dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
   buildBg(L.bg); resetSheets();
   try { L.script(api); } catch (err) { console.error('Erreur dans le script du niveau', L.id, err); }
   const bt = L.bossAt || 92;
   at(bt - 4, () => { warnT = 3.5; SFX.alarm(); });
   at(bt, spawnBoss);
   at(Math.round(bt * 0.48), glpiDrop);   // GLPI met at least once per level
+  at(Math.round(bt * 0.3), () => dropPickup(rand(W * 0.25, W * 0.75), -20, idx % 2 ? 'missile' : 'fibre'));   // super weapon met once per level
   hideMenu();
   state = 'play';
   document.body.classList.add('playing');
@@ -2032,6 +2035,7 @@ function collisions() {
       if (dx * dx + dy * dy < rs * rs) {
         if (b.pierce) { if (b.pierce.has(e)) continue; b.pierce.add(e); } else b.dead = true;
         if (b.slow) e.slowT = b.slow;
+        if (b.blast) { explosion(b.x, b.y, 12, C.jaune); for (const o of enemies) if (o !== e && !o.dead && Math.hypot(o.x - b.x, o.y - b.y) < 50) damageEnemy(o, 1.5); }
         damageEnemy(e, b.dmg || 1); sparkle(b.x, b.y, C.jaune, 2); if (!b.pierce) break;
       }
     }
@@ -2075,8 +2079,10 @@ function applyPickup(type, k) {
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
   if (type === 'life') p.lives = Math.min(5, p.lives + 1);
   if (type === 'glpi') startGlpi();
+  if (type === 'fibre') { p.fibre = 10; shake = Math.max(shake, 0.25); }
+  if (type === 'missile') p.missile = 10;
   addPts(100);
-  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi })[type]();
+  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.powerup, missile: SFX.powerup })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
 /* =====================================================================
@@ -2178,10 +2184,32 @@ function nearestEnemy(x, y, maxD, skip) {
   for (const e of enemies) { if (e.dead || (skip && skip.has(e))) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; best = e; } }
   return best;
 }
+const FIBRE_X = [-20, 0, 20];
 function gearUpdate(dt) {
   const p = player; if (!p || p.dead) return;
   const cd = p.gcd || (p.gcd = {}), sc = p.scale || 1, firing = keys.fire || touch.active || isTouch;
   for (const k in cd) cd[k] -= dt;
+  // SUPER WEAPONS (bonus, 10 s): « Fibre optique » triple laser, air-to-air missiles
+  if (p.fibre > 0) {
+    p.fibre -= dt;
+    for (const ox of FIBRE_X) {
+      const bx = p.x + ox * sc;
+      for (const e of enemies) if (!e.dead && Math.abs(e.x - bx) < 9 + e.r && e.y < p.y) damageEnemy(e, 16 * dt);
+      if (boss && bossHit(bx, Math.max(40, boss.y))) damageBoss(14 * dt);
+    }
+    for (const b of eBullets) if (!b.dead && b.y < p.y && FIBRE_X.some(ox => Math.abs(b.x - (p.x + ox * sc)) < 8 + b.r)) b.dead = true;   // the beams burn the projectiles too
+    if (limit('fibreS', 160)) tone(rand(1300, 1500), 0.14, 'sawtooth', 0.012, 200);
+    if (p.fibre <= 0) { p.fibre = 0; floater(p.x, p.y - 50, 'Fibre coupée (un tractopelle)', C.prune, 12); }
+  }
+  if (p.missile > 0) {
+    p.missile -= dt;
+    if (!(cd.missile > 0)) {
+      cd.missile = 0.32;
+      for (const sd of [-1, 1]) pBullets.push({ x: p.x + sd * 20 * sc, y: p.y, vx: sd * 220, vy: -160, em: '🚀', size: 22, r: 10, dmg: 3, rot: 0, spin: 0, seek: 1, nose: 1, blast: 1 });
+      noise(0.18, 0.08, 900, { type: 'bandpass', f1: 300 });
+    }
+    if (p.missile <= 0) { p.missile = 0; floater(p.x, p.y - 50, 'Plus de missiles', C.prune, 12); }
+  }
   const shot = (o) => pBullets.push(Object.assign({ rot: 0, spin: 0, r: 9, dmg: 0.6 }, o));
   let lv;
   if (firing && (lv = gearLv('staple')) && !(cd.staple > 0)) {
@@ -2243,12 +2271,27 @@ function gearBullets(dt) {   // special behaviours of the gear projectiles
     if (b.seek) {
       const e = nearestEnemy(b.x, b.y, 400) || (boss ? { x: boss.x, y: boss.y } : null);
       if (e) { const a = Math.atan2(e.y - b.y, e.x - b.x), cur = Math.atan2(b.vy, b.vx); let d = a - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
-        const na = cur + clamp(d, -5 * dt, 5 * dt), sp = Math.min(560, Math.hypot(b.vx, b.vy) + 500 * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
+        const na = cur + clamp(d, -5 * dt, 5 * dt), sp = Math.min(b.nose ? 620 : 560, Math.hypot(b.vx, b.vy) + (b.nose ? 900 : 500) * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
     }
+    if (b.nose) { b.rot = Math.atan2(b.vy, b.vx) + Math.PI / 4; if (Math.random() < 0.5) particles.push({ x: b.x - b.vx * 0.03, y: b.y - b.vy * 0.03, vx: 0, vy: 0, t: 0, life: 0.3, em: '💨', size: 8 }); }
   }
 }
 function drawGearFx() {
   const p = player;
+  if (p && !p.dead && p.fibre > 0) {
+    const sc = p.scale || 1, fl = 0.75 + 0.25 * Math.sin(time * 40);
+    ctx.save();
+    for (const ox of FIBRE_X) {
+      const bx = p.x + ox * sc, top = p.y - 22 * sc, wob = Math.sin(time * 30 + ox) * 1.5;
+      ctx.fillStyle = `rgba(204,51,160,${0.55 * fl})`; ctx.fillRect(bx - 13 + wob, 0, 26, top);   // magenta halo
+      ctx.fillStyle = `rgba(0,190,255,${0.9 * fl})`; ctx.fillRect(bx - 7 + wob, 0, 14, top);     // cyan beam
+      ctx.fillStyle = '#fff'; ctx.fillRect(bx - 2.5 + wob, 0, 5, top);                             // white-hot core
+      for (let k = 0; k < 4; k++) { const yy = ((time * 900 + k * 180 + ox * 7) % top); ctx.fillStyle = '#fff'; ctx.fillRect(bx - 6, top - yy, 12, 8); }   // energy pulses
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, top, 9, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,190,255,.9)'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.restore();
+  }
   for (const z of zaps) {
     if (z.ring) { ctx.strokeStyle = z.fan ? 'rgba(120,200,255,.6)' : 'rgba(150,90,50,.55)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(z.x1, z.y1, z.ring * (1.2 - z.t), 0, TAU); ctx.stroke(); continue; }
     ctx.strokeStyle = '#7DD3FF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(z.x1, z.y1);
@@ -4009,7 +4052,8 @@ function drawHUD() {
 
   const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🟡 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
-  if (p.coffee > 0) txt(`☕ ${p.coffee.toFixed(0)}s`, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
+  const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : ''].filter(Boolean).join('   ');
+  if (sup) txt(sup, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
 
   if (boss && !boss.entering) {
     const x = 30, y = H - 92, w = W - 60, d = boss.d;
