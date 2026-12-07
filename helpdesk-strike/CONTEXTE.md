@@ -4,7 +4,7 @@
 
 ## Le jeu
 - Shoot 'em up vertical **original**, en français, sur la vie d'un service support informatique.
-  21 niveaux, intro animée (« Lundi, 7h43 »), hangar de choix d'avion, mode panique, rush, GLPI.
+  31 niveaux, intro animée (« Lundi, 7h43 »), hangar de choix d'avion, mode panique, rush, GLPI.
 - Un seul fichier HTML (`index.html`), pensé d'abord pour **iPhone Safari**, aussi jouable sur ordinateur.
 - Palette de l'association : prune `#973A73`, rose `#CC3366`, jaune `#FBC303`.
 

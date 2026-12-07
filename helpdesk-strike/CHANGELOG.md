@@ -3,6 +3,7 @@
 The number is in the `VERSION` file; `tools/build.py` writes it into the game with the build date
 (shown on the home screen and in the score email). Bump `VERSION` for every published release.
 
+- **5.0** (07/12/2026) — Semaine 2 : 10 nouveaux niveaux (22 à 31), chacun avec sa musique, ses bruitages, ses ennemis, son décor et son boss : la commande perdue (Numéro de suivi), la réserve informatique (Tiroir à câbles), le bon à 7 visas (Circuit de validation), l'inventaire annuel (fichier v12), le nouvel arrivant sans PC (Téléphone de prêt), le matériel jamais rendu (Carnet de prêts), le salon informatique (Démo en direct), la benne du vieux matériel (Serveur du fond), la machine à café en panne (Machine connectée) et le grand final du vendredi 16h59 (Ticket « C'est pour hier »). Difficulté croissante après le niveau 21 ; script de scores mis à jour (31 niveaux, nouvelles limites anti-triche).
 - **4.14** (07/12/2026) — Francisco s'appelle désormais « Gazeur » (étiquette de l'intro, sous-titre « Martin et Gazeur arrivent. », nom de l'avion, remerciements du niveau final).
 - **4.13** (07/12/2026) — Plus de limitation horaire : on peut jouer à toute heure, y compris pendant les heures de bureau (jeu et script de scores Google ; le script doit être redéployé).
 - **4.12** (07/12/2026) — « Usagers » devient « Utilisateurs » (touche de l'accueil, liste, bilan de fin de partie, satisfaction).

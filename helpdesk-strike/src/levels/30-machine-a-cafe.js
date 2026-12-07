@@ -1,0 +1,183 @@
+/* Niveau 30 — Vendredi 9h : la machine à café en panne (semaine 2) */
+/* Bruitages : moulin à café, glouglou de percolateur, bip « détartrage requis » */
+const moulin = api => { api.noise(0.45, 0.08, 1400, { type: 'bandpass', f1: 700, q: 2 }); api.tone(95, 0.45, 'sawtooth', 0.02, 15); };
+const glouglou = api => { for (let i = 0; i < 4; i++) api.tone(api.rand(180, 320), 0.06, 'sine', 0.05, 120, i * 0.09); };
+const detartrage = api => { for (let i = 0; i < 3; i++) api.tone(1046, 0.09, 'square', 0.025, 0, i * 0.16); };
+/* Le café est en panne : cadence de tir réduite pendant tout le niveau (les collègues aussi sont au ralenti) */
+let lastCoffee = 0;
+/* Attaque originale « EXPRESSO SERRÉ » : une rafale très serrée et très rapide */
+function expresso(b, api) {
+  for (let i = 0; i < 6; i++) api.after(i * 0.07, () => api.eShot(b.x, b.y + 60, api.aim(b.x, b.y + 60), 270, '☕', 20));
+  moulin(api); api.bossSay('Expresso serré ! (sans sucre, sans pitié)');
+  return 2.0;
+}
+/* Attaque originale « DÉTARTRAGE » : des cristaux de calcaire tombent en pluie, en laissant une allée */
+function detartrer(b, api) {
+  const gap = Math.max(80, Math.min(400, api.player.x + api.rand(-80, 80)));
+  for (let x = 24; x < 470; x += 36) { if (Math.abs(x - gap) < 54) continue; api.eShot(x, -10, Math.PI / 2, 150 + (x % 3) * 12, '🧂', 18); }
+  detartrage(api); api.bossSay('DÉTARTRAGE REQUIS. Veuillez patienter 45 minutes.');
+  return 2.4;
+}
+HDS.registerLevel({
+  id: 30,
+  name: 'Vendredi 9h : la machine à café en panne',
+  clock: { day: 'VEN', from: 9 * 60, to: 11 * 60 + 30 },
+  bossAt: 97,
+  difficulty: { hp: 2.45, bullet: 1.7 },
+  scrollSpeed: 61,
+  panic: {
+    lines: ["Il n'y a plus de café !", "La machine demande une mise à jour !", "Les capsules ne rentrent pas !", "Je ne peux pas travailler sans café !", "Qui a une bouilloire ?", "Elle affiche « détartrage requis » !"],
+    rings: ['desk', 'mobile', 'notif', 'busy', 'vibrate'],
+  },
+  bg: {
+    floor: '#FAF6F1', floorAlt: '#F1E7DB',
+    corridor: '#FFF4CF', line: '#FBC303',
+    plan: [['machine', 'detente'], ['_', 'file'], ['detente', 'machine'], ['file', '_'], ['machine', 'file'], ['detente', 'machine']],
+    props: {
+      machine(g, x, y, h) {
+        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#3B2A22'; h.rr(x + 44, y + 40, 88, 150, 8); g.fill();
+        g.fillStyle = '#B8E0A8'; h.rr(x + 54, y + 52, 68, 26, 3); g.fill();
+        h.label('MISE À JOUR', x + 88, y + 65, '#1F3A16', 8);
+        g.fillStyle = '#6B5045'; g.fillRect(x + 60, y + 120, 56, 46); g.fillStyle = '#ddd'; g.fillRect(x + 78, y + 146, 20, 20);
+        h.em('🚫', x + 140, y + 150, 18);
+        h.label('MACHINE À CAFÉ', x + 88, y + 26, h.C.prune, 10);
+      },
+      detente(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#F3E5EE'; g.beginPath(); g.ellipse(x + 88, y + 110, 60, 40, 0, 0, h.TAU); g.fill();
+        h.em('🥤', x + 64, y + 100, 18); h.em('🥤', x + 108, y + 118, 18); h.em('🍪', x + 88, y + 92, 16);
+        for (let i = 0; i < 4; i++) { const a = i / 4 * h.TAU; g.fillStyle = '#D8C2CF'; g.beginPath(); g.arc(x + 88 + Math.cos(a) * 76, y + 110 + Math.sin(a) * 56, 10, 0, h.TAU); g.fill(); }
+        h.label('ESPACE DÉTENTE', x + 88, y + 26, h.C.prune, 10);
+        h.label('(sans café)', x + 88, y + 186, h.C.rose, 9);
+      },
+      file(g, x, y, h) {
+        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        const ppl = ['😩', '🥱', '😴', '😩', '🥱'];
+        for (let i = 0; i < 5; i++) h.em(ppl[i], x + 30 + i * 29, y + 110 + (i % 2) * 10, 22);
+        g.strokeStyle = h.C.prune; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x + 18, y + 140); g.lineTo(x + 160, y + 140); g.stroke(); g.setLineDash([]);
+        h.label('FILE D’ATTENTE', x + 88, y + 26, h.C.prune, 10);
+        h.label('ATTENTE : 45 MIN', x + 88, y + 170, h.C.rose, 9);
+      },
+    },
+    signs: [['CAFÉ : EN PANNE', 140, '#CC3366'], ['DÉTARTRAGE', 540], ['MISE À JOUR 12 %', 930, '#973A73'], ['BOUILLOIRE ?', 1280]],
+  },
+  music: { bpm: 104, swing: 0.2,
+    lead: HDS.api.N(`D5 . . F5 . . A5 . G5 . F5 . E5 . D5 .   C5 . . E5 . . G5 . F5 . E5 . D5 . C5 .
+                     Bb4 . . D5 . . F5 . E5 . D5 . C#5 . A4 .   D5 . . A4 . . F4 . D4 . . . . . . .`),
+    bass: HDS.api.N(`D2 . . . A2 . . . D2 . . . A2 . . .   C2 . . . G2 . . . C2 . . . G2 . . .
+                     Bb1 . . . F2 . . . A1 . . . E2 . . .   D2 . . . A1 . . . D2 . A1 . D2 . . .`),
+    arp: HDS.api.riff(['D4', 'C4', 'Bb3', 'A3'], [0, 3, 7, 10]).map((n, i) => i % 4 === 2 ? n : null),
+    drums: HDS.api.Dr(`k . . h s . . h k . h . s . . h`),
+    leadType: 'triangle', leadVol: 0.13, bassType: 'triangle', bassVol: 0.28, arpType: 'sine', arpVol: 0.05 },
+  bossMusic: { bpm: 166, swing: 0,
+    lead: HDS.api.N(`D5 . F5 . A5 . D6 . C6 . A5 . F5 . A5 .   G5 . Bb5 . D6 . Bb5 . A5 . F5 . E5 . . .
+                     F5 . A5 . C6 . A5 . G5 . E5 . C5 . E5 .   C#5 . E5 . A5 . E5 . D5 . . . A4 . . .`),
+    bass: HDS.api.riff(['D2', 'G1', 'F1', 'A1'], [0, 12, 0, 12, 0, 12, 7, 12]),
+    arp: null, drums: HDS.api.Dr(`kh . h k sh . h k kh . h . sh k h h`),
+    leadType: 'square', leadVol: 0.07, bassType: 'sawtooth', bassVol: 0.13, arpType: 'square', arpVol: 0 },
+  enemies: {
+    gobelet: { name: 'Gobelet vide', em: '🥤', hp: 2, size: 36, score: 140, col: '#CC3366', atk: 'goutte', cd: [1.6, 2.2], noChair: true,
+      say: ['Je suis vide. Comme vous.', 'Il reste une goutte. Froide.'], kill: ['Gobelet recyclé ✔'], voice: 1.3 },
+    capsule: { name: 'Capsule incompatible', em: '🟤', hp: 1, size: 30, score: 80, col: '#6B5045', atk: null, noChair: true,
+      say: ['Je ne rentre pas !'], kill: ['Capsule triée ✔'], voice: 1.5 },
+    collegue: { name: 'Collègue en manque de café', em: '😩', hp: 4, size: 42, score: 250, col: '#973A73', atk: 'baille', cd: [1.8, 2.5],
+      say: ['Je ne parle pas avant mon café.', 'Il est quelle heure ? Trop tôt.', 'Quelqu’un a une bouilloire ?'], kill: ['Café servi ✔', 'Réveillé !'], voice: 0.8 },
+    theiere: { name: 'Théière de secours', em: '🫖', hp: 7, size: 48, score: 400, col: '#3DDC84', atk: 'vapeur', cd: [2, 2.8], tough: true, noChair: true,
+      say: ['Un thé, en attendant ?', 'Infusion : 4 minutes. Patience.', 'Je siffle quand je suis prête.'], kill: ['Thé servi ✔'], voice: 1.0 },
+  },
+  attacks: {
+    goutte(e, api) { api.eShot(e.x, e.y + 10, api.aim(e.x, e.y), 200, '💧', 18); glouglou(api); },
+    baille(e, api) { api.fan(e.x, e.y + 12, api.aim(e.x, e.y), 3, 0.6, 160, '💤', 20); api.SFX.grumble(); },
+    vapeur(e, api) { const r = api.rand(0, 6); for (let i = 0; i < 8; i++) api.eShot(e.x, e.y, r + i / 8 * api.TAU, 115, '♨️', 18); api.tone(1400, 0.4, 'sine', 0.03, 300); },
+  },
+  killLines: ['Café servi ☕', 'Réveillé', 'Capsule triée', 'Gobelet recyclé', 'Pause terminée', 'Énergie +10'],
+  onUpdate(dt, api) {
+    // pas de café : le joueur ne peut pas profiter du bonus café dans ce niveau (on rappelle la panne de temps en temps)
+    if (api.time - lastCoffee > 20) { lastCoffee = api.time; if (api.time > 5 && api.time < 90) api.floater(api.player.x, api.player.y - 50, 'Toujours pas de café…', '#CC3366', 12); }
+  },
+  script(api) {
+    lastCoffee = 0;
+    const { at, banner, line, vform, stream, loopWave, spawn, W } = api;
+    at(0.3, () => banner('VENDREDI 9H00', 'Niveau 30 — La machine à café en panne'));
+    at(3, () => stream('capsule', 8, 'T', 0, 0.25, 'kamikaze'));
+    at(6, () => line('gobelet', 5, 'down', { vy: 115 }));
+    at(9, () => { spawn('collegue', 120, -40, 'hover', { ty: 150, stay: 6 }); spawn('collegue', 360, -40, 'hover', { ty: 190, stay: 6 }); });
+    at(12, () => stream('stagiaire', 6, 'R', 110, 0.3, 'swoop'));
+    at(15, () => stream('capsule', 8, 'L', 120, 0.22, 'swoop'));
+    at(18, () => spawn('theiere', 240, -60, 'hover', { ty: 150, stay: 8, drop: 'weapon' }));
+    at(20, () => banner('9H15', 'La machine demande une mise à jour'));
+    at(22, () => stream('gobelet', 6, 'R', 140, 0.3, 'swoop'));
+    at(25, () => vform('collegue', 5, 'down', { vy: 115 }));
+    at(28, () => { spawn('compta', 110, -40, 'dive', { ty: 170 }); spawn('compta', 370, -40, 'dive', { ty: 170 }); });
+    at(31, () => stream('commercial', 4, 'L', 90, 0.45, 'swoop'));
+    at(34, () => line('gobelet', 5, 'sine', { vy: 90 }));
+    at(37, () => { spawn('theiere', 130, -60, 'hover', { ty: 150, stay: 8 }); spawn('theiere', 350, -60, 'hover', { ty: 190, stay: 8, drop: 'battery' }); });
+    at(40, () => stream('capsule', 9, 'T', 0, 0.22, 'kamikaze'));
+    at(43, () => stream('collegue', 5, 'L', 120, 0.3, 'swoop'));
+    at(46, () => loopWave('gobelet', 5, 'L'));
+    at(48, () => banner('10H00', 'Mise à jour : 12 %. Puis 11 %.'));
+    at(50, () => { spawn('collegue', 90, -40, 'hover', { ty: 160, stay: 7 }); spawn('collegue', 390, -40, 'hover', { ty: 160, stay: 7 }); spawn('manager', 240, -60, 'hover', { ty: 200, stay: 7, drop: 'life' }); });
+    at(54, () => stream('stagiaire', 7, 'R', 90, 0.25, 'swoop'));
+    at(57, () => spawn('theiere', W / 2, -60, 'hover', { ty: 150, stay: 9, drop: 'weapon' }));
+    at(60, () => { stream('gobelet', 5, 'L', 100, 0.3, 'swoop'); stream('capsule', 8, 'R', 170, 0.22, 'swoop'); });
+    at(64, () => { spawn('theiere', 110, -60, 'hover', { ty: 150, stay: 8 }); spawn('collegue', 370, -60, 'hover', { ty: 170, stay: 8 }); });
+    at(67, () => stream('capsule', 10, 'T', 0, 0.2, 'kamikaze'));
+    at(70, () => line('collegue', 5, 'sine', { vy: 85 }));
+    at(72, () => banner('10H45', 'Détartrage requis : 45 minutes'));
+    at(74, () => { stream('gobelet', 6, 'L', 80, 0.25, 'swoop'); stream('gobelet', 6, 'R', 150, 0.25, 'swoop'); });
+    at(78, () => { for (let i = 0; i < 5; i++) spawn('collegue', 60 + i * 90, -40 - (i % 2) * 50, 'down', { vy: 125 }); });
+    at(81, () => { spawn('theiere', 240, -60, 'hover', { ty: 150, stay: 8, drop: 'bomb' }); spawn('gobelet', 100, -60, 'hover', { ty: 190, stay: 7 }); spawn('gobelet', 380, -60, 'hover', { ty: 190, stay: 7 }); });
+    at(85, () => stream('commercial', 5, 'R', 100, 0.35, 'swoop'));
+    at(88, () => { stream('capsule', 10, 'T', 0, 0.2, 'kamikaze'); line('stagiaire', 5, 'down', { vy: 135 }); });
+    at(92, () => banner('11H15', 'La machine redémarre…'));
+    at(4.5, () => stream('stagiaire', 4, 'R', 60, 0.3, 'swoop'));
+    at(10.5, () => line('stagiaire', 4, 'down', { vy: 130 }));
+    at(23.5, () => stream('stagiaire', 4, 'L', 70, 0.3, 'swoop'));
+    at(33, () => line('stagiaire', 5, 'sine', { vy: 100 }));
+    at(52.5, () => stream('urgent', 5, 'T', 0, 0.4, 'kamikaze'));
+    at(62, () => line('stagiaire', 5, 'down', { vy: 135 }));
+    at(76.5, () => stream('commercial', 4, 'L', 70, 0.4, 'swoop'));
+    at(83.5, () => line('stagiaire', 5, 'down', { vy: 140 }));
+  },
+  warning: ['⚠ MACHINE À CAFÉ CONNECTÉE ⚠', 'Elle exige un compte, un mot de passe et une mise à jour.'],
+  boss: {
+    name: 'LA MACHINE À CAFÉ CONNECTÉE',
+    quote: 'Pour votre expresso, acceptez les conditions générales.',
+    intro: ['LA MACHINE À CAFÉ CONNECTÉE', 'Firmware 3.2 · Café : en option'],
+    firstSay: 'Bienvenue ! Créez un compte pour commander un café.',
+    hp: 560,
+    look: { body: '#3B2A22', trim: '#FBC303', seat: '#6B5045', seatLine: '#22170F', turret: '☕', turretBg: '#CC3366', props: ['🥤', '🟤'], tie: null,
+      heads: ['☕', '😤', '🤬'], dead: '😌',
+      screen: ['MISE À JOUR 12 %', 'DÉTARTRAGE', 'CAFÉ : REFUSÉ'], screenBg: ['#B8E0A8', '#B8E0A8', '#CC3366'], screenFg: ['#1F3A16', '#1F3A16', '#fff'] },
+    says: ['Capsule non reconnue.', 'Votre abonnement café a expiré.', 'Mot de passe : 8 caractères, 1 grain de café.', 'Redémarrage dans 10 minutes.', 'Voulez-vous un déca ? (non)', 'Je fais aussi radio. Mais pas café.', 'Réservoir vide. Comme mon cœur.'],
+    phaseLines: [null, ['PHASE 2', 'Détartrage forcé', 'Veuillez patienter…'],
+      ['PHASE 3', 'Le moulin s’emballe', 'EXPRESSO ! EXPRESSO ! EXPRESSO !']],
+    phases: [
+      [{ type: 'fan', em: '☕', n: 5, spread: 0.9, speed: 160, size: 22, cd: 1.5 },
+       { type: 'custom', fn: expresso, cd: 2.0 },
+       { type: 'ring', em: '🟤', n: 12, speed: 120, cd: 1.7, sfx: 'coin' }],
+      [{ type: 'custom', fn: detartrer, cd: 2.3 },
+       { type: 'custom', fn: expresso, cd: 1.9 },
+       { type: 'burst', em: '💧', n: 5, gap: 0.12, speed: 240, cd: 1.7 },
+       { type: 'summon', enemy: 'capsule', pattern: 'kamikaze', offsets: [-90, 90], cd: 1.6 },
+       { type: 'spiral', em: '♨️', dur: 1.5, rate: 0.08, arms: 2, speed: 150, cd: 2 }],
+      [{ type: 'beam', label: 'JET DE VAPEUR', em: '♨️', say: 'Attention… buse vapeur ACTIVÉE !', cd: 1.2 },
+       { type: 'custom', fn: detartrer, cd: 2.0 },
+       { type: 'custom', fn: expresso, cd: 1.7 },
+       { type: 'ring', em: '☕', n: 18, speed: 140, cd: 1.3 },
+       { type: 'fan', em: '🟤', n: 9, spread: 1.6, speed: 185, size: 20, cd: 1.3 }],
+    ],
+    summon: { type: 'gobelet', from: 2, every: [8, 5], pattern: ['down', 'kamikaze'], offsets: [-110, 110] },
+    deathSay: 'Votre café est prêt. Bonne journée.',
+    clear: ['CAFÉ RÉTABLI ✔', 'Le service reprend. Les sourires aussi.'],
+    bonus: 38000,
+  },
+  report: {
+    headline: 'Vendredi 11h30 : le café coule à nouveau ☕',
+    rows: [['Cafés servis', '214 en 10 minutes'], ['Capsules incompatibles', 'Triées'], ['Mise à jour', '100 % (enfin)']],
+    stars: 5,
+    quote: '« Tout le monde va mieux. Même le Directeur. »',
+  },
+});
