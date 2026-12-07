@@ -675,35 +675,35 @@ const PICKS = {
 const PLANE_STATS = [['handling', 'MANIABILITÉ'], ['speed', 'VITESSE'], ['precision', 'PRÉCISION'],
   ['armor', 'BLINDAGE'], ['size', 'TAILLE'], ['power', 'PUISSANCE DE FEU']];
 const PLANES = [
-  { id: 'rooky', name: 'Rooky', era: "Biplan d'école · 1917", design: 'biplane', extraLives: 1,
+  { id: 'rooky', scoreMul: 1.5, name: 'Rooky', era: "Biplan d'école · 1917", design: 'biplane', extraLives: 1,
     perk: '🎓 +1 patience offerte au débutant',
     desc: "Livré avec le badge d'accueil et la charte informatique. Il n'est pas pressé, mais il pardonne beaucoup.",
     stats: { handling: 5, speed: 3, precision: 4, armor: 4, size: 6, power: 3 } },
-  { id: 'wifly', name: 'Wi-Fly', era: 'Chasseur à hélice · 1943', design: 'propfighter',
+  { id: 'wifly', scoreMul: 1.3, name: 'Wi-Fly', era: 'Chasseur à hélice · 1943', design: 'propfighter',
     perk: '📶 Tir en arrosage, très large',
     desc: "Comme le Wi-Fi de la salle de réunion : il arrose partout… mais pas toujours là où on vise.",
     stats: { handling: 6, speed: 5, precision: 3, armor: 5, size: 5, power: 6 } },
-  { id: 'doudou', name: 'Doudou', era: 'Gros porteur blindé · 1962', design: 'heavy',
+  { id: 'doudou', scoreMul: 1.25, name: 'Doudou', era: 'Gros porteur blindé · 1962', design: 'heavy',
     perk: '🛡️ Encaisse des coups sans broncher',
     desc: "Un gros porteur blindé : les tickets rebondissent dessus. Il ne se presse pas, il arrive, et il règle tout.",
     stats: { handling: 2, speed: 3, precision: 7, armor: 10, size: 9, power: 8 } },
-  { id: 'dubs', name: "Dub's", era: 'Mobylette à réaction · 1984', design: 'mobylette',
+  { id: 'dubs', scoreMul: 1.05, name: "Dub's", era: 'Mobylette à réaction · 1984', design: 'mobylette',
     perk: '🛵 Moitié mobylette, moitié avion : ultra-rapide',
     desc: "Une mobylette bleue gonflée, des ailes, un pot de détente : plus rapide qu'une mise à jour qu'on n'a pas demandée. Il esquive tout, quitte à taper un peu moins fort.",
     stats: { handling: 9, speed: 10, precision: 5, armor: 3, size: 3, power: 4 } },
-  { id: 'francisco', name: 'Gazeur', era: 'Chasseur multirôle · 2003', design: 'canard',
+  { id: 'francisco', scoreMul: 1.05, name: 'Gazeur', era: 'Chasseur multirôle · 2003', design: 'canard',
     perk: '🎯 Tireur d\'élite : tir serré et rapide',
     desc: "Le tireur d'élite du service : un tir, un ticket clos. Jamais un projectile en copie inutile.",
     stats: { handling: 6, speed: 6, precision: 10, armor: 4, size: 4, power: 7 } },
-  { id: 'martino', name: 'Martino', era: 'Furtif 5e génération · 2016', design: 'stealth5',
+  { id: 'martino', scoreMul: 1, name: 'Martino', era: 'Furtif 5e génération · 2016', design: 'stealth5',
     perk: '⚖️ Équilibré et fiable dans tous les domaines',
     desc: "L'avion qui fait tout bien, toujours avec le sourire : fiable comme une sauvegarde testée, et classe en plus.",
     stats: { handling: 7, speed: 7, precision: 7, armor: 7, size: 5, power: 7 } },
-  { id: 'rogerkool', name: 'RogerKool', era: 'Multirôle de soutien · 2024', design: 'support', magnet: 160,
+  { id: 'rogerkool', scoreMul: 0.95, name: 'RogerKool', era: 'Multirôle de soutien · 2024', design: 'support', magnet: 160,
     perk: '🧲 Serviable : attire les bonus vers lui',
     desc: "Le petit nouveau qui rend service à tout le monde : il ramène les bonus, dépanne en plein vol, et vient de faire ses preuves au combat.",
     stats: { handling: 8, speed: 7, precision: 8, armor: 6, size: 4, power: 6 } },
-  { id: 'director', name: 'El Director', era: 'Prototype furtif · 2040', design: 'flyingwing', satellites: 4,
+  { id: 'director', scoreMul: 0.6, name: 'El Director', era: 'Prototype furtif · 2040', design: 'flyingwing', satellites: 4,
     perk: '👑 Le meilleur partout + 4 satellites d’escorte',
     desc: "Budget validé, priorité absolue : les tickets se ferment rien qu'en le voyant passer.",
     stats: { handling: 10, speed: 10, precision: 10, armor: 10, size: 2, power: 10 } },
@@ -711,6 +711,10 @@ const PLANES = [
 const DEFAULT_PLANE = 'martino';
 const planeDef = id => PLANES.find(p => p.id === id) || PLANES.find(p => p.id === DEFAULT_PLANE);
 /* stats (1..10) -> game values. Martino (7/7/7/7/5/7) gives exactly the original plane. */
+/* Points multiplier of the chosen plane (fair ranking): weak planes earn more, strong ones less. Martino = ×1. */
+const planeMul = () => planeDef(planeId).scoreMul || 1;
+const mulLabel = m => '×' + String(m).replace('.', ',');
+function addPts(n) { score += Math.round(n * planeMul()); }
 function planeSpecs(pl) {
   const s = pl.stats;
   return {
@@ -901,6 +905,7 @@ function toGame(e) {
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); audioUnlock();
   if (state === 'intro') { introTap(); return; }
+  if (danceOn()) { skipDance(); return; }
   if (state === 'title' && !boot.done) { bootSkip(); return; }                           // tap: next boot phase
   if (state === 'title' && !titleAnim.done) { titleAnim.t0 = time - TA_END; return; }   // tap: skip the title reveal
   if (state === 'hangar') { const q = toGame(e); hangarPtr = { id: e.pointerId, x: q.x, y: q.y }; return; }
@@ -1263,6 +1268,7 @@ function levelClear() {
   store.set('hds_best', best); store.set('hds_unlocked', unlocked);
   state = 'clear'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win(); Voice.stop();
   document.body.classList.remove('playing');
+  startDance();
 }
 function gameOver() {
   state = 'over'; endT = 0; menuFor = null; Voice.stop();
@@ -1534,7 +1540,7 @@ function updateBomb(dt) {
   f.t += dt;
   if (f.t >= 0.35) {
     // les projectiles ennemis deviennent des points
-    for (const b of eBullets) { sparkle(b.x, b.y, BOMBS[f.kind].col, 4); score += 10; }
+    for (const b of eBullets) { sparkle(b.x, b.y, BOMBS[f.kind].col, 4); addPts(10); }
     eBullets = [];
   }
   if (f.t >= 0.35 && !f.hit) {
@@ -1625,7 +1631,7 @@ function damageEnemy(e, n) {
 function killEnemy(e) {
   const d = e.d;
   e.dead = true;
-  score += d.score; stats.kills++;
+  addPts(d.score); stats.kills++;
   explosion(e.x, e.y, 18 + d.size / 3, d.col);
   SFX.boom();
   const own = (d.kill || []).concat((L && L.killLines) || []);
@@ -1936,12 +1942,12 @@ function runBossAttack(b, a) {
 function damageBoss(n) {
   const b = boss;
   if (!b || b.entering || b.dying > 0) return;
-  b.hp -= n; b.flash = 0.06; score += Math.round(n * 5);
+  b.hp -= n; b.flash = 0.06; addPts(n * 5);
   SFX.hit();
   if (b.hp <= 0) {
     const d = b.d;
     b.hp = 0; b.dying = 3; b.beam = null; b.spiral = null; b.burst = null;
-    eBullets = []; score += d.bonus || 20000;
+    eBullets = []; addPts(d.bonus || 20000);
     SFX.big();
     b.say = d.deathSay || 'Ah… en fait ça remarche.'; b.sayT = 3;
     const c = d.clear || ['INCIDENT CLOS ✔', ''];
@@ -2002,7 +2008,7 @@ function collisions() {
     const dx = b.x - p.x, dy = b.y - p.y, d2 = dx * dx + dy * dy;
     if (p.shield > 0) {
       if (d2 < (shieldR + b.r) ** 2) {
-        b.dead = true; stats.blocked++; score += 5; SFX.blocked();
+        b.dead = true; stats.blocked++; addPts(5); SFX.blocked();
         sparkle(b.x, b.y, BOMBS.sentinelone.col, 5);
         if (Math.random() < 0.15) floater(b.x, b.y, pick(BLOCK_LINES), BOMBS.sentinelone.col, 12);
       }
@@ -2023,13 +2029,13 @@ function dropPickup(x, y, type) { pickups.push({ x, y, type, t: 0 }); }
 function applyPickup(type) {
   const p = player;
   let msg = PICKS[type].msg;
-  if (type === 'weapon') { if (p.weapon < 4) p.weapon++; else { score += 500; msg = 'Déjà au max : +500'; } }
+  if (type === 'weapon') { if (p.weapon < 4) p.weapon++; else { addPts(500); msg = 'Déjà au max : +500'; } }
   if (type === 'coffee') p.coffee = 9;
   if (type === 'battery') { p.shieldCd = 0; if (p.shield > 0) p.shield = 5; }
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
   if (type === 'life') p.lives = Math.min(5, p.lives + 1);
   if (type === 'glpi') startGlpi();
-  score += 100;
+  addPts(100);
   ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
@@ -2072,7 +2078,7 @@ function glpiBlock() {
     if (Math.abs(Math.atan2(dx, -dy)) > GLPI_SPAN) continue;      // outside ±55° around straight up
     if (b.vx * dx + b.vy * dy >= 0) continue;                     // moving outwards (from behind): not blocked
     b.dead = true; b.closed = true; n++;
-    glpi.n++; glpi.flash = 0.18; score += GLPI_PTS;
+    glpi.n++; glpi.flash = 0.18; addPts(GLPI_PTS);
     sparkle(b.x, b.y, C.jaune, 4);
     particles.push({ x: b.x, y: b.y, vx: 0, vy: -50, t: 0, life: 0.55, em: '✅', size: 13 });
     if (limit('glpiTxt', 700)) floater(b.x, b.y - 14, `Ticket clos +${GLPI_PTS}`, C.prune, 11);
@@ -2105,7 +2111,7 @@ function satBlock() {
     if (b.dead) continue;
     for (const q of pts) {
       if ((b.x - q.x) ** 2 + (b.y - q.y) ** 2 < (SAT_HIT + b.r) ** 2) {
-        b.dead = true; hit++; satBlocked++; stats.blocked++; score += SAT_PTS;
+        b.dead = true; hit++; satBlocked++; stats.blocked++; addPts(SAT_PTS);
         sparkle(b.x, b.y, C.jaune, 4);
         if (limit('satTxt', 1600)) floater(q.x, q.y - 14, pick(['Escorte !', 'Intercepté !', 'Couvert, chef !', 'Satellite OK']), C.prune, 11);
         break;
@@ -3186,11 +3192,12 @@ function update(dt) {
   if (state === 'pause') { if (pressed.pause) resume(); else if (pressed.start && primaryAction) primaryAction(); return; }
   if (state === 'over' || state === 'clear' || state === 'victory') {
     endT += dt; updateFx(dt);
-    if (endT > 1 && menuFor !== state) {
+    if (state === 'clear' && danceOn()) { if (pressed.start) skipDance(); return; }
+    if (endT > (state === 'clear' ? DANCE_DUR + 0.2 : 1) && menuFor !== state) {
       menuFor = state;
       if (state === 'over') showOverMenu(); else if (state === 'clear') showClearMenu(); else showVictoryMenu();
     }
-    if (endT > 1.3 && pressed.start && primaryAction) primaryAction();
+    if (endT > (state === 'clear' ? DANCE_DUR + 0.5 : 1.3) && pressed.start && primaryAction) primaryAction();
     return;
   }
   // --- en jeu
@@ -3552,7 +3559,7 @@ function renderHangar() {
   txt('MODERNE', W / 2 + 98, dy, 8, hexA(C.prune, 0.6), { align: 'left', stroke: false });
   let y = dy + 32;
   txt(pl.name, W / 2, y, 36, C.prune, { font: F_TITLE, weight: 400, strokeColor: C.jaune, lw: 8 });
-  txt(pl.era.toUpperCase(), W / 2, y + 28, 11, C.rose, { stroke: false });
+  txt(`${pl.era.toUpperCase()}  ·  POINTS ${mulLabel(pl.scoreMul || 1)}`, W / 2, y + 28, 11, C.rose, { stroke: false });
   y += 50;
   descL.forEach((l, i) => txt(l, W / 2, y + i * 17, 13, C.texte, { font: F_FUN, weight: 700, stroke: false }));
   y += descL.length * 17 + 6;
@@ -3774,7 +3781,7 @@ function drawHUD() {
   if (p.bombs === 0) txt('—', W - 30, by + 9, 12, '#fff', { stroke: false });
   for (let i = 0; i < p.bombs; i++) drawLogo(BOMB_ORDER[(p.bombIdx + i) % 3], W - 28 - i * 25, by + 9, 10);
 
-  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · MATOS NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''}`;
+  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(planeDef(p.plane).scoreMul || 1)} · MATOS NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
   if (p.coffee > 0) txt(`☕ ${p.coffee.toFixed(0)}s`, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
 
@@ -4316,6 +4323,126 @@ function renderOver() {
   const rl = rankLine();
   if (rl) wrapTxt(rl, W / 2, y0 + 318, W - 90, 11, C.rose);
 }
+/* =====================================================================
+   VICTORY DANCE: after each level, the character of the chosen plane (team photo on a cartoon body)
+   does a victory gesture or dance, a different one for every level (tap to skip).
+   ===================================================================== */
+const DANCE_DUR = 3.8;
+const PLANE_HERO = { rooky: 'stag', wifly: null, doudou: 'vet', dubs: 'dev', francisco: 'fran', martino: 'chef', rogerkool: 'net', director: 'dir' };
+// [move, caption, prop] for each level (the move names are ours: generic dance steps, no brand)
+const DANCES = [
+  ['dab', 'Le dab du lundi matin', '☕'], ['jacks', 'Les jumping jacks du formateur', '📽️'], ['typing', 'Le Ctrl+Alt+Suppr de la victoire', '⌨️'],
+  ['spin', 'La toupie de la super-essoreuse', '🌀'], ['disco', 'Le disco de l’AG', '🎤'], ['robot', 'La danse du robot migré', '🤖'],
+  ['airplane', 'L’avion sans Internet', '📶'], ['lasso', 'Le lasso anti-phishing', '🎣'], ['carry', 'La danse du carton « Divers »', '📦'],
+  ['chicken', 'La danse de l’attente téléphonique', '☎️'], ['fists', 'Le « c’est vendredi ! »', '🎉'], ['fan', 'L’éventail de la clim', '🌬️'],
+  ['moonwalk', 'Le pas glissé du copieur', '🖨️'], ['floss', 'Le démêlage de câbles', '🔌'], ['roof', 'Le « vous m’entendez ? »', '🎧'],
+  ['spin', 'La mise à jour qui tourne', '🔄'], ['airplane', 'Le vol au-dessus des nuages', '☁️'], ['typing', 'Le « répondre à tous » (en dansant)', '📧'],
+  ['fists', 'Le cadenas brisé', '🔓'], ['coffee', 'Le café de la clôture', '☕'], ['dab', 'Le dab du Bug Originel', '🐛'],
+  ['carry', 'Le colis enfin livré', '📦'], ['lasso', 'Le lasso de câbles', '➰'], ['roof', 'Les 7 visas obtenus', '✍️'],
+  ['robot', 'Le bip de la douchette', '📟'], ['chicken', 'Le clapet du téléphone', '📱'], ['disco', 'Le projo enfin rendu', '📽️'],
+  ['floss', 'La danse des goodies', '🎈'], ['moonwalk', 'Le moonwalk du serveur du fond', '🗄️'], ['coffee', 'Le premier café de la journée', '☕'],
+  ['jacks', 'Le « bon week-end ! »', '🎉'],
+];
+let dance = null;
+function startDance() {
+  const d = DANCES[levelIdx % DANCES.length];
+  dance = { t0: time, move: d[0], caption: d[1], prop: d[2], hero: PLANE_HERO[planeId], confetti: [] };
+  for (let i = 0; i < 60; i++) dance.confetti.push({ x: rand(0, W), y: rand(-H, 0), v: rand(80, 200), r: rand(0, TAU), w: rand(4, 9), c: pick([C.jaune, C.rose, C.prune, '#3DDC84', '#2F6FE0']) });
+  [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.12, 'square', 0.035, 0, 0.15 + i * 0.12));   // little victory fanfare
+}
+const danceOn = () => state === 'clear' && dance && endT < DANCE_DUR;
+function skipDance() { if (danceOn()) endT = DANCE_DUR; }
+// pose of the dancer at time t: body offset/tilt, arm and leg angles (0 = straight down, positive = towards the outside)
+function dancePose(move, t) {
+  const s = Math.sin, c = Math.cos, b = t * TAU;   // one beat = 1 s
+  const P = { x: 0, y: 0, rot: 0, la: [0.25, 0.2], ra: [0.25, 0.2], ll: 0.08, rl: 0.08, flip: 1, prop: 'hand' };
+  switch (move) {
+    case 'dab': { const k = Math.floor(t * 1.6) % 2 ? 1 : -1; P.rot = 0.12 * k; P.la = k > 0 ? [2.3, 0] : [1.2, 2.2]; P.ra = k > 0 ? [1.2, 2.2] : [2.3, 0]; P.y = -Math.abs(s(b * 1.6)) * 6; break; }
+    case 'jacks': { const k = (s(b * 1.5) + 1) / 2; P.la = [0.3 + k * 2.5, 0]; P.ra = [0.3 + k * 2.5, 0]; P.ll = 0.08 + k * 0.45; P.rl = P.ll; P.y = -k * 18; break; }
+    case 'typing': { P.la = [1.3, 1.2 + s(b * 7) * 0.3]; P.ra = [1.3, 1.2 + c(b * 7) * 0.3]; P.y = s(b * 3.5) * 3; P.prop = 'front'; break; }
+    case 'spin': { P.flip = c(b * 1.2); P.la = [2.6, 0]; P.ra = [2.6, 0]; P.y = -Math.abs(s(b * 1.2)) * 10; break; }
+    case 'disco': { const k = Math.floor(t * 2) % 2; P.ra = k ? [2.7, 0] : [0.6, 0]; P.la = [0.5, 1.4]; P.rot = k ? -0.12 : 0.12; P.x = s(b) * 10; P.ll = 0.1 + (k ? 0.15 : 0); break; }
+    case 'robot': { const k = Math.floor(t * 3) % 4; const a = [[1.57, 1.57], [1.57, 0], [0.3, 1.57], [1.57, -1.2]][k]; P.la = [a[0], a[1]]; P.ra = [[1.57, 0], [1.57, 1.57], [1.57, -1.2], [0.3, 1.57]][k]; P.rot = [0, 0.08, 0, -0.08][k]; break; }
+    case 'airplane': { P.la = [1.57, 0]; P.ra = [1.57, 0]; P.rot = s(b * 0.9) * 0.35; P.x = s(b * 0.45) * 60; P.y = -Math.abs(s(b * 2.5)) * 5; P.ll = 0.15; P.rl = -0.05; break; }
+    case 'lasso': { P.ra = [2.9, 0.4]; P.la = [0.5, 1.5]; P.rot = s(b) * 0.05; P.prop = 'spin'; P.y = -Math.abs(s(b * 2)) * 5; break; }
+    case 'carry': { P.la = [2.8, 0.3]; P.ra = [2.8, 0.3]; P.x = s(b * 0.8) * 30; P.y = -Math.abs(s(b * 2.4)) * 8; P.ll = 0.08 + s(b * 2.4) * 0.3; P.rl = 0.08 - s(b * 2.4) * 0.3; P.prop = 'top'; break; }
+    case 'chicken': { const k = (s(b * 3) + 1) / 2; P.la = [0.9 + k * 0.7, 2.4]; P.ra = [0.9 + k * 0.7, 2.4]; P.y = -k * 6; P.rot = s(b * 1.5) * 0.08; break; }
+    case 'fists': { const k = (s(b * 2.2) + 1) / 2; P.la = [2.5 + k * 0.4, 0.4]; P.ra = [2.5 + k * 0.4, 0.4]; P.y = -k * 22; P.ll = 0.08 + k * 0.2; P.rl = P.ll; break; }
+    case 'fan': { P.ra = [1.9 + s(b * 4) * 0.5, 0.8]; P.la = [0.4, 1.5]; P.rot = s(b) * 0.06; P.prop = 'hand'; break; }
+    case 'moonwalk': { const k = t % 1; P.x = 70 - ((t * 45) % 140); P.ll = s(b * 2) * 0.35; P.rl = -s(b * 2) * 0.35; P.la = [0.35 + s(b * 2) * 0.3, 0.6]; P.ra = [0.35 - s(b * 2) * 0.3, 0.6]; P.y = k < 0.5 ? 0 : -2; break; }
+    case 'floss': { const k = s(b * 2.2); P.la = [0.35 + k * 0.6, 0]; P.ra = [0.35 - k * 0.6, 0]; P.x = -k * 12; P.rot = k * 0.08; break; }
+    case 'roof': { const k = (s(b * 2.5) + 1) / 2; P.la = [2.2 + k * 0.6, 1.2]; P.ra = [2.2 + k * 0.6, 1.2]; P.y = -k * 8; P.rot = s(b * 1.25) * 0.08; break; }
+    case 'coffee': { const k = (s(b * 1.2) + 1) / 2; P.ra = [1.4 + k * 1.1, 1.6 - k * 0.6]; P.la = [0.4, 1.7]; P.y = -Math.abs(s(b * 2.4)) * 4; P.prop = 'hand'; break; }
+  }
+  return P;
+}
+function drawDancer(cx, cy, sc, pose, t) {
+  const hero = dance.hero, def = hero && INTRO_TECHS.find(q => q.id === hero);
+  const skin = def ? def.skin : '#F2CBAE', sh = def ? def.shirt : C.prune, face = hero && introFaceImg(hero);
+  ctx.save(); ctx.translate(cx + pose.x, cy + pose.y); ctx.scale(sc * pose.flip, sc); ctx.rotate(pose.rot);
+  const limb = (ox, oy, a1, a2, l1, l2, side, col, w) => {
+    const x2 = ox + side * Math.sin(a1) * l1, y2 = oy + Math.cos(a1) * l1;
+    const x3 = x2 + side * Math.sin(a1 + a2) * l2, y3 = y2 + Math.cos(a1 + a2) * l2;
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke(); ctx.lineCap = 'butt';
+    return [x3, y3];
+  };
+  // legs + shoes
+  for (const [side, a] of [[-1, pose.ll], [1, pose.rl]]) {
+    const [fx, fy] = limb(side * 13, 52, a, -a * 0.4, 30, 28, side, '#2E3442', 13);
+    ctx.fillStyle = '#1B1D22'; rr(fx - 9 + side * 3, fy - 3, 18, 9, 4); ctx.fill();
+  }
+  // torso
+  ctx.fillStyle = sh; rr(-30, -60, 60, 118, 16); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-8, -60); ctx.lineTo(8, -60); ctx.lineTo(0, -40); ctx.closePath(); ctx.fill();
+  // arms
+  const hl = limb(-26, -52, pose.la[0], pose.la[1], 28, 26, -1, sh, 11);
+  const hr = limb(26, -52, pose.ra[0], pose.ra[1], 28, 26, 1, sh, 11);
+  ctx.fillStyle = skin; for (const [hx, hy] of [hl, hr]) { ctx.beginPath(); ctx.arc(hx, hy, 6, 0, TAU); ctx.fill(); }
+  // neck + head (photo of the hero when there is one)
+  ctx.fillStyle = skin; rr(-7, -74, 14, 16, 4); ctx.fill();
+  const R = 30, hy = -98;
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(0, hy + 3, R + 1.5, 0, TAU); ctx.fill();
+  if (face) { ctx.save(); ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.clip(); ctx.drawImage(face, -R, hy - R, 2 * R, 2 * R); ctx.restore(); }
+  else {
+    ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#6B4830'; ctx.beginPath(); ctx.arc(0, hy - 6, R, Math.PI * 1.08, Math.PI * 1.92); ctx.fill();
+    ctx.fillStyle = '#2A1E26'; ctx.beginPath(); ctx.arc(-10, hy - 2, 3.5, 0, TAU); ctx.arc(10, hy - 2, 3.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#5A1E2E'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, hy + 6, 10, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, hy, R, 0, TAU); ctx.stroke();
+  // prop
+  const pr = dance.prop;
+  if (pose.prop === 'hand') emoji(pr, hr[0] + 10, hr[1] - 10, 30, 0);
+  else if (pose.prop === 'front') emoji(pr, 0, 6, 40, 0);
+  else if (pose.prop === 'top') emoji(pr, (hl[0] + hr[0]) / 2, Math.min(hl[1], hr[1]) - 18, 44, 0);
+  else if (pose.prop === 'spin') { const a = t * 9; emoji(pr, hr[0] + Math.cos(a) * 34, hr[1] - 20 + Math.sin(a) * 12, 28, a); }
+  ctx.restore();
+}
+function renderDance() {
+  const t = endT;
+  ctx.fillStyle = 'rgba(40,20,40,.62)'; ctx.fillRect(0, 0, W, H);
+  // spotlight + floor
+  const cy = H * 0.56;
+  const g = ctx.createRadialGradient(W / 2, cy + 30, 20, W / 2, cy + 30, 230);
+  g.addColorStop(0, 'rgba(251,195,3,.45)'); g.addColorStop(1, 'rgba(251,195,3,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(W / 2, cy + 132, 90, 16, 0, 0, TAU); ctx.fill();
+  // confetti
+  for (const q of dance.confetti) {
+    const y = q.y + q.v * t; if (y > H) continue;
+    ctx.save(); ctx.translate(q.x + Math.sin(t * 3 + q.r) * 12, y); ctx.rotate(q.r + t * 4);
+    ctx.fillStyle = q.c; ctx.fillRect(-q.w / 2, -q.w / 4, q.w, q.w / 2); ctx.restore();
+  }
+  const k = Math.min(1, t / 0.35);
+  drawDancer(W / 2, cy, 1.45 * (0.6 + 0.4 * easeOutBack(k)), dancePose(dance.move, t), t);
+  // captions
+  txt(`NIVEAU ${levelIdx + 1} TERMINÉ !`, W / 2, H * 0.14, 34, C.jaune, { font: F_TITLE, weight: 400, strokeColor: C.prune, lw: 8 });
+  const who = { chef: 'Martin', vet: 'Doudou', dev: "Dub's", net: 'RogerKool', fran: 'Gazeur', dir: 'El Director', stag: 'Le stagiaire' }[dance.hero] || 'Le technicien';
+  txt(`${who} :`, W / 2, H * 0.21, 16, '#fff', { font: F_FUN, weight: 700, strokeColor: C.prune, lw: 5 });
+  txt(dance.caption, W / 2, H * 0.255, 20, '#fff', { font: F_FUN, weight: 700, strokeColor: C.rose, lw: 6 });
+  if (t > 1) txt('Toucher pour continuer', W / 2, H - 40, 11, 'rgba(255,255,255,.75)', { stroke: false });
+}
 function renderClear() {
   ctx.fillStyle = 'rgba(151,58,115,.45)'; ctx.fillRect(0, 0, W, H);
   const y0 = 60, rp = (L && L.report) || {};
@@ -4373,6 +4500,7 @@ function render() {
   if (flashFx) { ctx.fillStyle = hexA(flashFx.col, Math.min(0.7, flashFx.t)); ctx.fillRect(0, 0, W, H); }
   if (state === 'pause') renderPause();
   else if (state === 'over' && endT > 0.6) renderOver();
+  else if (state === 'clear' && danceOn()) renderDance();
   else if (state === 'clear' && endT > 0.3) renderClear();
   else if (state === 'victory') renderVictory();
   if (state === 'play' && soundMode) txt(SOUND_ICONS[soundMode], W - 22, 64, 14, C.prune, { stroke: false });
@@ -4390,7 +4518,7 @@ const api = {
   at, after, banner, spawn, line, vform, stream, loopWave,
   eShot, fan, aim, explosion, sparkle, floater, dropPickup, damageEnemy, hurtPlayer, bossSay,
   say(e, s, dur = 2.6) { e.say = s; e.sayT = dur; e.blab = true; },
-  addScore(n) { score += n; },
+  addScore(n) { addPts(n); },
   shake(v = 0.4) { shake = Math.max(shake, v); },
   SFX, tone, noise, emoji, txt, rr, wrap, drawBubble,
   N, Dr, riff, noteNum, TRACKS,

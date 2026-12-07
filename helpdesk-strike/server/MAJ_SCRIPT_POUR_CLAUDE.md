@@ -3,7 +3,7 @@
 Tu pilotes mon navigateur Chrome avec l'extension Claude in Chrome. Je suis connecté à mon compte Google.
 Objectif : remplacer **tout le contenu** du script Apps Script de ma feuille « HELPDESK STRIKE - Scores »
 par la nouvelle version ci-dessous, puis publier une **nouvelle version du même déploiement**
-(l'adresse du script ne doit pas changer). Cette version ajoute les niveaux 22 à 31 et retire la limitation horaire.
+(l'adresse du script ne doit pas changer). Cette version ajoute les niveaux 22 à 31, retire la limitation horaire et tient compte de l'avion choisi pour le score.
 
 ## Règles
 - Travaille dans un **nouvel onglet**. Ne touche à rien d'autre dans mon Google Drive.
@@ -18,7 +18,7 @@ par la nouvelle version ci-dessous, puis publier une **nouvelle version du même
 2. Menu **Extensions › Apps Script**. Un nouvel onglet s'ouvre sur le fichier `Code.gs`.
 3. Dans `Code.gs`, **sélectionne tout (Ctrl+A) et supprime**, puis colle **exactement** le script de la section
    « Script à coller » plus bas, sans les lignes de trois accents graves qui l'encadrent.
-   Contrôles : le fichier commence par `/**` ; il contient `const LEVEL_COUNT = 31;` et `const WORK_SLOTS = [];`.
+   Contrôles : le fichier commence par `/**` ; il contient `const LEVEL_COUNT = 31;`, `const WORK_SLOTS = [];` et `const PLANE_MULT`.
 4. Enregistre (Ctrl+S). Aucune erreur rouge ne doit apparaître.
 5. Clique **Déployer › Gérer les déploiements**. Sélectionne le déploiement « Application Web » existant,
    clique l'icône **crayon (Modifier)**, choisis **Version : Nouvelle version**, puis **Déployer**.
@@ -89,6 +89,9 @@ const FLAG = [42000, 44000, 50000, 47000, 46000, 47000, 44000, 45000, 48000, 360
 // Plus de limitation horaire (07/12/2026). Pour la remettre : [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]]
 const WORK_SLOTS = [];
 const RUN_MAX_HOURS = 6;
+// Multiplicateur de points de chaque avion (le même que dans le jeu) : les avions faibles rapportent plus,
+// les puissants moins. Les limites CAP / FLAG s'appliquent au score ramené à l'avion de référence (Martino, ×1).
+const PLANE_MULT = { rooky: 1.5, wifly: 1.3, doudou: 1.25, dubs: 1.05, francisco: 1.05, martino: 1, rogerkool: 0.95, director: 0.6 };
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /* ---------- utilities ---------- */
@@ -221,19 +224,20 @@ function level_(d) {
   const lv = Math.round(Number(d.level));
   if (lv !== from + cleared || lv >= LEVEL_COUNT) return fail_('rejected', 'Niveau inattendu (ordre des niveaux non respecté).');
   const s = Math.round(Number(d.levelScore)), gt = Number(d.gameTime);
-  if (!(s > 0 && s <= CAP[lv])) return fail_('rejected', 'Score de niveau impossible.');
+  const plane = String(d.plane || '').replace(/[^\w-]/g, '').slice(0, 20), sRef = s / (PLANE_MULT[plane] || 1);
+  if (!(s > 0 && sRef <= CAP[lv])) return fail_('rejected', 'Score de niveau impossible.');
   if (!(gt >= BOSS_AT[lv] - 1 && gt < 3600)) return fail_('rejected', 'Niveau terminé trop vite.');
   const gameTotal = detail.reduce((a, x) => a + x.t, 0) + gt;
   if (elapsed < gameTotal * 0.97 - 6) return fail_('rejected', 'Le temps réel ne correspond pas au temps de jeu (jeu accéléré ?).');
   // alerts for the owner (the game still counts)
   const flags = String(r[C.flags] || '').split(' | ').filter(Boolean);
-  if (s > FLAG[lv]) flags.push('niv. ' + (lv + 1) + ' : score très élevé, à vérifier');
+  if (sRef > FLAG[lv]) flags.push('niv. ' + (lv + 1) + ' : score très élevé, à vérifier');
   if (officeHours_(now)) flags.push('niv. ' + (lv + 1) + ' terminé pendant les heures de bureau');
   const kills = Math.round(Number(d.kills) || 0);
-  if (kills < 5 && s > 26000) flags.push('niv. ' + (lv + 1) + ' : beaucoup de points pour peu d\'ennemis');
+  if (kills < 5 && sRef > 26000) flags.push('niv. ' + (lv + 1) + ' : beaucoup de points pour peu d\'ennemis');
   detail.push({ n: lv + 1, s: s, t: Math.round(gt), k: kills, h: Math.round(Number(d.hits) || 0),
     b: Math.round(Number(d.bombs) || 0), at: Math.round(elapsed),
-    p: String(d.plane || '').replace(/[^\w-]/g, '').slice(0, 20) });   // plane used (for the owner's checks)
+    p: plane });   // plane used (for the owner's checks)
   const total = detail.reduce((a, x) => a + x.s, 0);
   sh.getRange(rowNum, C.cleared + 1, 1, 5).setValues([[detail.length, total, JSON.stringify(detail), flags.join(' | '), now]]);
   const out = board_(10, String(r[C.name]));
