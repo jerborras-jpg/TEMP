@@ -15,6 +15,23 @@ function compteRebours(b, api) {
   api.bossSay('Plus que 60 secondes avant le week-end !');
   return 2.6;
 }
+/* Attaque originale « SNAPSHOT » : une volée de VM se fige (instantané), puis repart droit vers vous */
+function snapshot(b, api) {
+  for (let i = 0; i < 9; i++) { const s = api.eShot(b.x + (i - 4) * 34, b.y + 50, Math.PI / 2, 120, '🖥️', 20); s.snap = 0; }
+  api.tone(2400, 0.05, 'square', 0.03); api.tone(2400, 0.05, 'square', 0.03, 0, 0.08);   // « clic-clic » de l'instantané
+  api.bossSay('Snapshot ! … et restauration.');
+  return 2.4;
+}
+/* Attaque originale « MIGRATION À CHAUD » : le boss se téléporte d'un nœud à l'autre en laissant un anneau de sauvegardes */
+function migration(b, api) {
+  for (let i = 0; i < 12; i++) api.eShot(b.x, b.y + 10, i / 12 * api.TAU, 130, '💾', 18);
+  const nx = Math.max(130, Math.min(350, api.player.x + api.rand(-120, 120)));
+  api.sparkle(b.x, b.y, '#F28C28', 20); b.x = nx; api.sparkle(b.x, b.y, '#F28C28', 20);
+  api.noise(0.25, 0.12, 2600, { type: 'highpass', f1: 800 }); api.tone(300, 0.25, 'sine', 0.05, 900);
+  for (let i = 0; i < 12; i++) api.eShot(b.x, b.y + 10, (i + 0.5) / 12 * api.TAU, 130, '💾', 18);
+  api.bossSay('Migration à chaud : terminée en 0,3 seconde.');
+  return 2.0;
+}
 HDS.registerLevel({
   id: 31,
   name: 'Vendredi 16h59 : le ticket de dernière minute',
@@ -96,6 +113,12 @@ HDS.registerLevel({
     const bs = api.bullets;
     for (let i = 0; i < bs.length; i++) {
       const s = bs[i];
+      if (s.snap !== undefined) {
+        s.snap += dt;
+        if (s.snap < 0.25) { /* flies a little */ }
+        else if (s.snap < 0.95) { if (!s.frozen) { s.frozen = 1; s.fvx = s.vx; s.fvy = s.vy; } s.vx = 0; s.vy = 0; }
+        else if (s.frozen === 1) { s.frozen = 2; const a = api.aim(s.x, s.y); s.vx = Math.cos(a) * 175; s.vy = Math.sin(a) * 175; }
+      }
       if (s.split === 1) { s.age = (s.age || 0) + dt; if (s.age > 0.8) { s.split = 2; api.eShot(s.x, s.y, Math.PI / 2 + 0.35, 150, '🎫', 18); api.eShot(s.x, s.y, Math.PI / 2 - 0.35, 150, '🎫', 18); } }
     }
   },
@@ -142,43 +165,85 @@ HDS.registerLevel({
     at(76.5, () => stream('commercial', 5, 'L', 70, 0.35, 'swoop'));
     at(83.5, () => line('stagiaire', 6, 'down', { vy: 145 }));
   },
-  warning: ['⚠ TICKET « C’EST POUR HIER » ⚠', '16h59. Le dernier ticket de la semaine. Le pire.'],
+  warning: ['⚠ LE MAÎTRE DES VM ARRIVE ⚠', '16h59 : « Avant de partir… on migre tout le cluster ? »'],
   boss: {
-    name: 'LE TICKET « C’EST POUR HIER »',
-    quote: 'Priorité : critique. Description : « ça marche pas ».',
-    intro: ['LE TICKET « C’EST POUR HIER »', 'Ouvert à 16h59 · Priorité : MAXIMALE'],
-    firstSay: 'Bonjour, c’est urgent. Ça marche pas. Merci.',
-    hp: 600,
-    look: { body: '#CC3366', trim: '#FBC303', seat: '#973A73', seatLine: '#6E2754', turret: '🎫', turretBg: '#FBC303', props: ['⏰', '📨'], tie: '#FBC303',
-      heads: ['😤', '🤬', '👹'], dead: '😴',
-      screen: ['PRIORITÉ : HAUTE', 'PRIORITÉ : URGENTE', 'C’EST POUR HIER'], screenBg: ['#fff', '#FFF4CF', '#CC3366'], screenFg: ['#CC3366', '#CC3366', '#fff'] },
-    says: ['Capture d’écran ? Non. Pourquoi ?', 'Ça marchait lundi. Je crois.', 'Le Directeur est en copie.', 'Il me le faut avant 17h. Hier.', 'J’ai déjà redémarré. Deux fois. Hier.', 'Vous pouvez venir maintenant ?', 'Je pars en week-end, débrouillez-vous !'],
-    phaseLines: [null, ['PHASE 2', 'Le ticket se duplique', 'Je me suis renvoyé à moi-même !'],
-      ['PHASE 3', '16h59 et 59 secondes', 'ÇA NE PEUT PAS ATTENDRE LUNDI !']],
+    name: 'LE MAÎTRE DES MACHINES VIRTUELLES',
+    quote: 'Une VM qui plante ? Je la restaure avant qu’elle tombe.',
+    intro: ['LE MAÎTRE DES VM', 'Boss final · 3 nœuds · quorum : OK'],
+    firstSay: 'Bonsoir ! Petite migration de tout le cluster avant 17h ?',
+    hp: 640,
+    y: 150,
+    hit: { w: 112, top: 96, bottom: 70 },
+    turrets: [[-92, 30], [92, 30]],
+    mouthY: 20,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      // shadow + server-rack body (generic, no brand)
+      ctx.fillStyle = 'rgba(51,51,51,.2)'; ctx.beginPath(); ctx.ellipse(10, 82, 120, 16, 0, 0, api.TAU); ctx.fill();
+      ctx.fillStyle = '#23262E'; rr(-110, -14, 220, 92, 14); ctx.fill();
+      ctx.strokeStyle = '#F28C28'; ctx.lineWidth = 4; ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = '#353A45'; rr(-100, -4 + i * 20, 200, 15, 3); ctx.fill();
+        for (let k = 0; k < 6; k++) {
+          const on = Math.floor(t * (3 + ph * 2) + i * 1.7 + k) % 3 !== 0;
+          ctx.fillStyle = on ? (ph === 3 ? '#FF5A5A' : k % 2 ? '#3DDC84' : '#4FA3FF') : '#1B1D22';
+          ctx.fillRect(-92 + k * 8, 1 + i * 20, 4, 4);
+        }
+        ctx.fillStyle = '#1B1D22'; rr(-20, 0 + i * 20, 110, 7, 2); ctx.fill();
+      }
+      // shoulders / hoodie
+      ctx.fillStyle = '#1E2027'; ctx.beginPath(); ctx.moveTo(-74, -10); ctx.quadraticCurveTo(0, -46, 74, -10); ctx.lineTo(74, 2); ctx.lineTo(-74, 2); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#F28C28'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-12, -30); ctx.lineTo(-16, 30); ctx.moveTo(12, -30); ctx.lineTo(16, 30); ctx.stroke();
+      // gold medal (plain, no logo)
+      const my = 34 + Math.sin(t * 3) * 2;
+      ctx.fillStyle = '#E8B23A'; ctx.beginPath(); ctx.arc(0, my, 15, 0, api.TAU); ctx.fill();
+      ctx.strokeStyle = '#B8861B'; ctx.lineWidth = 2; ctx.stroke();
+      api.emoji('⭐', 0, my, 14, 0);
+      // the photo head (falls back to a drawn face if the photo is not loaded)
+      const R = 48, hy = -56 + (dying ? 6 : Math.sin(t * 2) * 2), img = api.face('boss');
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(2, hy + 4, R + 2, 0, api.TAU); ctx.fill();
+      if (img) { ctx.save(); ctx.beginPath(); ctx.arc(0, hy, R, 0, api.TAU); ctx.clip(); ctx.drawImage(img, -R, hy - R, 2 * R, 2 * R); ctx.restore(); }
+      else { ctx.fillStyle = '#E8B99A'; ctx.beginPath(); ctx.arc(0, hy, R, 0, api.TAU); ctx.fill(); }
+      ctx.strokeStyle = ph === 3 ? '#FF5A5A' : '#F28C28'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, hy, R, 0, api.TAU); ctx.stroke();
+      // crown of the master (phase 3) / snapshot flash
+      if (ph === 3 && !dying) api.emoji('👑', 0, hy - R - 12 + Math.sin(t * 6) * 3, 30, Math.sin(t * 3) * 0.15);
+      if (dying) api.emoji('😴', 40, hy - 40, 26, 0);
+      // little status screen
+      ctx.fillStyle = '#0E2A17'; rr(-62, 54, 124, 18, 4); ctx.fill();
+      ctx.fillStyle = ph === 3 ? '#FF8A6A' : '#7DFF9B'; ctx.font = `800 10px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(dying ? 'SAUVEGARDE OK ✔' : ['QUORUM : OK', 'MIGRATION…', 'MODE MAÎTRE'][ph - 1], 0, 63);
+    },
+    says: ['Tu as fait un snapshot avant ?', 'Une VM, ça se restaure. Un week-end, non.', 'Mes sauvegardes ont des sauvegardes.', 'Trois nœuds, zéro panique.', 'Je migre à chaud. Même le café.', 'Le quorum est d’accord avec moi.', 'Tu veux un conteneur ou une VM ?', 'Je reboote, je reviens. 4 secondes.'],
+    phaseLines: [null, ['PHASE 2', 'Migration à chaud', 'Je suis ici… et maintenant là !'],
+      ['PHASE 3', 'Mode Maître des VM', 'RESTAURATION DE TOUT LE CLUSTER !']],
     phases: [
-      [{ type: 'fan', em: '🎫', n: 5, spread: 0.9, speed: 165, size: 22, cd: 1.4 },
+      [{ type: 'fan', em: '🖥️', n: 5, spread: 0.9, speed: 165, size: 22, cd: 1.4 },
+       { type: 'custom', fn: snapshot, cd: 2.4 },
        { type: 'custom', fn: dedouble, cd: 2.2 },
-       { type: 'ring', em: '❗', n: 14, speed: 125, cd: 1.6, sfx: 'ticket' }],
-      [{ type: 'custom', fn: compteRebours, cd: 2.4 },
-       { type: 'custom', fn: dedouble, cd: 2.0 },
-       { type: 'burst', em: '📨', n: 6, gap: 0.11, speed: 245, cd: 1.6 },
+       { type: 'ring', em: '💾', n: 14, speed: 125, cd: 1.6, sfx: 'ticket' }],
+      [{ type: 'custom', fn: migration, cd: 2.0 },
+       { type: 'custom', fn: compteRebours, cd: 2.4 },
+       { type: 'custom', fn: snapshot, cd: 2.2 },
+       { type: 'burst', em: '📦', n: 6, gap: 0.11, speed: 245, cd: 1.6 },
        { type: 'summon', enemy: 'ticket', pattern: 'kamikaze', offsets: [-90, 90], cd: 1.5 },
-       { type: 'spiral', em: '🎫', dur: 1.6, rate: 0.07, arms: 3, speed: 155, cd: 2 }],
-      [{ type: 'beam', label: 'URGENT URGENT URGENT', em: '❗', say: 'C’EST… POUR… HIER !!!', cd: 1.1 },
+       { type: 'spiral', em: '🖥️', dur: 1.6, rate: 0.07, arms: 3, speed: 155, cd: 2 }],
+      [{ type: 'beam', label: 'MIGRATION À CHAUD', em: '🔥', say: 'Migration… de… TOUT LE CLUSTER !', cd: 1.1 },
+       { type: 'custom', fn: migration, cd: 1.8 },
+       { type: 'custom', fn: snapshot, cd: 2.0 },
        { type: 'custom', fn: compteRebours, cd: 2.2 },
-       { type: 'custom', fn: dedouble, cd: 1.8 },
-       { type: 'ring', em: '⏰', n: 20, speed: 145, cd: 1.2 },
-       { type: 'fan', em: '🎫', n: 11, spread: 1.8, speed: 195, size: 20, cd: 1.1 }],
+       { type: 'ring', em: '💾', n: 20, speed: 145, cd: 1.2 },
+       { type: 'fan', em: '🖥️', n: 11, spread: 1.8, speed: 195, size: 20, cd: 1.1 }],
     ],
     summon: { type: 'relance', from: 2, every: [7, 4.5], pattern: ['down', 'kamikaze'], offsets: [-110, 110] },
-    deathSay: 'Ah… en fait c’était débranché. Bon week-end !',
-    clear: ['17H00 : BON WEEK-END ! ✔', 'C’était débranché. Toute l’équipe peut partir.'],
+    deathSay: 'Bien joué ! Sauvegarde validée. Bon week-end à tous !',
+    clear: ['17H00 : BON WEEK-END ! ✔', 'Le Maître des VM valide : tout est sauvegardé.'],
     bonus: 45000,
   },
   report: {
     headline: 'Vendredi 17h00 : la semaine est finie 🎉',
     rows: [['Tickets « urgents »', '47 clos (dont 46 pas urgents)'], ['Le dernier ticket', 'C’était débranché'], ['Week-end', 'Mérité']],
     stars: 5,
-    quote: "« Merci Martin, Gazeur, Doudou, Dub's, RogerKool, Gillin et El Director. À lundi ! »",
+    quote: "« Merci Martin, Gazeur, Doudou, Dub's, RogerKool, Gillin, El Director… et le Maître des VM. À lundi ! »",
   },
 });

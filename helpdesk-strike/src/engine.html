@@ -4521,6 +4521,7 @@ const api = {
   addScore(n) { addPts(n); },
   shake(v = 0.4) { shake = Math.max(shake, v); },
   SFX, tone, noise, emoji, txt, rr, wrap, drawBubble,
+  face: id => introFaceImg(id),   // team photos (src/faces/<id>.jpg), e.g. the final boss
   N, Dr, riff, noteNum, TRACKS,
   ET, ATTACKS, PATTERNS,
 };
