@@ -779,7 +779,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.10.1', GAME_BUILD = '08/12/2026';
+const GAME_VERSION = '5.10.2', GAME_BUILD = '08/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -3876,26 +3876,35 @@ function drawSurge(p) {   // « Onduleur en surtension »: blue field around the
 }
 function drawPlane(x, y, bank, s = 1, id) {
   const pl = planeDef(id || (player && player.plane) || planeId), d = PLANE_DESIGNS[pl.design];
-  // banking: the plane rolls towards where it goes (narrower, tilted, the low wing in the shade)
-  const bk = clamp(bank || 0, -1, 1), ab = Math.abs(bk), sx = s * (1 - ab * 0.36), rot = bk * 0.2;
-  const sil = planeSilhouette(pl.design);
+  // banking = roll on its long axis, nose kept straight: the wing that dips gets shorter (further away)
+  // and goes into the shade, the wing that rises stays long and catches the light
+  const bk = clamp(bank || 0, -1, 1), ab = Math.abs(bk), sil = planeSilhouette(pl.design);
+  const kLow = 1 - ab * 0.5, kHigh = 1 - ab * 0.1;
   ctx.save();
   ctx.globalAlpha *= 0.16;
-  ctx.translate(x + (5 + bk * 7) * s, y + 16 * s); ctx.rotate(rot); ctx.scale(sx * 0.9, s * 0.9);
+  ctx.translate(x + (5 - bk * 4) * s, y + 16 * s); ctx.scale(s * 0.9 * (kLow + kHigh) / 2, s * 0.9);
   ctx.drawImage(sil.c, -sil.half, -sil.half, sil.half * 2, sil.half * 2);
   ctx.restore();
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.scale(sx, s);
-  d.draw(ctx, false);
-  if (ab > 0.04) {   // shade on the wing that dips
-    ctx.beginPath(); ctx.rect(bk > 0 ? 4 : -sil.half, -sil.half, sil.half - 4, sil.half * 2); ctx.clip();
-    ctx.globalAlpha *= 0.3 * ab;
-    ctx.drawImage(sil.c, -sil.half, -sil.half, sil.half * 2, sil.half * 2);
+  for (const side of [-1, 1]) {
+    const low = ab > 0.04 && Math.sign(bk) === side, high = ab > 0.04 && !low, k = ab > 0.04 ? (low ? kLow : kHigh) : 1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath(); ctx.rect(side < 0 ? -200 : -0.4, -200, 200.4, 400); ctx.clip();
+    ctx.scale(s * k, s);
+    d.draw(ctx, false);
+    if (low) { ctx.globalAlpha *= 0.4 * ab; ctx.drawImage(sil.c, -sil.half, -sil.half, sil.half * 2, sil.half * 2); }
+    if (high) { const lit = planeLight(pl.design); ctx.globalAlpha *= 0.28 * ab; ctx.drawImage(lit.c, -lit.half, -lit.half, lit.half * 2, lit.half * 2); }
+    ctx.restore();
   }
-  ctx.restore();
-  emoji('🎧', x + Math.sin(rot) * -d.cockpit * s, y + d.cockpit * s, 11 * s);
+  emoji('🎧', x, y + d.cockpit * s, 11 * s);
+}
+const planeLit = {};
+function planeLight(key) {   // white version of the silhouette (light on the wing that rises)
+  if (planeLit[key]) return planeLit[key];
+  const sil = planeSilhouette(key), c = document.createElement('canvas');
+  c.width = sil.c.width; c.height = sil.c.height;
+  const g = c.getContext('2d'); g.drawImage(sil.c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  return (planeLit[key] = { c, half: sil.half });
 }
 /* Hangar screen: big drawing of the chosen plane, era, description, stat bars (above the HTML menu) */
 function renderHangar() {
