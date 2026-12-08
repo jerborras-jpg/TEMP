@@ -758,13 +758,14 @@ function planeSpecs(pl) {
     bulletSpeed: 560 + (s.precision - 7) * 25,
     dmg: s.power >= 7 ? 1 + (s.power - 7) * 0.06 : 1,      // damage per projectile
     fireCd: 0.13 * (s.power < 7 ? 1 + (7 - s.power) * 0.08 : 1),
-    lives: (s.armor <= 3 ? 2 : s.armor <= 7 ? 3 : 4) + (pl.extraLives || 0),
+    lives: (s.armor <= 3 ? 2 : s.armor <= 7 ? 3 : 4) + (pl.extraLives || 0) + EXTRA_LIVES,
     shrug: Math.max(0, s.armor - 7) * 0.05,                // chance to shrug off a hit
     invHit: 3 + (s.armor - 7) * 0.12,                      // invulnerability after a hit (s)
     scale: Math.round((1 + (s.size - 5) * 0.06) * 100) / 100,
     r: Math.round((6 + (s.size - 5) * 0.7) * 10) / 10,     // hitbox
   };
 }
+const EXTRA_LIVES = 3;   // +3 patience for every plane (v5.8)
 const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon', 'Pare-feu matériel !', 'Ça glisse !'];
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
@@ -2092,7 +2093,7 @@ function applyPickup(type, k) {
   if (type === 'coffee') p.coffee = 9;
   if (type === 'battery') { p.shieldCd = 0; if (p.shield > 0) p.shield = shieldDur(); }
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
-  if (type === 'life') p.lives = Math.min(5, p.lives + 1);
+  if (type === 'life') p.lives = Math.min(5 + EXTRA_LIVES, p.lives + 1);
   if (type === 'glpi') startGlpi();
   if (type === 'fibre') { p.fibre = 10; shake = Math.max(shake, 0.25); }
   if (type === 'missile') p.missile = 10;
@@ -2148,7 +2149,7 @@ function buyGear(k) {
   if (gear.credits < pr) { SFX.denied(); menuMsg.textContent = `Pas assez de crédits (il en faut ${pr}).`; return; }
   gear.credits -= pr;
   const g = GEAR[k];
-  if (g.cat === 'c') { if (k === 'bombx') player.bombs = Math.min(5 + 3, player.bombs + 1); else player.lives = Math.min(7, player.lives + 1); }
+  if (g.cat === 'c') { if (k === 'bombx') player.bombs = Math.min(5 + 3, player.bombs + 1); else player.lives = Math.min(7 + EXTRA_LIVES, player.lives + 1); }
   else if (g.cat === 'l') gear.trail = k;
   else gear.lv[k] = gearLv(k) + 1;
   if (gear.deal === k) gear.deal = '';
@@ -4069,7 +4070,8 @@ function drawHUD() {
   txt(clockText(), W / 2 - 6, 28.5, 13, C.prune, { stroke: false });
   txt('II', W / 2 + 40, 28.5, 10, C.prune, { stroke: false });
   txt('PATIENCE', W - 26, 20, 9, C.jaune, { align: 'right', stroke: false });
-  for (let i = 0; i < p.lives; i++) emoji('💜', W - 32 - i * 17, 36, 13);
+  if (p.lives <= 8) for (let i = 0; i < p.lives; i++) emoji('💜', W - 32 - i * 17, 36, 13);
+  else { emoji('💜', W - 32, 36, 13); txt(`× ${p.lives}`, W - 44, 36.5, 13, '#fff', { align: 'right', stroke: false }); }   // compact (no overlap with the clock)
 
   const by = H - 34;
   ctx.fillStyle = hexA(C.prune, 0.9); rr(8, by - 8, 176, 34, 17); ctx.fill();
