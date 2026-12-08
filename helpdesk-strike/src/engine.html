@@ -902,7 +902,28 @@ function buildBg(def) {
     }
   });
   (def.signs || [['SORTIE →', 120], ['HELPDESK ↑', 600, C.rose], ['ICI ON REDÉMARRE', 1080]]).forEach(([s, y, col]) => label(s, 240, y, col || C.prune, 8.5));
+  bgTheme(g);
 }
+/* Floor palette: the office plan is toned down (less colour, darker, one hue) so the planes, the users
+   and the projectiles stand out. Done once when the level's background is built. */
+const BG_THEMES = {
+  ardoise: { sat: 0.7, mul: '#5C6B82', lift: 'rgba(40,52,72,.10)' },     // slate blue
+  beton:   { sat: 0.8, mul: '#9A9CA3', lift: null },                     // mid concrete grey
+  nuit:    { sat: 0.55, mul: '#3A4258', lift: 'rgba(20,26,44,.12)' },    // night shift
+  aucun:   null,
+};
+function bgTheme(g) {
+  const th = BG_THEMES[(window.__hdsBgTheme) || BG_THEME];
+  if (!th) return;
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  const w = g.canvas.width, h = g.canvas.height;
+  g.globalCompositeOperation = 'saturation'; g.globalAlpha = th.sat; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.fillStyle = th.mul; g.fillRect(0, 0, w, h);
+  if (th.lift) { g.globalCompositeOperation = 'source-over'; g.fillStyle = th.lift; g.fillRect(0, 0, w, h); }
+  g.restore();
+}
+const BG_THEME = 'aucun';   // floor palette in use (preview: window.__hdsBgTheme)
+
 
 /* =====================================================================
    ENTRÉES : clavier + tactile
