@@ -470,6 +470,13 @@ const SFX = {
   fibreOff() { tone(1400, 0.5, 'sawtooth', 0.025, -1300); noise(0.25, 0.05, 1500, { delay: 0.1 }); },
   lockOn()   { [0, 0.11, 0.22].forEach(d => tone(1250, 0.06, 'square', 0.03, 0, d)); tone(1850, 0.3, 'square', 0.03, 0, 0.34); },
   missileGo(){ if (!limit('missileGo', 120)) return; noise(0.32, 0.09, 5000, { type: 'highpass', f1: 700 }); tone(140, 0.18, 'square', 0.03, -80); tone(rand(500, 650), 0.25, 'sawtooth', 0.012, -350); },
+  cloneOn()  { [0, 0.07, 0.14, 0.21, 0.28].forEach((d, i) => tone(700 + i * 180, 0.06, 'square', 0.022, 0, d)); tone(1760, 0.25, 'triangle', 0.03, 0, 0.36); noise(0.18, 0.04, 2500, { delay: 0.02 }); },
+  cloneTick(){ if (!limit('cloneTick', 260)) return; noise(0.03, 0.05, rand(2500, 4000), { type: 'bandpass' }); if (Math.random() < 0.4) tone(rand(2200, 2600), 0.03, 'square', 0.01); },
+  cloneOff() { [1047, 1319, 1568].forEach((f, i) => tone(f, 0.12, 'triangle', 0.03, 0, i * 0.09)); },
+  surgeOn()  { tone(60, 0.7, 'sawtooth', 0.05, 180); tone(120, 0.7, 'square', 0.02, 360, 0.05); noise(0.6, 0.07, 3000, { type: 'bandpass' }); [0.4, 0.5, 0.58].forEach(d => noise(0.04, 0.12, 6000, { type: 'highpass', delay: d })); },
+  surgeHum() { if (!limit('surgeHum', 110)) return; tone(100 + Math.sin(time * 7) * 8, 0.13, 'sawtooth', 0.02); if (Math.random() < 0.5) noise(0.03, 0.08, rand(4000, 8000), { type: 'highpass' }); },
+  surgeZap() { if (!limit('surgeZap', 140)) return; noise(0.05, 0.1, rand(5000, 9000), { type: 'highpass' }); tone(rand(1800, 3000), 0.04, 'square', 0.012, -900); },
+  surgeOff() { noise(0.06, 0.22, 900); tone(90, 0.25, 'square', 0.05, -60, 0.01); tone(55, 0.4, 'sine', 0.06, -20, 0.05); },
   missileHit(){ if (!limit('missileHit', 90)) return; noise(0.35, 0.16, 600); tone(110, 0.3, 'sine', 0.08, -70); },
 
   shoot()   { if (limit('shoot', 110)) tone(rand(820, 980), 0.05, 'square', 0.014, -400); },
@@ -698,6 +705,8 @@ const PICKS = {
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
   fibre:   { em:'🔆', w:6, msg:'FIBRE OPTIQUE ! Lasers 10 s' },
   missile: { em:'🚀', w:6, msg:'MISSILES AIR-AIR ! 10 s' },
+  clone:   { em:'💽', w:6, msg:'SAUVEGARDE AUTO ! 2 clones 10 s' },
+  surge:   { em:'⚡', w:6, msg:'ONDULEUR EN SURTENSION ! 10 s' },
   coin:    { em:'🪙', w:0, msg:'' },
   gear:    { em:'🧰', w:0, msg:'Équipement récupéré !' },
 };
@@ -758,13 +767,14 @@ function planeSpecs(pl) {
     bulletSpeed: 560 + (s.precision - 7) * 25,
     dmg: s.power >= 7 ? 1 + (s.power - 7) * 0.06 : 1,      // damage per projectile
     fireCd: 0.13 * (s.power < 7 ? 1 + (7 - s.power) * 0.08 : 1),
-    lives: (s.armor <= 3 ? 2 : s.armor <= 7 ? 3 : 4) + (pl.extraLives || 0),
+    lives: (s.armor <= 3 ? 2 : s.armor <= 7 ? 3 : 4) + (pl.extraLives || 0) + EXTRA_LIVES,
     shrug: Math.max(0, s.armor - 7) * 0.05,                // chance to shrug off a hit
     invHit: 3 + (s.armor - 7) * 0.12,                      // invulnerability after a hit (s)
     scale: Math.round((1 + (s.size - 5) * 0.06) * 100) / 100,
     r: Math.round((6 + (s.size - 5) * 0.7) * 10) / 10,     // hitbox
   };
 }
+const EXTRA_LIVES = 3;   // +3 patience for every plane (v5.8)
 const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon', 'Pare-feu matériel !', 'Ça glisse !'];
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
@@ -772,7 +782,7 @@ const SCORE_EMAIL = 'jer.borras@gmail.com';
 const GAME_VERSION = '__GAME_VERSION__', GAME_BUILD = '__GAME_BUILD__';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
-const SCORE_API = 'https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec';
+const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
 
 /* =====================================================================
    ÉCRAN / RESPONSIVE (format iPhone)
@@ -1209,14 +1219,14 @@ function startLevel(idx) {
   stats = { kills: 0, blocked: 0, bombs: 0, hits: 0 };
   levelStartScore = score;
   panicReset(); Voice.stop(); glpi = null; rushNow = 0;
-  Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, fibre: 0, missile: 0, dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
+  Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, fibre: 0, missile: 0, clone: 0, surge: 0, arcs: [], dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
   buildBg(L.bg); resetSheets();
   try { L.script(api); } catch (err) { console.error('Erreur dans le script du niveau', L.id, err); }
   const bt = L.bossAt || 92;
   at(bt - 4, () => { warnT = 3.5; SFX.alarm(); });
   at(bt, spawnBoss);
   at(Math.round(bt * 0.48), glpiDrop);   // GLPI met at least once per level
-  at(Math.round(bt * 0.3), () => dropPickup(rand(W * 0.25, W * 0.75), -20, idx % 2 ? 'missile' : 'fibre'));   // super weapon met once per level
+  at(Math.round(bt * 0.3), () => dropPickup(rand(W * 0.25, W * 0.75), -20, ['fibre', 'missile', 'clone', 'surge'][idx % 4]));   // super weapon met once per level (in turn)
   hideMenu();
   state = 'play';
   document.body.classList.add('playing');
@@ -1533,6 +1543,13 @@ function movePlayer(p, dt) {
   if (touch.active) { p.vx = dt > 0 ? (p.x - ox) / dt : 0; p.vy = dt > 0 ? (p.y - oy) / dt : 0; }
   p.bank += (clamp(p.vx / (touch.active ? vmax * 1.6 : vmax), -1, 1) - p.bank) * Math.min(1, dt * 8);
 }
+/* « Sauvegarde automatique » (super weapon, 10 s): two see-through copies of the plane fly on each side,
+   a little behind, and copy every shot of the main weapon. They cannot be hit. */
+const CLONE_DX = 62, CLONE_DY = 22;
+function clonePos(p) {
+  const sc = p.scale || 1, k = Math.min(1, (10 - p.clone) / 0.4, p.clone / 0.4);   // slide out / back in
+  return [-1, 1].map(sd => ({ x: p.x + sd * CLONE_DX * sc * k, y: p.y + CLONE_DY * sc * k + Math.sin(time * 4 + sd) * 3 * k }));
+}
 function playerFire() {
   const lv = player.weapon, sp = player.spec || planeSpecs(planeDef(player.plane)), sc = player.scale || 1;
   const pat = lv === 1 ? [[0, 0]] : lv === 2 ? [[-9, 0], [9, 0]] : lv === 3 ? [[0, 0], [-8, -0.16], [8, 0.16]]
@@ -1541,6 +1558,8 @@ function playerFire() {
   for (const [dx, a0] of pat) {
     const a = a0 * sp.spreadMul + (sp.jitter ? rand(-sp.jitter, sp.jitter) : 0);
     pBullets.push({ x: player.x + dx * sc, y: player.y - 26 * sc, vx: Math.sin(a) * sp.bulletSpeed, vy: -Math.cos(a) * sp.bulletSpeed, em, rot: 0, spin: rand(-8, 8), r: 10, dmg: sp.dmg });
+    if (player.clone > 0) for (const c of clonePos(player))   // « Sauvegarde automatique »: the two clones copy every shot
+      pBullets.push({ x: c.x + dx * sc, y: c.y - 26 * sc, vx: Math.sin(a) * sp.bulletSpeed, vy: -Math.cos(a) * sp.bulletSpeed, em, rot: 0, spin: rand(-8, 8), r: 10, dmg: sp.dmg, clone: 1 });
   }
   SFX.shoot();
 }
@@ -2092,12 +2111,14 @@ function applyPickup(type, k) {
   if (type === 'coffee') p.coffee = 9;
   if (type === 'battery') { p.shieldCd = 0; if (p.shield > 0) p.shield = shieldDur(); }
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
-  if (type === 'life') p.lives = Math.min(5, p.lives + 1);
+  if (type === 'life') p.lives = Math.min(5 + EXTRA_LIVES, p.lives + 1);
   if (type === 'glpi') startGlpi();
   if (type === 'fibre') { p.fibre = 10; shake = Math.max(shake, 0.25); }
   if (type === 'missile') p.missile = 10;
+  if (type === 'clone') p.clone = 10;
+  if (type === 'surge') { p.surge = 10; shake = Math.max(shake, 0.2); }
   addPts(100);
-  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn })[type]();
+  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn, clone: SFX.cloneOn, surge: SFX.surgeOn })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
 /* =====================================================================
@@ -2148,7 +2169,7 @@ function buyGear(k) {
   if (gear.credits < pr) { SFX.denied(); menuMsg.textContent = `Pas assez de crédits (il en faut ${pr}).`; return; }
   gear.credits -= pr;
   const g = GEAR[k];
-  if (g.cat === 'c') { if (k === 'bombx') player.bombs = Math.min(5 + 3, player.bombs + 1); else player.lives = Math.min(7, player.lives + 1); }
+  if (g.cat === 'c') { if (k === 'bombx') player.bombs = Math.min(5 + 3, player.bombs + 1); else player.lives = Math.min(7 + EXTRA_LIVES, player.lives + 1); }
   else if (g.cat === 'l') gear.trail = k;
   else gear.lv[k] = gearLv(k) + 1;
   if (gear.deal === k) gear.deal = '';
@@ -2199,7 +2220,8 @@ function nearestEnemy(x, y, maxD, skip) {
   for (const e of enemies) { if (e.dead || (skip && skip.has(e))) continue; const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < bd) { bd = d; best = e; } }
   return best;
 }
-const FIBRE_X = [-46, 0, 46];   // the three beams: wingtips + nose
+const FIBRE_X = [-46, 0, 46];
+const SURGE_R = 50, SURGE_REACH = 240;   // electric field radius, arc reach   // the three beams: wingtips + nose
 function gearUpdate(dt) {
   const p = player; if (!p || p.dead) return;
   const cd = p.gcd || (p.gcd = {}), sc = p.scale || 1, firing = keys.fire || touch.active || isTouch;
@@ -2224,6 +2246,31 @@ function gearUpdate(dt) {
       SFX.missileGo();
     }
     if (p.missile <= 0) { p.missile = 0; floater(p.x, p.y - 50, 'Plus de missiles', C.prune, 12); }
+  }
+  if (p.arcs) p.arcs = p.arcs.filter(a => (a.t -= dt) > 0);
+  if (p.surge > 0) {   // « Onduleur en surtension »: electric field + arcs to the 3 nearest enemies, chaining once
+    p.surge -= dt;
+    const fr = SURGE_R * sc;
+    for (const b of eBullets) if (!b.dead && Math.hypot(b.x - p.x, b.y - p.y) < fr + b.r) { b.dead = true; if (limit('surgeSpark', 60)) sparkle(b.x, b.y, '#7FD4FF', 5); }
+    if (!(cd.surge > 0)) {
+      cd.surge = 0.15;
+      const hit = new Set(), arcs = p.arcs || (p.arcs = []);
+      for (let i = 0; i < 3; i++) {
+        const e = nearestEnemy(p.x, p.y, SURGE_REACH, hit); if (!e) break;
+        hit.add(e); damageEnemy(e, 1.2); arcs.push({ x1: p.x, y1: p.y, x2: e.x, y2: e.y, t: 0.12 });
+        const e2 = nearestEnemy(e.x, e.y, 120, hit);   // the arc jumps to one more enemy
+        if (e2) { hit.add(e2); damageEnemy(e2, 0.7); arcs.push({ x1: e.x, y1: e.y, x2: e2.x, y2: e2.y, t: 0.12 }); }
+      }
+      if (boss && !boss.dead && Math.hypot(boss.x - p.x, boss.y - p.y) < SURGE_REACH + 90) { damageBoss(1.1); arcs.push({ x1: p.x, y1: p.y, x2: boss.x, y2: boss.y + 20, t: 0.12 }); }
+      if (arcs.length) SFX.surgeZap();
+    }
+    SFX.surgeHum();
+    if (p.surge <= 0) { p.surge = 0; SFX.surgeOff(); floater(p.x, p.y - 50, 'Clac ! Le disjoncteur a sauté', C.prune, 12); }
+  }
+  if (p.clone > 0) {
+    p.clone -= dt;
+    if (firing) SFX.cloneTick();
+    if (p.clone <= 0) { p.clone = 0; SFX.cloneOff(); floater(p.x, p.y - 50, 'Sauvegarde terminée ✔', C.prune, 12); }
   }
   const shot = (o) => pBullets.push(Object.assign({ rot: 0, spin: 0, r: 9, dmg: 0.6 }, o));
   let lv;
@@ -3802,6 +3849,31 @@ function planeSilhouette(key) {
   return (planeSil[key] = { c, half });
 }
 /* draws a plane; id = plane id (default: the player's plane, or the one chosen in the hangar) */
+function zigzag(x1, y1, x2, y2, amp) {
+  const n = Math.max(3, Math.round(Math.hypot(x2 - x1, y2 - y1) / 18));
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  for (let i = 1; i < n; i++) { const t = i / n; ctx.lineTo(x1 + (x2 - x1) * t + rand(-amp, amp), y1 + (y2 - y1) * t + rand(-amp, amp)); }
+  ctx.lineTo(x2, y2); ctx.stroke();
+}
+function drawSurge(p) {   // « Onduleur en surtension »: blue field around the plane + lightning arcs
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (p.surge > 0 && !(p.surge < 2 && Math.floor(time * 10) % 2 === 0)) {
+    const r = SURGE_R * (p.scale || 1) * (1 + Math.sin(time * 18) * 0.04);
+    const g = ctx.createRadialGradient(p.x, p.y, r * 0.3, p.x, p.y, r);
+    g.addColorStop(0, 'rgba(127,212,255,0)'); g.addColorStop(0.75, 'rgba(127,212,255,0.16)'); g.addColorStop(1, 'rgba(127,212,255,0.5)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(200,240,255,0.85)'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 4; i++) {   // little crackles on the edge of the field
+      const a = rand(0, TAU), a2 = a + rand(0.3, 0.7);
+      zigzag(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, p.x + Math.cos(a2) * r, p.y + Math.sin(a2) * r, 4);
+    }
+  }
+  for (const a of p.arcs || []) {
+    ctx.strokeStyle = 'rgba(127,212,255,0.55)'; ctx.lineWidth = 6; zigzag(a.x1, a.y1, a.x2, a.y2, 9);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; zigzag(a.x1, a.y1, a.x2, a.y2, 7);
+  }
+  ctx.restore();
+}
 function drawPlane(x, y, bank, s = 1, id) {
   const pl = planeDef(id || (player && player.plane) || planeId), d = PLANE_DESIGNS[pl.design];
   // banking: the plane rolls towards where it goes (narrower, tilted, the low wing in the shade)
@@ -4076,7 +4148,8 @@ function drawHUD() {
   txt(clockText(), W / 2 - 6, 28.5, 13, C.prune, { stroke: false });
   txt('II', W / 2 + 40, 28.5, 10, C.prune, { stroke: false });
   txt('PATIENCE', W - 26, 20, 9, C.jaune, { align: 'right', stroke: false });
-  for (let i = 0; i < p.lives; i++) emoji('💜', W - 32 - i * 17, 36, 13);
+  if (p.lives <= 8) for (let i = 0; i < p.lives; i++) emoji('💜', W - 32 - i * 17, 36, 13);
+  else { emoji('💜', W - 32, 36, 13); txt(`× ${p.lives}`, W - 44, 36.5, 13, '#fff', { align: 'right', stroke: false }); }   // compact (no overlap with the clock)
 
   const by = H - 34;
   ctx.fillStyle = hexA(C.prune, 0.9); rr(8, by - 8, 176, 34, 17); ctx.fill();
@@ -4097,7 +4170,7 @@ function drawHUD() {
 
   const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🟡 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
-  const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : ''].filter(Boolean).join('   ');
+  const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : '', p.clone > 0 ? `💽 ${Math.ceil(p.clone)}s` : '', p.surge > 0 ? `⚡ ${Math.ceil(p.surge)}s` : ''].filter(Boolean).join('   ');
   if (sup) txt(sup, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
 
   if (boss && !boss.entering) {
@@ -4208,9 +4281,15 @@ function renderPlay() {
     emoji(b.em, b.x, b.y, b.size, b.rot);
   }
   const p = player;
+  if (!p.dead && p.clone > 0 && !(p.clone < 2 && Math.floor(time * 10) % 2 === 0)) {   // clones (blink for the last 2 s)
+    ctx.save(); ctx.globalAlpha = 0.45;
+    for (const c of clonePos(p)) drawPlane(c.x, c.y, p.bank, (p.scale || 1) * 0.9, p.plane);
+    ctx.restore();
+  }
   if (!p.dead) drawSatellites(p.x, p.y, p.scale || 1, p.plane, 'back');
   if (!p.dead && !(p.inv > 0 && !bombFx && Math.floor(time * 14) % 2 === 0)) drawPlane(p.x, p.y, p.bank, p.scale || 1, p.plane);
   if (!p.dead) drawSatellites(p.x, p.y, p.scale || 1, p.plane, 'front');
+  if (!p.dead && (p.surge > 0 || (p.arcs && p.arcs.length))) drawSurge(p);
   drawGlpi(p);
   if (!p.dead && p.shield > 0) drawShield(p);
   for (const q of particles) {
@@ -5101,6 +5180,7 @@ if (TEST) window.__hds = {
   setBossHp(f) { if (boss) boss.hp = Math.max(1, boss.maxHp * f); },
   god(on = true) { if (player) player.inv = on ? 1e9 : 0; },
   give(type) { if (player && PICKS[type]) applyPickup(type); },
+  get shots() { return pBullets.map(b => ({ x: b.x, y: b.y, clone: !!b.clone })); }, get clones() { return player && player.clone > 0 ? clonePos(player) : []; }, get arcs() { return player && player.arcs ? player.arcs.length : 0; }, shoot: (x, y, a, v, em) => eShot(x, y, a, v, em),
   get glpi() { return glpi; }, get rush() { return rushNow; }, get scroll() { return scroll; }, get pickups() { return pickups; },
   get audio() { return { mode: soundMode, ctx: AC && AC.state, gain: master ? master.gain.value : null, boost: soundBoost() }; },
   next: () => nextLevel(), send: () => sendScores(), clear: () => levelClear(),

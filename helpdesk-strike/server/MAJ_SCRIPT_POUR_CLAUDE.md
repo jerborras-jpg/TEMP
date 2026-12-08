@@ -15,6 +15,8 @@ par la nouvelle version ci-dessous, puis publier une **nouvelle version du même
 
 ## Étapes
 1. Ouvre **https://sheets.google.com** et ouvre la feuille **« HELPDESK STRIKE - Scores »**.
+   S'il existe plusieurs feuilles de ce nom, prends celle dont le déploiement « Application Web » a l'URL
+   indiquée à l'étape 5 (vérifie-le dans Déployer › Gérer les déploiements avant de modifier quoi que ce soit).
 2. Menu **Extensions › Apps Script**. Un nouvel onglet s'ouvre sur le fichier `Code.gs`.
 3. Dans `Code.gs`, **sélectionne tout (Ctrl+A) et supprime**, puis colle **exactement** le script de la section
    « Script à coller » plus bas, sans les lignes de trois accents graves qui l'encadrent.
@@ -23,7 +25,7 @@ par la nouvelle version ci-dessous, puis publier une **nouvelle version du même
 5. Clique **Déployer › Gérer les déploiements**. Sélectionne le déploiement « Application Web » existant,
    clique l'icône **crayon (Modifier)**, choisis **Version : Nouvelle version**, puis **Déployer**.
    L'URL de l'application Web doit rester :
-   `https://script.google.com/macros/s/AKfycbzqfbl1dRD1tcVd5pCm3_T1453O5N4yVJe3IGXZ6BaRSFmk4EuL9Jc3CP0P0fTqt32A3g/exec`
+   `https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec`
 6. Vérification : ouvre cette URL dans un nouvel onglet. La page doit afficher un texte qui commence par
    `{"ok":true,"month":`.
 
