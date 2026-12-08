@@ -26,6 +26,10 @@ Jeu **indépendant** : tout ce qu'il utilise est dans `helpdesk-quest/`.
   (`renderCredits`, `CREW` : photos, surnoms, devises ; Martin et El Director en tête) puis score final.
 - Palette de l'association : prune `#973A73`, rose `#CC3366`, jaune `#FBC303`.
 
+- v1.3 : **jetpack de dépannage** (`JET`, `giveJet`, `dropJet`, `jetStep`, `drawJetpack` ; tuiles `j` jetpack posé,
+  `h` ticket « ? » qui le cache ; coupé en arène via `jetBlocked()`), trophée `vol` ; décors de fond et éléments
+  interactifs par niveau (affiches, post-its, PNJ, distributeurs, lampes…), sans effet sur la difficulté.
+
 ## L'équipe jouable
 Vraies photos (accord confirmé par l'utilisateur), dans `src/faces/<id>.jpg`, collées en cercle sur un corps cartoon.
 

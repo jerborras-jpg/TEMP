@@ -2,6 +2,20 @@
 
 Le numéro est dans `VERSION` ; `tools/build.py` l'écrit dans le jeu avec la date (écran d'accueil).
 
+- **1.3** (08/12/2026) — Jetpack de dépannage et niveaux plus vivants.
+  - **Jetpack de dépannage** : une bonbonne de fontaine à eau sous pression et deux ventilateurs de serveur. Posé à coup sûr
+    dans plusieurs niveaux (zones hautes, raccourcis, secrets) et caché dans quelques tickets « ? ». En l'air, **garder SAUT
+    appuyé** pour monter ou planer (poussée progressive). Jauge de 9 s sur la bonbonne, qui se recharge lentement au sol
+    (1 s de poussée toutes les 3 s) : on peut l'utiliser souvent, mais pas voler sans arrêt. Plafond doux sous le bandeau.
+    Il encaisse un coup à la place du technicien (comme une arme) puis tombe ; il disparaît à la fin du niveau et se coupe
+    dans les arènes de boss. Vapeur sous les ventilateurs, souffle qui suit la poussée, « glouglou » quand la bonbonne est vide.
+    Nouveau trophée **Vol de reconnaissance** : 5 s de poussée d'affilée sans toucher le sol.
+  - **Nouveaux détails dans les 8 niveaux** (décor de fond, la difficulté ne change pas) : affiches et post-its d'humour
+    de bureau, collègues en fond avec leurs bulles, écrans et néons qui clignotent, imprimante, voiture qui se gare,
+    cartons qui tremblent, vapeur des cafés, affichage d'étage, slides, pigeons et antennes, LED et câbles en salle serveur.
+    Éléments interactifs inoffensifs : distributeurs qu'on cogne (bonbon-bonus), lampe, radio, bouton d'appel, etc.
+  - Tests : jetpack (montée réelle en gardant SAUT, jauge, recharge, bonbonne vide, perte au coup, coupé en arène, trophée)
+    et un élément interactif par niveau.
 - **1.2** (06/12/2026) — La tournée s'agrandit : 8 niveaux, mini-boss, carte, secrets, trophées, modes et générique.
   - **3 nouveaux niveaux** (8 au total, la salle serveur reste le dernier), chacun avec son décor et sa musique originale :
     4. **La cafétéria** : machines à café qui débordent (flaques qui glissent au sol), sol mouillé et plateaux glissants.

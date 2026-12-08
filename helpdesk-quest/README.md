@@ -22,6 +22,7 @@ Un seul fichier HTML (aucune ressource externe), jouable sur iPhone (Safari, por
 | Sauter (plus haut si on garde appuyé) | SAUT | Espace, ↑ ou Z |
 | Utiliser son arme (câble, agrafeuse, souris, clé USB, extincteur…) | ⚡ ACTION | X ou Maj |
 | Changer d'arme (si plusieurs) | ⇄ | C |
+| Jetpack (s'il est équipé) : monter / planer | garder SAUT appuyé en l'air | garder Espace, ↑ ou Z en l'air |
 | Passer l'intro | ⏭ Passer ou toucher l'écran | Entrée ou Espace |
 | Passer le générique / quitter la carte | ⏭ Passer / ▶ En route ! | Entrée ou Espace |
 | Pause / son | ⏸ / 🔊 | P (ou Échap) / 🔊 |

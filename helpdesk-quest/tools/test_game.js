@@ -7,6 +7,8 @@
 // qui calcule ses sauts (nacelles mobiles comprises, aucune chute), puis un robot (invincible) finit les 8 niveaux :
 // carte de la tournée après le niveau 1, ascenseur vertical, mini-boss (Imprimante Géante, Spam-o-Tron), Bug Originel,
 // générique de fin, classement avec le mode, page Trophées, sauvegarde de la progression et bouton « Continuer ».
+// v1.3 : jetpack (ticket « ? » rare, vol en gardant SAUT au doigt ou au clavier, jauge, plafond, trophée, recharge, panne
+// sèche, perte au coup, coupé en arène, ascenseur vertical) et un détail de décor interactif déclenché dans chaque niveau.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 
@@ -163,13 +165,13 @@ const PLANNER = () => {
     const tapEl = async sel => { const r = await p.$eval(sel, e => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); await p.touchscreen.tap(r.x, r.y); };
     const inView = sel => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return r.width > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }, sel);
     await shot('01-titre');
-    check(tag + ' titre affiché avec version', (await p.textContent('#ovTitle')).includes('version 1.2'));
+    check(tag + ' titre affiché avec version', (await p.textContent('#ovTitle')).includes('version 1.3'));
     check(tag + ' pas de contrôles sur l\'accueil', !(await p.isVisible('#controls')));
     check(tag + ' pas de défilement horizontal', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     check(tag + ' pas de bouton « Continuer » sans sauvegarde', !(await p.isVisible('#bCont')));
     // page Trophées (vide)
     await p.click('#bTro'); await p.waitForTimeout(200);
-    check(tag + ' page Trophées : 12 trophées, aucun débloqué', (await p.$$('.tro')).length === 12 && (await p.$$('.tro.on')).length === 0);
+    check(tag + ' page Trophées : 13 trophées, aucun débloqué', (await p.$$('.tro')).length === 13 && (await p.$$('.tro.on')).length === 0);
     await p.click('#bTroBack');
     await p.click('#bPlay'); await p.waitForTimeout(300);
     check(tag + ' 7 personnages', (await p.$$('.card')).length === 7);
@@ -290,8 +292,7 @@ const PLANNER = () => {
     await p.waitForTimeout(450); await p.evaluate(() => __hdq.press('action', 500)); await p.waitForTimeout(900);
     check(`${tag} petits virus éliminés à l'agrafeuse`, await p.evaluate(() => __hdq.L.ents.filter(e => e.type === 'D' && !e.dead).length === 0), await p.evaluate(() => __hdq.L.ents.map(e => [e.type, e.gen, e.dead, Math.round(e.x)])));
     await prep();
-    await p.evaluate(() => { window.__foe = __hdq.spawnAt('Z', 130, 208, { pt: 0 }); });
-    const popHidden = await p.evaluate(() => window.__foe.k);
+    const popHidden = await p.evaluate(() => { window.__foe = __hdq.spawnAt('Z', 130, 208, { pt: 0 }); return window.__foe.k; });   // read in the same frame (no race)
     await p.waitForFunction(() => window.__foe.k >= 1, null, { timeout: 2000 }).catch(() => {});
     await p.waitForTimeout(100); await shot('06e-popup');
     check(`${tag} pop-up qui surgit du sol (k ${popHidden} -> ${await p.evaluate(() => window.__foe.k)})`, popHidden === 0 && await p.evaluate(() => window.__foe.k >= 1));
@@ -334,10 +335,93 @@ const PLANNER = () => {
     check(tag + ' zone secrète atteinte en sautant à travers la dalle mal fixée', found, await st());
     check(tag + ' trophée « Fouineur des faux plafonds » débloqué et notifié', await p.evaluate(() => !!__hdq.TRO.fouineur) && await p.isVisible('#toast') && (await p.textContent('#toast')).includes('Fouineur'));
     await p.waitForTimeout(500); await shot('07b-zone-secrete');
+    // ===== jetpack de dépannage (v1.3) =====
+    const cdp = touch ? await c.newCDPSession(p) : null;
+    const holdJump = async ms => {   // vrai bouton SAUT maintenu (doigt posé) sur iPhone, barre Espace maintenue sur ordinateur
+      if (touch) {
+        const r = await p.$eval('#tJ', e => { const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y }] });
+        await p.waitForTimeout(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } else { await p.keyboard.down('Space'); await p.waitForTimeout(ms); await p.keyboard.up('Space'); }
+    };
+    const track = () => p.evaluate(() => { window.__fl = { miny: 1e9, minHead: 1e9, minVy: 0, offTop: 0 }; __hdq.HOOK.onStep = () => { const P = __hdq.P, f = window.__fl; f.miny = Math.min(f.miny, P.y); f.minHead = Math.min(f.minHead, P.y - P.h); f.minVy = Math.min(f.minVy, P.vy); if (__hdq.L.vert && P.y < __hdq.camY) f.offTop++; }; });
+    const untrack = () => p.evaluate(() => { __hdq.HOOK.onStep = null; return window.__fl; });
+    const spots = await p.evaluate(() => __hdq.jetSpots());
+    check(`${tag} jetpack placé dans plusieurs niveaux (${spots})`, spots.filter(n => n > 0).length >= 5, spots);
+    await p.evaluate(() => { __hdq.goLevel(0); __hdq.skipIntro(); }); await waitMode('play', 3000);
+    // ticket « ? » rare de l'open space (colonne 18, ligne 5) cogné par en dessous
+    await p.evaluate(() => { const H = __hdq, P = H.P; H.L.ents.length = 0; P.inv = 30; P.x = 18 * 16 + 8; P.y = 130; P.vy = -380; P.vx = 0; P.plat = null; });
+    await p.waitForTimeout(900);
+    const jt = await p.evaluate(() => { const it = __hdq.L.items.find(i => i.k === 'jet'); return it ? { x: it.x, y: it.y } : null; });
+    check(`${tag} ticket « ? » rare : il libère le jetpack`, !!jt && await p.evaluate(() => __hdq.tile(18, 5)) === 'X', jt);
+    await p.evaluate(jt => { const P = __hdq.P; P.x = jt.x; P.y = jt.y; P.vy = 0; P.vx = 0; }, jt);
+    await p.waitForTimeout(200);
+    let jj = await p.evaluate(() => __hdq.jet());
+    check(`${tag} jetpack ramassé, bonbonne pleine (${jj && jj.fuel} s)`, !!jj && jj.fuel === 9, jj);
+    // vol : on garde SAUT, on monte vraiment (plus haut qu'un saut normal), la jauge descend
+    await p.evaluate(() => { const P = __hdq.P; P.x = 64; P.y = 208; P.vx = P.vy = 0; P.plat = null; P.inv = 30; });
+    await p.waitForTimeout(300); await track();
+    await holdJump(1400);
+    let fl = await untrack(); jj = await p.evaluate(() => __hdq.jet());
+    info.push(`${tag} vol jetpack : montée ${Math.round(208 - fl.miny)} px, vitesse ${Math.round(fl.minVy)}, carburant ${jj.fuel.toFixed(2)} s`);
+    check(`${tag} jetpack : on monte en gardant SAUT (${Math.round(208 - fl.miny)} px, bien plus qu'un saut)`, 208 - fl.miny > 125 && fl.minVy <= -150, fl);
+    check(`${tag} jetpack : la jauge descend en vol (${jj.fuel.toFixed(2)} s)`, jj.fuel < 8.4 && jj.fuel > 7, jj);
+    await p.waitForFunction(() => __hdq.P.ground, null, { timeout: 4000 }).catch(() => {});
+    await shot('19a-jetpack-sol');
+    // long vol stationnaire : plafond sous le HUD, trophée « Vol de reconnaissance »
+    await p.evaluate(() => { __hdq.P.inv = 30; __hdq.setSpeed(2); }); await track();
+    const hold = holdJump(3300); await p.waitForTimeout(1500); await p.evaluate(() => __hdq.setSpeed(1)); await p.waitForTimeout(150); await shot('19b-jetpack-vol'); await p.evaluate(() => __hdq.setSpeed(2)); await hold;
+    fl = await untrack(); await p.evaluate(() => __hdq.setSpeed(1)); jj = await p.evaluate(() => __hdq.jet());
+    check(`${tag} jetpack : pas de sortie par le haut (tête à ${Math.round(fl.minHead)} px, HUD à 18)`, fl.minHead >= 33, fl);
+    check(`${tag} trophée « Vol de reconnaissance » (5 s de poussée)`, await p.evaluate(() => !!__hdq.TRO.vol), jj);
+    await p.waitForFunction(() => __hdq.P.ground, null, { timeout: 6000 }).catch(() => {});
+    // recharge lente au sol
+    const f0 = (await p.evaluate(() => __hdq.jet())).fuel; await p.waitForTimeout(1500); const f1 = (await p.evaluate(() => __hdq.jet())).fuel;
+    check(`${tag} jetpack : recharge lente au sol (${f0.toFixed(2)} -> ${f1.toFixed(2)})`, f1 > f0 + 0.3 && f1 < f0 + 0.8);
+    // bonbonne vide : la poussée s'arrête, son de panne, on retombe
+    await p.evaluate(() => { __hdq.P.jet.fuel = 0.5; }); await track(); await holdJump(1600); fl = await untrack();
+    jj = await p.evaluate(() => __hdq.jet());
+    check(`${tag} jetpack : bonbonne vide, plus de poussée`, jj.fuel < 0.3 && jj.empties === 1 && !jj.on, { jj, fl });
+    // perdu au premier coup (comme une arme), le technicien garde sa forme
+    await p.waitForFunction(() => __hdq.P.ground, null, { timeout: 4000 }).catch(() => {});
+    const pw0 = (await st()).power;
+    await p.evaluate(() => { __hdq.P.inv = 0; __hdq.spawn('E', 0); }); await p.waitForTimeout(250);
+    check(`${tag} jetpack perdu au coup reçu (forme gardée)`, await p.evaluate(() => __hdq.jet()) === null && (await st()).power === pw0 && (await st()).mode === 'play', await st());
+    // arène de boss : jetpack coupé
+    await p.evaluate(() => { __hdq.goLevel(7); __hdq.skipIntro(); }); await waitMode('play', 3000);
+    await p.evaluate(() => { const H = __hdq, P = H.P; H.L.ents.length = 0; P.inv = 60; P.x = H.L.arena.x + 56; P.y = 208; P.vy = 0; P.plat = null; });
+    await p.waitForFunction(() => __hdq.state().arena, null, { timeout: 3000 }).catch(() => {});
+    await p.evaluate(() => { __hdq.giveJet(); __hdq.P.inv = 60; }); await p.waitForTimeout(150); await track(); await holdJump(1300); fl = await untrack();
+    jj = await p.evaluate(() => __hdq.jet());
+    check(`${tag} arène : jetpack coupé (saut normal ${Math.round(208 - fl.miny)} px, bonbonne intacte)`, (await st()).arena && jj.blocked && jj.fuel === 9 && 208 - fl.miny < 110, { fl, jj });
+    await shot('19c-jetpack-arene');
+    // ascenseur vertical : la caméra suit, on reste à l'écran
+    await p.evaluate(() => { __hdq.goLevel(4); __hdq.skipIntro(); }); await waitMode('play', 3000);
+    await p.evaluate(() => { const P = __hdq.P; __hdq.L.ents.length = 0; P.x = 14 * 16 + 8; __hdq.giveJet(); P.inv = 60; }); await p.waitForTimeout(300);
+    const cy0 = await p.evaluate(() => __hdq.camY); await track(); await holdJump(2200); fl = await untrack();
+    const lift = await p.evaluate(() => ({ camY: __hdq.camY, y: __hdq.P.y, mode: __hdq.G.mode }));
+    check(`${tag} ascenseur : le jetpack fait monter la caméra sans sortir de l'écran (${Math.round(cy0)} -> ${Math.round(lift.camY)})`, lift.camY < cy0 - 80 && fl.offTop === 0 && lift.mode === 'play' && lift.y > lift.camY && lift.y < lift.camY + 240, { lift, fl });
+    await shot('19d-jetpack-ascenseur');
+    // ===== décor vivant (v1.3) : un détail interactif déclenché dans chacun des 8 niveaux =====
+    for (let n = 0; n < 8; n++) {
+      await p.evaluate(n => { __hdq.goLevel(n); __hdq.skipIntro(); }, n); await waitMode('play', 3000);
+      const ds = await p.evaluate(() => __hdq.decor()), a = ds.find(d => d.act), sc0 = (await st()).score;
+      await p.evaluate(a => { const H = __hdq, P = H.P; H.L.ents.length = 0; H.L.eprojs.length = 0; P.x = a.x; P.y = a.gy; P.vx = P.vy = 0; P.plat = null; P.inv = 30; }, a);
+      await p.waitForTimeout(500);
+      const a2 = (await p.evaluate(() => __hdq.decor()))[a.i];
+      check(`${tag} niveau ${n + 1} : ${ds.length} détails de décor, « ${a.k} » interactif déclenché`, ds.length >= 5 && a2.used > 0 && (await st()).score >= sc0, a2);
+      if (a.k === 'vend') {
+        const bb = await p.evaluate(() => { const it = __hdq.L.items.find(i => i.k === 'bonbon'); return it ? { x: it.x, y: it.y } : null; });
+        const s1 = (await st()).score;
+        if (bb) { await p.waitForTimeout(600); await p.evaluate(() => { const it = __hdq.L.items.find(i => i.k === 'bonbon'); if (it) { __hdq.P.x = it.x; __hdq.P.y = it.y; } }); await p.waitForTimeout(200); }
+        check(`${tag} niveau ${n + 1} : le distributeur lâche un bonbon (+250)`, !!bb && (await st()).score >= s1 + 250, bb);
+      }
+      await shot(`18-decor-niv${n + 1}`);
+    }
     // ===== parking SANS invincibilité : sauts calculés au-dessus des trous et des nacelles mobiles =====
     await p.evaluate(() => { __hdq.goLevel(1); __hdq.skipIntro(); }); await waitMode('play', 3000);
     // héros à vitesse normale (DUB'S, plus rapide, franchit les trous sans nacelle) : on veut tester les nacelles
-    await p.evaluate(() => { const H = __hdq; window.__hero = H.G.hero; if (H.G.hero.id === 'dev') H.G.hero = H.HEROES[4]; H.L.ents.length = 0; H.P.star = 1e9; H.setGod(false); H.G.time = 999; H.G.rescues = 0; });
+    await p.evaluate(() => { const H = __hdq; window.__hero = H.G.hero; if (H.G.hero.id === 'dev') H.G.hero = H.HEROES[4]; H.L.ents.length = 0; H.L.items = H.L.items.filter(i => i.k !== 'jet'); H.P.star = 1e9; H.setGod(false); H.G.time = 999; H.G.rescues = 0; });
     await p.evaluate(PLANNER); await p.evaluate(() => __hdq.setSpeed(2));
     await p.waitForFunction(() => __hdq.P.plat, null, { timeout: 60000 }).catch(() => {});
     await p.evaluate(() => __hdq.setSpeed(1)); await p.waitForTimeout(100); await shot('07c-nacelle'); await p.evaluate(() => __hdq.setSpeed(2));
@@ -411,7 +495,7 @@ const PLANNER = () => {
     check(tag + ' score final avec le mode', (await p.textContent('#finalScore')).includes(diff === 'expert' ? 'Expert' : 'Stagiaire'));
     const tro = await p.evaluate(() => Object.keys(__hdq.TRO));
     info.push(`${tag} trophées : ${tro.join(', ')}`);
-    check(`${tag} trophées débloqués (${tro.length})`, ['premier', 'fouineur', 'imprimante', 'spam', 'ascenseur', 'bug'].every(t => tro.includes(t)) && tro.includes('expert') === (diff === 'expert'), tro);
+    check(`${tag} trophées débloqués (${tro.length})`, ['premier', 'fouineur', 'imprimante', 'spam', 'ascenseur', 'bug', 'vol'].every(t => tro.includes(t)) && tro.includes('expert') === (diff === 'expert'), tro);
     await shot('12-nom');
     await p.fill('#nameInput', 'Robot ' + tag.slice(0, 5)); await p.click('#bSave');
     const tsc = await p.textContent('#tScores');
