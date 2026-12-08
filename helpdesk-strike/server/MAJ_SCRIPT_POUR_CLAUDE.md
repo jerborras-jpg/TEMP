@@ -4,6 +4,7 @@ Tu pilotes mon navigateur Chrome avec l'extension Claude in Chrome. Je suis conn
 Objectif : remplacer **tout le contenu** du script Apps Script de ma feuille « HELPDESK STRIKE - Scores »
 par la nouvelle version ci-dessous, puis publier une **nouvelle version du même déploiement**
 (l'adresse du script ne doit pas changer). Cette version ajoute les niveaux 22 à 31, retire la limitation horaire et tient compte de l'avion et de l'équipement acheté au magasin pour le score.
+**Correctif (08/12/2026)** : le classement restait vide, car Google Sheets transformait le mois « 2026-12 » en date ; le mois est maintenant calculé à partir de la date de la partie. Contrôle supplémentaire à l'étape 3 : le script contient `function runMonth_`.
 
 ## Règles
 - Travaille dans un **nouvel onglet**. Ne touche à rien d'autre dans mon Google Drive.
@@ -20,7 +21,7 @@ par la nouvelle version ci-dessous, puis publier une **nouvelle version du même
 2. Menu **Extensions › Apps Script**. Un nouvel onglet s'ouvre sur le fichier `Code.gs`.
 3. Dans `Code.gs`, **sélectionne tout (Ctrl+A) et supprime**, puis colle **exactement** le script de la section
    « Script à coller » plus bas, sans les lignes de trois accents graves qui l'encadrent.
-   Contrôles : le fichier commence par `/**` ; il contient `const LEVEL_COUNT = 31;`, `const WORK_SLOTS = [];` et `const PLANE_MULT`.
+   Contrôles : le fichier commence par `/**` ; il contient `const LEVEL_COUNT = 31;`, `const WORK_SLOTS = [];`, `const PLANE_MULT` et `function runMonth_`.
 4. Enregistre (Ctrl+S). Aucune erreur rouge ne doit apparaître.
 5. Clique **Déployer › Gérer les déploiements**. Sélectionne le déploiement « Application Web » existant,
    clique l'icône **crayon (Modifier)**, choisis **Version : Nouvelle version**, puis **Déployer**.
@@ -121,6 +122,12 @@ function hash_(s) {
     .map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
 }
 function monthKey_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM'); }
+// month of a game: from its start date (Google Sheets turns the text "2026-12" of the month column into a date)
+function runMonth_(r) {
+  const st = r[C.start] instanceof Date ? r[C.start] : new Date(r[C.start]);
+  if (!isNaN(st)) return monthKey_(st);
+  return r[C.month] instanceof Date ? monthKey_(r[C.month]) : String(r[C.month]);
+}
 function monthLabel_(key) { const p = key.split('-'); return MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
 function prevMonthKey_(key) {
   const p = key.split('-').map(Number), y = p[1] === 1 ? p[0] - 1 : p[0], m = p[1] === 1 ? 12 : p[1] - 1;
@@ -142,7 +149,7 @@ function cleanName_(s) {
 function ranking_(month, n) {
   const best = {};
   rows_(sheet_(RUNS, RUN_HEADERS), RUN_HEADERS.length).forEach(r => {
-    if (String(r[C.month]) !== month || Number(r[C.score]) <= 0) return;
+    if (runMonth_(r) !== month || Number(r[C.score]) <= 0) return;
     if (/exclu/i.test(String(r[C.decision]))) return;
     const k = norm_(r[C.name]), sc = Number(r[C.score]);
     if (!best[k] || sc > best[k].score) {
@@ -202,7 +209,7 @@ function start_(d) {
   const p = player_(name, String(d.key || ''));
   if (!p.ok) return p;
   const run = Utilities.getUuid();
-  sheet_(RUNS, RUN_HEADERS).appendRow([run, p.name, monthKey_(now), now, from, 0, 0, '[]', '', now, '']);
+  sheet_(RUNS, RUN_HEADERS).appendRow([run, p.name, "'" + monthKey_(now), now, from, 0, 0, '[]', '', now, '']);
   const out = board_(10, p.name);
   out.run = run; out.key = p.key; out.name = p.name;
   return out;

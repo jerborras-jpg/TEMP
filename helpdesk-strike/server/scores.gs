@@ -81,6 +81,12 @@ function hash_(s) {
     .map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
 }
 function monthKey_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM'); }
+// month of a game: from its start date (Google Sheets turns the text "2026-12" of the month column into a date)
+function runMonth_(r) {
+  const st = r[C.start] instanceof Date ? r[C.start] : new Date(r[C.start]);
+  if (!isNaN(st)) return monthKey_(st);
+  return r[C.month] instanceof Date ? monthKey_(r[C.month]) : String(r[C.month]);
+}
 function monthLabel_(key) { const p = key.split('-'); return MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
 function prevMonthKey_(key) {
   const p = key.split('-').map(Number), y = p[1] === 1 ? p[0] - 1 : p[0], m = p[1] === 1 ? 12 : p[1] - 1;
@@ -102,7 +108,7 @@ function cleanName_(s) {
 function ranking_(month, n) {
   const best = {};
   rows_(sheet_(RUNS, RUN_HEADERS), RUN_HEADERS.length).forEach(r => {
-    if (String(r[C.month]) !== month || Number(r[C.score]) <= 0) return;
+    if (runMonth_(r) !== month || Number(r[C.score]) <= 0) return;
     if (/exclu/i.test(String(r[C.decision]))) return;
     const k = norm_(r[C.name]), sc = Number(r[C.score]);
     if (!best[k] || sc > best[k].score) {
@@ -162,7 +168,7 @@ function start_(d) {
   const p = player_(name, String(d.key || ''));
   if (!p.ok) return p;
   const run = Utilities.getUuid();
-  sheet_(RUNS, RUN_HEADERS).appendRow([run, p.name, monthKey_(now), now, from, 0, 0, '[]', '', now, '']);
+  sheet_(RUNS, RUN_HEADERS).appendRow([run, p.name, "'" + monthKey_(now), now, from, 0, 0, '[]', '', now, '']);
   const out = board_(10, p.name);
   out.run = run; out.key = p.key; out.name = p.name;
   return out;
