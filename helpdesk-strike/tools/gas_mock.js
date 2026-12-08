@@ -29,16 +29,19 @@ function load(startIso = '2026-12-05T10:00:00+01:00') {
     DigestAlgorithm: { SHA_256: 'sha256' },
   };
   const sheets = {};
+  // like Google Sheets: a text that looks like a date ("2026-12", "2026-12-05") becomes a Date, unless it starts with '
+  const cell = x => (typeof x === 'string' && /^\d{4}-\d{1,2}(-\d{1,2})?$/.test(x) ? new Date(x.length <= 7 ? x + '-01T00:00:00' : x + 'T00:00:00')
+    : typeof x === 'string' && x[0] === "'" ? x.slice(1) : x);
   const makeSheet = name => {
     const data = [];
     const range = (r, c, nr = 1, nc = 1) => ({
       getValues: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => { const v = (data[r - 1 + i] || [])[c - 1 + j]; return v === undefined ? '' : v; })),
-      setValues(v) { v.forEach((row, i) => row.forEach((x, j) => { (data[r - 1 + i] = data[r - 1 + i] || [])[c - 1 + j] = x; })); },
+      setValues(v) { v.forEach((row, i) => row.forEach((x, j) => { (data[r - 1 + i] = data[r - 1 + i] || [])[c - 1 + j] = cell(x); })); },
       setNumberFormat() {}, setFontWeight() {},
     });
     return {
       name, data,
-      appendRow(row) { data.push(row.slice()); },
+      appendRow(row) { data.push(row.map(cell)); },
       getLastRow: () => data.length,
       getRange: (a, ...rest) => (typeof a === 'string' ? range(1, 1) : range(a, ...rest)),
       setFrozenRows() {}, clear() { data.length = 0; }, autoResizeColumns() {},
