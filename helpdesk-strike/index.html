@@ -470,6 +470,9 @@ const SFX = {
   fibreOff() { tone(1400, 0.5, 'sawtooth', 0.025, -1300); noise(0.25, 0.05, 1500, { delay: 0.1 }); },
   lockOn()   { [0, 0.11, 0.22].forEach(d => tone(1250, 0.06, 'square', 0.03, 0, d)); tone(1850, 0.3, 'square', 0.03, 0, 0.34); },
   missileGo(){ if (!limit('missileGo', 120)) return; noise(0.32, 0.09, 5000, { type: 'highpass', f1: 700 }); tone(140, 0.18, 'square', 0.03, -80); tone(rand(500, 650), 0.25, 'sawtooth', 0.012, -350); },
+  cloneOn()  { [0, 0.07, 0.14, 0.21, 0.28].forEach((d, i) => tone(700 + i * 180, 0.06, 'square', 0.022, 0, d)); tone(1760, 0.25, 'triangle', 0.03, 0, 0.36); noise(0.18, 0.04, 2500, { delay: 0.02 }); },
+  cloneTick(){ if (!limit('cloneTick', 260)) return; noise(0.03, 0.05, rand(2500, 4000), { type: 'bandpass' }); if (Math.random() < 0.4) tone(rand(2200, 2600), 0.03, 'square', 0.01); },
+  cloneOff() { [1047, 1319, 1568].forEach((f, i) => tone(f, 0.12, 'triangle', 0.03, 0, i * 0.09)); },
   missileHit(){ if (!limit('missileHit', 90)) return; noise(0.35, 0.16, 600); tone(110, 0.3, 'sine', 0.08, -70); },
 
   shoot()   { if (limit('shoot', 110)) tone(rand(820, 980), 0.05, 'square', 0.014, -400); },
@@ -698,6 +701,7 @@ const PICKS = {
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
   fibre:   { em:'🔆', w:6, msg:'FIBRE OPTIQUE ! Lasers 10 s' },
   missile: { em:'🚀', w:6, msg:'MISSILES AIR-AIR ! 10 s' },
+  clone:   { em:'💽', w:6, msg:'SAUVEGARDE AUTO ! 2 clones 10 s' },
   coin:    { em:'🪙', w:0, msg:'' },
   gear:    { em:'🧰', w:0, msg:'Équipement récupéré !' },
 };
@@ -770,7 +774,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.8', GAME_BUILD = '08/12/2026';
+const GAME_VERSION = '5.9', GAME_BUILD = '08/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -1210,14 +1214,14 @@ function startLevel(idx) {
   stats = { kills: 0, blocked: 0, bombs: 0, hits: 0 };
   levelStartScore = score;
   panicReset(); Voice.stop(); glpi = null; rushNow = 0;
-  Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, fibre: 0, missile: 0, dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
+  Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, fibre: 0, missile: 0, clone: 0, dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
   buildBg(L.bg); resetSheets();
   try { L.script(api); } catch (err) { console.error('Erreur dans le script du niveau', L.id, err); }
   const bt = L.bossAt || 92;
   at(bt - 4, () => { warnT = 3.5; SFX.alarm(); });
   at(bt, spawnBoss);
   at(Math.round(bt * 0.48), glpiDrop);   // GLPI met at least once per level
-  at(Math.round(bt * 0.3), () => dropPickup(rand(W * 0.25, W * 0.75), -20, idx % 2 ? 'missile' : 'fibre'));   // super weapon met once per level
+  at(Math.round(bt * 0.3), () => dropPickup(rand(W * 0.25, W * 0.75), -20, ['fibre', 'missile', 'clone'][idx % 3]));   // super weapon met once per level (in turn)
   hideMenu();
   state = 'play';
   document.body.classList.add('playing');
@@ -1534,6 +1538,13 @@ function movePlayer(p, dt) {
   if (touch.active) { p.vx = dt > 0 ? (p.x - ox) / dt : 0; p.vy = dt > 0 ? (p.y - oy) / dt : 0; }
   p.bank += (clamp(p.vx / (touch.active ? vmax * 1.6 : vmax), -1, 1) - p.bank) * Math.min(1, dt * 8);
 }
+/* « Sauvegarde automatique » (super weapon, 10 s): two see-through copies of the plane fly on each side,
+   a little behind, and copy every shot of the main weapon. They cannot be hit. */
+const CLONE_DX = 62, CLONE_DY = 22;
+function clonePos(p) {
+  const sc = p.scale || 1, k = Math.min(1, (10 - p.clone) / 0.4, p.clone / 0.4);   // slide out / back in
+  return [-1, 1].map(sd => ({ x: p.x + sd * CLONE_DX * sc * k, y: p.y + CLONE_DY * sc * k + Math.sin(time * 4 + sd) * 3 * k }));
+}
 function playerFire() {
   const lv = player.weapon, sp = player.spec || planeSpecs(planeDef(player.plane)), sc = player.scale || 1;
   const pat = lv === 1 ? [[0, 0]] : lv === 2 ? [[-9, 0], [9, 0]] : lv === 3 ? [[0, 0], [-8, -0.16], [8, 0.16]]
@@ -1542,6 +1553,8 @@ function playerFire() {
   for (const [dx, a0] of pat) {
     const a = a0 * sp.spreadMul + (sp.jitter ? rand(-sp.jitter, sp.jitter) : 0);
     pBullets.push({ x: player.x + dx * sc, y: player.y - 26 * sc, vx: Math.sin(a) * sp.bulletSpeed, vy: -Math.cos(a) * sp.bulletSpeed, em, rot: 0, spin: rand(-8, 8), r: 10, dmg: sp.dmg });
+    if (player.clone > 0) for (const c of clonePos(player))   // « Sauvegarde automatique »: the two clones copy every shot
+      pBullets.push({ x: c.x + dx * sc, y: c.y - 26 * sc, vx: Math.sin(a) * sp.bulletSpeed, vy: -Math.cos(a) * sp.bulletSpeed, em, rot: 0, spin: rand(-8, 8), r: 10, dmg: sp.dmg, clone: 1 });
   }
   SFX.shoot();
 }
@@ -2097,8 +2110,9 @@ function applyPickup(type, k) {
   if (type === 'glpi') startGlpi();
   if (type === 'fibre') { p.fibre = 10; shake = Math.max(shake, 0.25); }
   if (type === 'missile') p.missile = 10;
+  if (type === 'clone') p.clone = 10;
   addPts(100);
-  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn })[type]();
+  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn, clone: SFX.cloneOn })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
 /* =====================================================================
@@ -2225,6 +2239,11 @@ function gearUpdate(dt) {
       SFX.missileGo();
     }
     if (p.missile <= 0) { p.missile = 0; floater(p.x, p.y - 50, 'Plus de missiles', C.prune, 12); }
+  }
+  if (p.clone > 0) {
+    p.clone -= dt;
+    if (firing) SFX.cloneTick();
+    if (p.clone <= 0) { p.clone = 0; SFX.cloneOff(); floater(p.x, p.y - 50, 'Sauvegarde terminée ✔', C.prune, 12); }
   }
   const shot = (o) => pBullets.push(Object.assign({ rot: 0, spin: 0, r: 9, dmg: 0.6 }, o));
   let lv;
@@ -4092,7 +4111,7 @@ function drawHUD() {
 
   const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🟡 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
-  const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : ''].filter(Boolean).join('   ');
+  const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : '', p.clone > 0 ? `💽 ${Math.ceil(p.clone)}s` : ''].filter(Boolean).join('   ');
   if (sup) txt(sup, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
 
   if (boss && !boss.entering) {
@@ -4203,6 +4222,11 @@ function renderPlay() {
     emoji(b.em, b.x, b.y, b.size, b.rot);
   }
   const p = player;
+  if (!p.dead && p.clone > 0 && !(p.clone < 2 && Math.floor(time * 10) % 2 === 0)) {   // clones (blink for the last 2 s)
+    ctx.save(); ctx.globalAlpha = 0.45;
+    for (const c of clonePos(p)) drawPlane(c.x, c.y, p.bank, (p.scale || 1) * 0.9, p.plane);
+    ctx.restore();
+  }
   if (!p.dead) drawSatellites(p.x, p.y, p.scale || 1, p.plane, 'back');
   if (!p.dead && !(p.inv > 0 && !bombFx && Math.floor(time * 14) % 2 === 0)) drawPlane(p.x, p.y, p.bank, p.scale || 1, p.plane);
   if (!p.dead) drawSatellites(p.x, p.y, p.scale || 1, p.plane, 'front');
@@ -5096,6 +5120,7 @@ if (TEST) window.__hds = {
   setBossHp(f) { if (boss) boss.hp = Math.max(1, boss.maxHp * f); },
   god(on = true) { if (player) player.inv = on ? 1e9 : 0; },
   give(type) { if (player && PICKS[type]) applyPickup(type); },
+  get shots() { return pBullets.map(b => ({ x: b.x, y: b.y, clone: !!b.clone })); }, get clones() { return player && player.clone > 0 ? clonePos(player) : []; },
   get glpi() { return glpi; }, get rush() { return rushNow; }, get scroll() { return scroll; }, get pickups() { return pickups; },
   get audio() { return { mode: soundMode, ctx: AC && AC.state, gain: master ? master.gain.value : null, boost: soundBoost() }; },
   next: () => nextLevel(), send: () => sendScores(), clear: () => levelClear(),
