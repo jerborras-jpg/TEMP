@@ -4,7 +4,7 @@
 
 ## Le jeu
 - Shoot 'em up vertical **original**, en français, sur la vie d'un service support informatique.
-  21 niveaux, intro animée (« Lundi, 7h43 »), hangar de choix d'avion, mode panique, rush, GLPI.
+  31 niveaux, intro animée (« Lundi, 7h43 »), hangar de choix d'avion, mode panique, rush, GLPI.
 - Un seul fichier HTML (`index.html`), pensé d'abord pour **iPhone Safari**, aussi jouable sur ordinateur.
 - Palette de l'association : prune `#973A73`, rose `#CC3366`, jaune `#FBC303`.
 
@@ -30,7 +30,7 @@ recadrées en 96 px dans `src/faces/<id>.jpg`, collées sur des corps cartoon.
 | `dev` | DUB'S « rapide comme l'éclair » | arrive en coup de vent à 7h44, canette |
 | `stag` | STAGIAIRE « plein d'énergie » | arrive à 7h44, badge « GILLIN », procédure à l'envers |
 | `chef` | MARTIN « chef d'équipe · café XXL » | arrive à 9h00, casque, appelle El Director |
-| `fran` | FRANCISCO « jamais à court d'idées » | arrive à 9h00, brosse à dents dans un gobelet |
+| `fran` | GAZEUR « jamais à court d'idées » (ex-Francisco ; l'avion `francisco` s'affiche « Gazeur ») | arrive à 9h00, brosse à dents dans un gobelet |
 | `dir` | EL DIRECTOR (sans bureau) | entre à 9h01 : « Messieurs… que la Fibre soit avec vous ! » puis « Aujourd'hui, on ferme tous les tickets ! On abat des bugs. Tous au hangar ! » |
 
 Les avions portent aussi les surnoms : Martino (avion historique), Dub's (mobylette volante), Doudou, RogerKool,
@@ -54,7 +54,7 @@ El Director (4 satellites en orbite).
 - **Classement en ligne** : feuille Google « HELPDESK STRIKE - Scores » + script `server/scores.gs` déployé en
   Application Web ; son URL est dans `SCORE_API` (`src/engine.html`). Avec un serveur branché, aucun score n'est gardé
   sur l'appareil. Après une modification du script : Déployer › Gérer les déploiements › modifier › Nouvelle version.
-  Parties refusées pendant les heures de bureau (8h–12h, 13h30–17h30, heure de Paris).
+  Plus de limitation horaire depuis le 07/12/2026 (WORK_SLOTS vide dans src/engine.html et server/scores.gs).
 
 ## En attente / idées
 - Retour de l'utilisateur sur la difficulté des niveaux 17, 20 et 21 sur un vrai iPhone.

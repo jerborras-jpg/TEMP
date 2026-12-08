@@ -15,8 +15,7 @@
  *  Version : « Nouvelle version » (l'URL reste la même).
  *
  * ANTI-TRICHE (le score n'est jamais pris tel quel) :
- *  - Le serveur ouvre chaque partie (heure officielle de Paris : refus pendant les heures de bureau)
- *    et chronomètre lui-même la partie.
+ *  - Le serveur ouvre chaque partie et la chronomètre lui-même (plus de limitation horaire depuis le 07/12/2026).
  *  - Chaque niveau terminé est envoyé séparément et vérifié : ordre des niveaux, une seule fois,
  *    score du niveau plafonné, durée minimale du niveau, temps réel écoulé côté serveur
  *    cohérent avec le temps de jeu (impossible d'accélérer le jeu).
@@ -36,18 +35,25 @@ const RUN_HEADERS = ['Partie', 'Joueur', 'Mois', 'Début (serveur)', 'Niveau de 
 const PLAYER_HEADERS = ['Nom', 'Nom normalisé', 'Empreinte de la clé', 'Créé le'];
 const C = { id: 0, name: 1, month: 2, start: 3, from: 4, cleared: 5, score: 6, detail: 7, flags: 8, last: 9, decision: 10 };
 
-// Paramètres des 21 niveaux. BOSS_AT : seconde d'arrivée du boss (durée minimale d'un niveau).
+// Paramètres des 31 niveaux. BOSS_AT : seconde d'arrivée du boss (durée minimale d'un niveau).
 // CAP : score maximal accepté pour un niveau ; FLAG : au-delà, la partie est marquée « à vérifier ».
 // (mesurés avec un joueur invincible, arme au maximum, qui balaie tout l'écran : tools/measure_caps.js)
-const LEVEL_COUNT = 21;
+const LEVEL_COUNT = 31;
 const BOSS_AT = [92, 92, 90, 90, 90, 90, 90, 90, 92, 90, 98,
-  94, 98, 94, 96, 96, 99, 96, 100, 97, 99];
+  94, 98, 94, 96, 96, 99, 96, 100, 97, 99,
+  92, 93, 94, 94, 95, 95, 96, 96, 97, 98];
 const CAP =  [70000, 70000, 80000, 75000, 75000, 75000, 70000, 70000, 76000, 60000, 110000,
-  101000, 157000, 104000, 126000, 114000, 136000, 114000, 122000, 131000, 203000];
+  101000, 157000, 104000, 126000, 114000, 136000, 114000, 122000, 131000, 203000,
+  96000, 102000, 112000, 104000, 106000, 106000, 106000, 110000, 110000, 125000];
 const FLAG = [42000, 44000, 50000, 47000, 46000, 47000, 44000, 45000, 48000, 36000, 68000,
-  63000, 98000, 65000, 79000, 71000, 85000, 71000, 76000, 82000, 127000];
-const WORK_SLOTS = [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]];
+  63000, 98000, 65000, 79000, 71000, 85000, 71000, 76000, 82000, 127000,
+  60000, 64000, 70000, 65000, 66000, 66000, 66000, 69000, 69000, 78000];
+// Plus de limitation horaire (07/12/2026). Pour la remettre : [[8 * 60, 12 * 60], [13 * 60 + 30, 17 * 60 + 30]]
+const WORK_SLOTS = [];
 const RUN_MAX_HOURS = 6;
+// Multiplicateur de points de chaque avion (le même que dans le jeu) : les avions faibles rapportent plus,
+// les puissants moins ; l'équipement acheté au magasin l'abaisse encore (jusqu'à ×0,4, envoyé par le jeu). Les limites CAP / FLAG s'appliquent au score ramené à l'avion de référence (Martino, ×1).
+const PLANE_MULT = { rooky: 1.5, wifly: 1.3, doudou: 1.25, dubs: 1.05, francisco: 1.05, martino: 1, rogerkool: 0.95, director: 0.6 };
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
 /* ---------- utilities ---------- */
@@ -180,19 +186,22 @@ function level_(d) {
   const lv = Math.round(Number(d.level));
   if (lv !== from + cleared || lv >= LEVEL_COUNT) return fail_('rejected', 'Niveau inattendu (ordre des niveaux non respecté).');
   const s = Math.round(Number(d.levelScore)), gt = Number(d.gameTime);
-  if (!(s > 0 && s <= CAP[lv])) return fail_('rejected', 'Score de niveau impossible.');
+  // multiplier: the plane's, lowered by the gear bought in the shop (never above the plane's, never under 0.4)
+  const plane = String(d.plane || '').replace(/[^\w-]/g, '').slice(0, 20), pm = PLANE_MULT[plane] || 1, dm = Number(d.mult);
+  const mult = dm > 0 ? Math.min(pm, Math.max(0.4, dm)) : pm, sRef = s / mult;
+  if (!(s > 0 && sRef <= CAP[lv])) return fail_('rejected', 'Score de niveau impossible.');
   if (!(gt >= BOSS_AT[lv] - 1 && gt < 3600)) return fail_('rejected', 'Niveau terminé trop vite.');
   const gameTotal = detail.reduce((a, x) => a + x.t, 0) + gt;
   if (elapsed < gameTotal * 0.97 - 6) return fail_('rejected', 'Le temps réel ne correspond pas au temps de jeu (jeu accéléré ?).');
   // alerts for the owner (the game still counts)
   const flags = String(r[C.flags] || '').split(' | ').filter(Boolean);
-  if (s > FLAG[lv]) flags.push('niv. ' + (lv + 1) + ' : score très élevé, à vérifier');
+  if (sRef > FLAG[lv]) flags.push('niv. ' + (lv + 1) + ' : score très élevé, à vérifier');
   if (officeHours_(now)) flags.push('niv. ' + (lv + 1) + ' terminé pendant les heures de bureau');
   const kills = Math.round(Number(d.kills) || 0);
-  if (kills < 5 && s > 26000) flags.push('niv. ' + (lv + 1) + ' : beaucoup de points pour peu d\'ennemis');
+  if (kills < 5 && sRef > 26000) flags.push('niv. ' + (lv + 1) + ' : beaucoup de points pour peu d\'ennemis');
   detail.push({ n: lv + 1, s: s, t: Math.round(gt), k: kills, h: Math.round(Number(d.hits) || 0),
     b: Math.round(Number(d.bombs) || 0), at: Math.round(elapsed),
-    p: String(d.plane || '').replace(/[^\w-]/g, '').slice(0, 20) });   // plane used (for the owner's checks)
+    p: plane, m: Math.round(mult * 100) / 100, g: String(d.gear || '').replace(/[^\w,]/g, '').slice(0, 120) });   // plane, multiplier and gear (for the owner's checks)
   const total = detail.reduce((a, x) => a + x.s, 0);
   sh.getRange(rowNum, C.cleared + 1, 1, 5).setValues([[detail.length, total, JSON.stringify(detail), flags.join(' | '), now]]);
   const out = board_(10, String(r[C.name]));

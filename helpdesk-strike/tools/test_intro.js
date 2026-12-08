@@ -1,6 +1,6 @@
 // Intro cinematic test (title -> intro -> hangar): node tools/test_intro.js <file.html> <captures folder>
 // On iPhone 13 and iPhone SE: the intro plays (window.__hdsIntro = true), voices are spoken (speechSynthesis spy),
-// phones ring, time-lapse to 9h, Martin and Francisco arrive, El Director walks in; screenshots from 7h43 to the hangar and at the hangar, the hangar opens on its own.
+// phones ring, time-lapse to 9h, Martin and Gazeur arrive, El Director walks in; screenshots from 7h43 to the hangar and at the hangar, the hangar opens on its own.
 // Then: « Passer l'intro » button, tap on the canvas (jump to the transition), Enter key, "Continuer" (start level kept),
 // muted sound (no voice), and without __hdsIntro the tests go straight to the hangar.
 const { chromium, devices } = require('playwright');
