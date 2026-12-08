@@ -165,11 +165,11 @@ HDS.registerLevel({
     at(76.5, () => stream('commercial', 5, 'L', 70, 0.35, 'swoop'));
     at(83.5, () => line('stagiaire', 6, 'down', { vy: 145 }));
   },
-  warning: ['⚠ LE MAÎTRE DES VM ARRIVE ⚠', '16h59 : « Avant de partir… on migre tout le cluster ? »'],
+  warning: ['⚠ MAÎTRE PROXMOX ARRIVE ⚠', '16h59 : « Avant de partir… on migre tout le cluster ? »'],
   boss: {
-    name: 'LE MAÎTRE DES MACHINES VIRTUELLES',
+    name: 'MAÎTRE PROXMOX',
     quote: 'Une VM qui plante ? Je la restaure avant qu’elle tombe.',
-    intro: ['LE MAÎTRE DES VM', 'Boss final · 3 nœuds · quorum : OK'],
+    intro: ['MAÎTRE PROXMOX', 'Boss final · 3 nœuds · quorum : OK'],
     firstSay: 'Bonsoir ! Petite migration de tout le cluster avant 17h ?',
     hp: 640,
     y: 150,
@@ -216,7 +216,7 @@ HDS.registerLevel({
     },
     says: ['Tu as fait un snapshot avant ?', 'Une VM, ça se restaure. Un week-end, non.', 'Mes sauvegardes ont des sauvegardes.', 'Trois nœuds, zéro panique.', 'Je migre à chaud. Même le café.', 'Le quorum est d’accord avec moi.', 'Tu veux un conteneur ou une VM ?', 'Je reboote, je reviens. 4 secondes.'],
     phaseLines: [null, ['PHASE 2', 'Migration à chaud', 'Je suis ici… et maintenant là !'],
-      ['PHASE 3', 'Mode Maître des VM', 'RESTAURATION DE TOUT LE CLUSTER !']],
+      ['PHASE 3', 'Mode Maître ProxMox', 'RESTAURATION DE TOUT LE CLUSTER !']],
     phases: [
       [{ type: 'fan', em: '🖥️', n: 5, spread: 0.9, speed: 165, size: 22, cd: 1.4 },
        { type: 'custom', fn: snapshot, cd: 2.4 },
@@ -237,13 +237,13 @@ HDS.registerLevel({
     ],
     summon: { type: 'relance', from: 2, every: [7, 4.5], pattern: ['down', 'kamikaze'], offsets: [-110, 110] },
     deathSay: 'Bien joué ! Sauvegarde validée. Bon week-end à tous !',
-    clear: ['17H00 : BON WEEK-END ! ✔', 'Le Maître des VM valide : tout est sauvegardé.'],
+    clear: ['17H00 : BON WEEK-END ! ✔', 'Maître ProxMox valide : tout est sauvegardé.'],
     bonus: 45000,
   },
   report: {
     headline: 'Vendredi 17h00 : la semaine est finie 🎉',
     rows: [['Tickets « urgents »', '47 clos (dont 46 pas urgents)'], ['Le dernier ticket', 'C’était débranché'], ['Week-end', 'Mérité']],
     stars: 5,
-    quote: "« Merci Martin, Gazeur, Doudou, Dub's, RogerKool, Gillin, El Director… et le Maître des VM. À lundi ! »",
+    quote: "« Merci Martin, Gazeur, Doudou, Dub's, RogerKool, Gillin, El Director… et Maître ProxMox. À lundi ! »",
   },
 });

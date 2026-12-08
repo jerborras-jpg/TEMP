@@ -11,7 +11,7 @@
 <title>HELPDESK STRIKE — Une semaine au support informatique</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fuzzy+Bubbles:wght@700&family=Montserrat:wght@600;800&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fuzzy+Bubbles:wght@700&family=Montserrat:wght@600;800&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
 <style>
 /* Charte : jaune #FBC303 · rose #CC3366 · prune #973A73 · rose pâle #FAF5F7 · texte #333 */
 :root { --jaune:#FBC303; --rose:#CC3366; --prune:#973A73; --pale:#FAF5F7; --texte:#333; }
@@ -779,7 +779,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.11', GAME_BUILD = '08/12/2026';
+const GAME_VERSION = '5.12', GAME_BUILD = '08/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -4355,6 +4355,23 @@ function menuTopLogical() {
 const boot = { t0: 0, played: false, done: false, ticks: 0, seeks: 0, beep: false, latch: false };
 const BOOT_POST = 4.9, BOOT_END = 4.9 + 8.8;
 function bootSkip() { const a = time - boot.t0; boot.t0 = time - (a < BOOT_POST ? BOOT_POST : BOOT_END); }
+function drawEcoLogo(x, y, w, h) {   // yellow script word under an arc ending on an outlined star, green rule + caption
+  ctx.save(); ctx.translate(x, y); ctx.scale(w / 160, h / 96);
+  const Y = '#F2E600', G = '#1ED03C';
+  ctx.strokeStyle = Y; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(84, 74, 74, 60, 0, Math.PI * 1.0, Math.PI * 1.80); ctx.stroke();      // the arc
+  ctx.save(); ctx.translate(10, 60); ctx.rotate(-0.06);
+  ctx.fillStyle = Y; ctx.font = `400 38px Yellowtail, "Snell Roundhand", "Brush Script MT", cursive`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('énergie', 0, 0);
+  ctx.restore();
+  ctx.beginPath();                                                                                     // outlined star
+  for (let k = 0; k < 10; k++) { const r = k % 2 ? 8 : 19, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(136 + Math.cos(an) * r, 38 + Math.sin(an) * r); }
+  ctx.closePath(); ctx.fillStyle = '#000'; ctx.fill(); ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = G; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(2, 77); ctx.lineTo(158, 77); ctx.stroke();
+  ctx.fillStyle = G; ctx.font = `400 15px ${F_CRT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('PRÉVENTION POLLUTION HD', 80, 89);
+  ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+}
 function renderBoot() {
   const a = time - boot.t0;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -4368,15 +4385,10 @@ function renderBoot() {
     ctx.fillStyle = '#2C5BD8'; rr(x, y - 9, 26, 30, 3); ctx.fill();
     ctx.fillStyle = '#9FC0FF'; ctx.font = `400 15px ${F_CRT}`; ctx.fillText('HD', x + 5, y + 6); ctx.font = `400 20px ${F_CRT}`;
     put('HelpDesk Modular BIOS v4.51,', x + 34, y); put("allié des économies d'énergie", x + 34, y + lh);
-    put('Copyright (C) 1984-97, Service Informatique', x, y + lh * 2.2, '#8C8C8C');
-    // top-right energy-saving badge (original drawing, not a real logo)
-    const bx = W - 92, by = 16;
-    ctx.strokeStyle = '#3BD16F'; ctx.lineWidth = 2; rr(bx, by, 78, 50, 6); ctx.stroke();
-    ctx.fillStyle = '#F2C230'; ctx.beginPath();
-    for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 13, an = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(bx + 22 + Math.cos(an) * r, by + 25 + Math.sin(an) * r); }
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#3BD16F'; ctx.font = `400 14px ${F_CRT}`; ctx.fillText('ÉCO', bx + 40, by + 18); ctx.fillText('ÉNERGIE', bx + 38, by + 33); ctx.font = `400 20px ${F_CRT}`;
-    y += lh * 4;
+    put('Copyright (C) 1984-97, Service Informatique', x, y + lh * 3.5, '#8C8C8C');
+    // top-right energy-saving logo, in the style of the 90s BIOS screens (original drawing: French word, no real mark)
+    drawEcoLogo(W - 168, 6, 160, 96);
+    y += lh * 5.2;
     if (a > 0.5) put('Processeur HELPDESK 486DX2 à 66 MHz', x, y);
     y += lh * 1.4;
     if (a > 0.7) {
@@ -5246,6 +5258,7 @@ window.HDS = {
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', () => setTimeout(resize, 250));
     resize();
+    try { document.fonts && document.fonts.load('38px Yellowtail', 'énergie'); } catch (_) {}   // the boot logo's script font
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { spriteCache = new Map(); buildBg((L && L.bg) || (LEVELS[0] && LEVELS[0].bg)); });
     goTitle();
     requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
@@ -13577,11 +13590,11 @@ HDS.registerLevel({
     at(76.5, () => stream('commercial', 5, 'L', 70, 0.35, 'swoop'));
     at(83.5, () => line('stagiaire', 6, 'down', { vy: 145 }));
   },
-  warning: ['⚠ LE MAÎTRE DES VM ARRIVE ⚠', '16h59 : « Avant de partir… on migre tout le cluster ? »'],
+  warning: ['⚠ MAÎTRE PROXMOX ARRIVE ⚠', '16h59 : « Avant de partir… on migre tout le cluster ? »'],
   boss: {
-    name: 'LE MAÎTRE DES MACHINES VIRTUELLES',
+    name: 'MAÎTRE PROXMOX',
     quote: 'Une VM qui plante ? Je la restaure avant qu’elle tombe.',
-    intro: ['LE MAÎTRE DES VM', 'Boss final · 3 nœuds · quorum : OK'],
+    intro: ['MAÎTRE PROXMOX', 'Boss final · 3 nœuds · quorum : OK'],
     firstSay: 'Bonsoir ! Petite migration de tout le cluster avant 17h ?',
     hp: 640,
     y: 150,
@@ -13628,7 +13641,7 @@ HDS.registerLevel({
     },
     says: ['Tu as fait un snapshot avant ?', 'Une VM, ça se restaure. Un week-end, non.', 'Mes sauvegardes ont des sauvegardes.', 'Trois nœuds, zéro panique.', 'Je migre à chaud. Même le café.', 'Le quorum est d’accord avec moi.', 'Tu veux un conteneur ou une VM ?', 'Je reboote, je reviens. 4 secondes.'],
     phaseLines: [null, ['PHASE 2', 'Migration à chaud', 'Je suis ici… et maintenant là !'],
-      ['PHASE 3', 'Mode Maître des VM', 'RESTAURATION DE TOUT LE CLUSTER !']],
+      ['PHASE 3', 'Mode Maître ProxMox', 'RESTAURATION DE TOUT LE CLUSTER !']],
     phases: [
       [{ type: 'fan', em: '🖥️', n: 5, spread: 0.9, speed: 165, size: 22, cd: 1.4 },
        { type: 'custom', fn: snapshot, cd: 2.4 },
@@ -13649,14 +13662,14 @@ HDS.registerLevel({
     ],
     summon: { type: 'relance', from: 2, every: [7, 4.5], pattern: ['down', 'kamikaze'], offsets: [-110, 110] },
     deathSay: 'Bien joué ! Sauvegarde validée. Bon week-end à tous !',
-    clear: ['17H00 : BON WEEK-END ! ✔', 'Le Maître des VM valide : tout est sauvegardé.'],
+    clear: ['17H00 : BON WEEK-END ! ✔', 'Maître ProxMox valide : tout est sauvegardé.'],
     bonus: 45000,
   },
   report: {
     headline: 'Vendredi 17h00 : la semaine est finie 🎉',
     rows: [['Tickets « urgents »', '47 clos (dont 46 pas urgents)'], ['Le dernier ticket', 'C’était débranché'], ['Week-end', 'Mérité']],
     stars: 5,
-    quote: "« Merci Martin, Gazeur, Doudou, Dub's, RogerKool, Gillin, El Director… et le Maître des VM. À lundi ! »",
+    quote: "« Merci Martin, Gazeur, Doudou, Dub's, RogerKool, Gillin, El Director… et Maître ProxMox. À lundi ! »",
   },
 });
 
