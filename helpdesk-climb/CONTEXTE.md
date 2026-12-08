@@ -11,6 +11,10 @@ Jeu **indépendant** de HELPDESK STRIKE : tout ce qu'il utilise est dans `helpde
   descendent, agrafeuses et écrans cathodiques qui rebondissent), baie de brassage (8 câbles à débrancher).
 - Intro animée (« Lundi, 9h02 », passable) avant l'étage 1, scène de fin de semaine après la baie de brassage.
   Ce code est dans la section « AJOUTS » en fin de script de `src/game.html` (le 4e étage y est inséré dans `STAGES`).
+- v1.3 : **jetpack de dépannage** et décor animé + accessoires interactifs, dans la section « AJOUTS 1.3 » en fin de
+  script (`JET`, `jetStep`, `DECOR`, `PROPS`, `drawDecor`, `extrasUpdate`). Règle d'équilibre : montée limitée à
+  `JET.rise` (56 px) au-dessus du point d'envol, jamais d'étage gagné sans échelle ; pas de jetpack sur les monte-charges.
+  Hooks de test : `__hdt.jet`, `giveJet()`, `props`, `propUse(i)`. Robot d'équilibrage : `tools/test_bot.js`.
 - 7 techniciens jouables avec leur photo (`src/faces/<id>.jpg`, accord confirmé par l'utilisateur) et un atout chacun.
 - Classement des 10 meilleures parties sur l'appareil (localStorage), pas de serveur.
 
