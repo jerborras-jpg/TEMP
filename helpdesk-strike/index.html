@@ -479,7 +479,9 @@ const SFX = {
   surgeOff() { noise(0.06, 0.22, 900); tone(90, 0.25, 'square', 0.05, -60, 0.01); tone(55, 0.4, 'sine', 0.06, -20, 0.05); },
   missileHit(){ if (!limit('missileHit', 90)) return; noise(0.35, 0.16, 600); tone(110, 0.3, 'sine', 0.08, -70); },
 
-  shoot()   { if (limit('shoot', 110)) tone(rand(820, 980), 0.05, 'square', 0.014, -400); },
+  laserShot() { if (limit('shoot', 95)) { tone(rand(1500, 1700), 0.07, 'sawtooth', 0.016, -1100); tone(rand(2900, 3100), 0.05, 'sine', 0.01, -2000); } },
+  mslShot() { if (limit('shoot', 140)) noise(0.12, 0.07, 1800, { type: 'bandpass', f1: 400, q: 0.8 }); },
+  shoot()   { if (limit('shoot', 95)) { noise(0.045, 0.06, 2600, { type: 'bandpass', f1: 700, q: 1.2 }); tone(rand(150, 190), 0.045, 'square', 0.014, -60); } },   // machine-gun burst
   hit()     { if (limit('hit', 60)) tone(240, 0.05, 'square', 0.025, -80); },
   boom()    { if (!limit('boom', 40)) return; noise(0.35, 0.16, 1500); tone(rand(500, 900), 0.08, 'sine', 0.04, -300); },
   big()     { noise(1.6, 0.3, 2200); tone(90, 1.2, 'sawtooth', 0.08, -50); },
@@ -689,7 +691,6 @@ const TIPS = ["« Ça ne marche pas » n'est pas un message d'erreur.", "Le mot 
   "Le cloud, c'est juste l'ordinateur de quelqu'un d'autre.", "Un ticket sans capture d'écran est un ticket qui souffre.",
   "Le bouton « Répondre à tous » a fait plus de victimes que les virus.", "Non, le service info ne répare pas les micro-ondes.",
   "Une clé USB trouvée sur le parking ne se branche JAMAIS.", "Oui, il faut vraiment redémarrer. Vraiment."];
-const EQUIP = ['⌨️', '🖱️', '💾', '💿', '🔌', '🖥️', '📀'];
 const BOMBS = {
   ninjaone:    { title:'NINJAONE', sub:'Patchs déployés sur tout le parc !', col:'#1FA3D9' },
   defender:    { title:'MS DEFENDER', sub:'Analyse complète : tout en quarantaine !', col:'#2B7BE4' },
@@ -697,7 +698,7 @@ const BOMBS = {
 };
 const BOMB_ORDER = ['ninjaone', 'defender', 'sentinelone'];
 const PICKS = {
-  weapon:  { em:'🔧', w:34, msg:'UPGRADE ! Nouveau matos' },
+  weapon:  { em:'🔧', w:34, msg:'UPGRADE !' },
   coffee:  { em:'☕', w:26, msg:'CAFÉ ! Cadence ×2' },
   battery: { em:'🔋', w:20, msg:'BOUCLIER RECHARGÉ' },
   bomb:    { em:'💣', w:12, msg:'+1 SUPER BOMBE' },
@@ -779,7 +780,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.13', GAME_BUILD = '08/12/2026';
+const GAME_VERSION = '5.14', GAME_BUILD = '08/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -1217,7 +1218,7 @@ const bulletMul = () => (L && L.difficulty && L.difficulty.bullet) || (1 + level
 
 function newPlayer() {
   const pl = planeDef(planeId), sp = planeSpecs(pl);
-  return { x: W / 2, y: H - 120, bank: 0, r: sp.r, lives: sp.lives, bombs: 3, weapon: 1, fireCd: 0, inv: 2,
+  return { x: W / 2, y: H - 120, bank: 0, r: sp.r, lives: sp.lives, bombs: 3, weapon: 1, gun: 'mitra', fireCd: 0, inv: 2,
     shield: 0, shieldCd: 0, coffee: 0, equip: 0, bombIdx: 0, dead: false, deadT: 0,
     plane: pl.id, spec: sp, scale: sp.scale, vx: 0, vy: 0 };
 }
@@ -1265,7 +1266,8 @@ function retryLevel() {
   score = levelStartScore;
   runScores.length = levelIdx;
   const keepW = Math.max(2, player ? player.weapon : 2);
-  player = newPlayer(); player.weapon = keepW;
+  const keepG = player ? player.gun : 'mitra';
+  player = newPlayer(); player.weapon = keepW; player.gun = keepG;
   startLevel(levelIdx);
   SFX.coin();
 }
@@ -1571,18 +1573,96 @@ function clonePos(p) {
   const sc = p.scale || 1, k = Math.min(1, (10 - p.clone) / 0.4, p.clone / 0.4);   // slide out / back in
   return [-1, 1].map(sd => ({ x: p.x + sd * CLONE_DX * sc * k, y: p.y + CLONE_DY * sc * k + Math.sin(time * 4 + sd) * 3 * k }));
 }
+/* Main weapon, three types picked up in flight (the bonus changes colour as it falls: same type = one level up,
+   other type = switch, level kept). 4 levels each, with the classic war-plane arcade progression; level 4 brings
+   two wingmen who fire with you. Damage per second is the same as the original weapon at every level (missiles,
+   which home in, a little less), so the balance and the score server checks don't change.
+   dmg = per projectile, wdmg = per wingman projectile. Original drawings. */
+const GUNS = {
+  mitra: { name: 'MITRAILLEUSE', short: 'MITRA', col: '#FF9A1A', lv: [null,
+    { pat: [[-5, 0], [5, 0]], dmg: 0.5, heavy: false, name: 'TIR JUMELÉ' },
+    { pat: [[-6, 0], [6, 0]], dmg: 1, heavy: true, name: 'TIR JUMELÉ LOURD' },
+    { pat: [[-5, 0], [5, 0], [-14, -0.09], [14, 0.09]], dmg: 0.75, heavy: false, name: 'TIR LARGE' },
+    { pat: [[-5, 0], [5, 0], [-14, -0.09], [14, 0.09]], dmg: 0.75, heavy: false, wing: [[-4, 0], [4, 0]], name: 'AILIERS EN RENFORT' }] },
+  laser: { name: 'LASER', short: 'LASER', col: '#3FD0FF', lv: [null,
+    { pat: [[0, 0]], dmg: 1, heavy: false, name: 'LASER' },
+    { pat: [[0, 0]], dmg: 2, heavy: true, name: 'LASER LOURD' },
+    { pat: [[-11, 0], [0, 0], [11, 0]], dmg: 1, heavy: false, name: 'TRIPLE LASER' },
+    { pat: [[-11, 0], [0, 0], [11, 0]], dmg: 1, heavy: false, wing: [[0, 0]], wdmg: 1.5, name: 'AILIERS EN RENFORT' }] },
+  missile: { name: 'MISSILES', short: 'MISSILES', col: '#5BD86B', lv: [null,
+    { pat: [[-9, -0.35], [9, 0.35]], dmg: 0.42, heavy: false, name: 'MISSILES' },
+    { pat: [[-9, -0.35], [9, 0.35]], dmg: 0.85, heavy: true, name: 'MISSILES LOURDS' },
+    { pat: [[-9, -0.35], [9, 0.35], [-18, -0.8], [18, 0.8]], dmg: 0.64, heavy: false, name: 'SALVE DE MISSILES' },
+    { pat: [[-9, -0.35], [9, 0.35], [-18, -0.8], [18, 0.8]], dmg: 0.64, heavy: false, wing: [[-3, -0.35], [3, 0.35]], name: 'AILIERS EN RENFORT' }] },
+};
+const GUN_ORDER = ['mitra', 'laser', 'missile'];
+const gunOf = p => GUNS[(p && p.gun) || 'mitra'] || GUNS.mitra;
+const pickGun = k => GUN_ORDER[(Math.floor(k.t / 1.6) + (k.g0 || 0)) % 3];   // type shown by a falling weapon bonus
+const WING_DX = 46, WING_DY = 18, WING_SC = 0.5;
+function wingPos(p) {   // the two wingmen, a little behind on each side (they slide in when level 4 is reached)
+  const sc = p.scale || 1, k = p.wingK || 0;
+  return [-1, 1].map(sd => ({ x: p.x + sd * WING_DX * sc * k, y: p.y + WING_DY * sc + (1 - k) * 60 + Math.sin(time * 3 + sd) * 2 }));
+}
 function playerFire() {
-  const lv = player.weapon, sp = player.spec || planeSpecs(planeDef(player.plane)), sc = player.scale || 1;
-  const pat = lv === 1 ? [[0, 0]] : lv === 2 ? [[-9, 0], [9, 0]] : lv === 3 ? [[0, 0], [-8, -0.16], [8, 0.16]]
-    : [[-7, 0], [7, 0], [-10, -0.2], [10, 0.2], [-12, -0.4], [12, 0.4]];
-  const em = EQUIP[player.equip++ % EQUIP.length];
-  for (const [dx, a0] of pat) {
-    const a = a0 * sp.spreadMul + (sp.jitter ? rand(-sp.jitter, sp.jitter) : 0);
-    pBullets.push({ x: player.x + dx * sc, y: player.y - 26 * sc, vx: Math.sin(a) * sp.bulletSpeed, vy: -Math.cos(a) * sp.bulletSpeed, em, rot: 0, spin: rand(-8, 8), r: 10, dmg: sp.dmg });
-    if (player.clone > 0) for (const c of clonePos(player))   // « Sauvegarde automatique »: the two clones copy every shot
-      pBullets.push({ x: c.x + dx * sc, y: c.y - 26 * sc, vx: Math.sin(a) * sp.bulletSpeed, vy: -Math.cos(a) * sp.bulletSpeed, em, rot: 0, spin: rand(-8, 8), r: 10, dmg: sp.dmg, clone: 1 });
+  const lv = clamp(player.weapon, 1, 4), G = gunOf(player), g = G.lv[lv], sp = player.spec || planeSpecs(planeDef(player.plane)), sc = player.scale || 1;
+  const kind = player.gun || 'mitra', heavy = g.heavy ? 2 : 1;
+  player.equip++;
+  const shot = (x, y, a0, clone, dmg) => {
+    const a = a0 * (kind === 'missile' ? 1 : sp.spreadMul) + (sp.jitter && kind === 'mitra' ? rand(-sp.jitter, sp.jitter) : 0);
+    const v = kind === 'laser' ? sp.bulletSpeed * 1.7 : kind === 'missile' ? 330 : sp.bulletSpeed * 1.15;
+    const b = { x, y, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, rot: a, spin: 0, r: 9, dmg: sp.dmg * dmg, clone };
+    if (kind === 'mitra') b.tracer = heavy; else if (kind === 'laser') b.lbolt = heavy; else { b.msl = heavy; b.home = 0.12; }
+    pBullets.push(b);
+  };
+  for (const [dx, a0] of g.pat) {
+    shot(player.x + dx * sc, player.y - 26 * sc, a0, 0, g.dmg);
+    if (player.clone > 0) for (const c of clonePos(player)) shot(c.x + dx * sc, c.y - 26 * sc, a0, 1, g.dmg);   // « Sauvegarde automatique »: the clones copy every shot
   }
-  SFX.shoot();
+  if (g.wing && (player.wingK || 0) > 0.6) for (const w of wingPos(player)) for (const [dx, a0] of g.wing) shot(w.x + dx * sc, w.y - 16 * sc, a0, 0, g.wdmg || g.dmg);
+  if (kind === 'laser') SFX.laserShot(); else if (kind === 'missile') SFX.mslShot(); else SFX.shoot();
+}
+const tracerSpr = {};
+function tracerSprite(kind) {   // pre-drawn tracer round (glow + white-hot tip + orange tail), nose up
+  if (tracerSpr[kind]) return tracerSpr[kind];
+  const L = kind === 2 ? 24 : 17, w = kind === 2 ? 6 : 4.2, pad = 5, c = document.createElement('canvas'), d = 3;
+  c.width = Math.ceil((w + pad * 2) * d); c.height = Math.ceil((L + pad * 2) * d);
+  const g = c.getContext('2d'); g.scale(d, d); g.translate(pad + w / 2, pad);
+  g.fillStyle = 'rgba(255,140,20,.33)'; rr(-w / 2 - 3, -3, w + 6, L + 6, (w + 6) / 2, g); g.fill();
+  const gr = g.createLinearGradient(0, 0, 0, L);
+  gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.3, '#FFF27A'); gr.addColorStop(0.7, '#FF9A1A'); gr.addColorStop(1, 'rgba(255,80,0,0)');
+  g.fillStyle = gr; rr(-w / 2, 0, w, L, w / 2, g); g.fill();
+  g.strokeStyle = 'rgba(120,40,0,.45)'; g.lineWidth = 0.8; rr(-w / 2, 0, w, L * 0.6, w / 2, g); g.stroke();
+  return (tracerSpr[kind] = { c, w: c.width / d, h: c.height / d, ox: pad + w / 2, oy: pad + 2 });
+}
+const boltSpr = {};
+function boltSprite(kind) {   // laser bolt: white core, cyan body, blue glow
+  if (boltSpr[kind]) return boltSpr[kind];
+  const L = kind === 2 ? 40 : 32, w = kind === 2 ? 6.5 : 3.6, pad = 6, d = 3, c = document.createElement('canvas');
+  c.width = Math.ceil((w + pad * 2) * d); c.height = Math.ceil((L + pad * 2) * d);
+  const g = c.getContext('2d'); g.scale(d, d); g.translate(pad + w / 2, pad);
+  g.fillStyle = 'rgba(40,150,255,.30)'; rr(-w / 2 - 4, -3, w + 8, L + 6, (w + 8) / 2, g); g.fill();
+  g.fillStyle = '#3FD0FF'; rr(-w / 2, 0, w, L, w / 2, g); g.fill();
+  g.fillStyle = '#F2FFFF'; rr(-w / 4, 2, w / 2, L - 4, w / 4, g); g.fill();
+  return (boltSpr[kind] = { c, w: c.width / d, h: c.height / d, ox: pad + w / 2, oy: pad + 2 });
+}
+const mslSpr = {};
+function mslSprite(kind) {   // small rocket, nose up: red nose, grey body, fins, flame
+  if (mslSpr[kind]) return mslSpr[kind];
+  const k = kind === 2 ? 1.35 : 1, d = 3, W2 = 16 * k, H2 = 30 * k, c = document.createElement('canvas');
+  c.width = Math.ceil(W2 * d); c.height = Math.ceil(H2 * d);
+  const g = c.getContext('2d'); g.scale(d * k, d * k); g.translate(8, 2);
+  g.fillStyle = 'rgba(255,170,40,.55)'; g.beginPath(); g.ellipse(0, 22, 3.5, 6, 0, 0, TAU); g.fill();
+  g.fillStyle = '#FFF2A0'; g.beginPath(); g.ellipse(0, 20.5, 1.8, 3.5, 0, 0, TAU); g.fill();
+  g.fillStyle = '#4E6E3C'; poly(g, [[-2.6, 13], [-6, 18], [-2.6, 17]]); g.fill(); poly(g, [[2.6, 13], [6, 18], [2.6, 17]]); g.fill();
+  g.fillStyle = '#E6E8EC'; rr(-2.6, 3, 5.2, 14, 2, g); g.fill();
+  g.fillStyle = '#5BD86B'; g.fillRect(-2.6, 10, 5.2, 2);
+  g.fillStyle = '#E0402E'; g.beginPath(); g.moveTo(-2.6, 4); g.quadraticCurveTo(0, -2, 2.6, 4); g.closePath(); g.fill();
+  return (mslSpr[kind] = { c, w: W2, h: H2, ox: 8 * k, oy: 8 * k });
+}
+function drawSprAt(sp, b) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.drawImage(sp.c, -sp.ox, -sp.oy, sp.w, sp.h); ctx.restore(); }
+function drawTracer(b) {
+  const sp = tracerSprite(b.tracer);
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.drawImage(sp.c, -sp.ox, -sp.oy, sp.w, sp.h); ctx.restore();
 }
 function hurtPlayer() {
   const p = player;
@@ -2122,13 +2202,18 @@ function collisions() {
     if ((k.x - p.x) ** 2 + (k.y - p.y) ** 2 < 34 * 34) { k.dead = true; applyPickup(k.type, k); }
   }
 }
-function dropPickup(x, y, type) { pickups.push({ x, y, type, t: 0 }); }
+function dropPickup(x, y, type) { pickups.push({ x, y, type, t: 0, g0: (Math.random() * 3) | 0 }); }
 function applyPickup(type, k) {
   const p = player;
   if (type === 'coin') { gear.credits += (k && k.v) || 1; if (limit('coinS', 70)) tone(rand(1500, 1700), 0.05, 'square', 0.02, 600); return; }
   if (type === 'gear') { if (k && k.gear) { gear.lv[k.gear] = gearLv(k.gear) + 1; SFX.powerup(); floater(p.x, p.y - 46, `${GEAR[k.gear].em} récupéré !`, C.prune, 14); } return; }
   let msg = PICKS[type].msg;
-  if (type === 'weapon') { if (p.weapon < 4) p.weapon++; else { addPts(500); msg = 'Déjà au max : +500'; } }
+  if (type === 'weapon') {
+    const gt = k && k.type === 'weapon' ? pickGun(k) : (p.gun || 'mitra');
+    if (gt !== (p.gun || 'mitra')) { p.gun = gt; msg = GUNS[gt].name + ' ! (niveau ' + p.weapon + ')'; }
+    else if (p.weapon < 4) { p.weapon++; msg = gunOf(p).lv[p.weapon].name + ' !'; }
+    else { addPts(500); msg = 'Déjà au max : +500'; }
+  }
   if (type === 'coffee') p.coffee = 9;
   if (type === 'battery') { p.shieldCd = 0; if (p.shield > 0) p.shield = shieldDur(); }
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
@@ -2247,6 +2332,7 @@ function gearUpdate(dt) {
   const p = player; if (!p || p.dead) return;
   const cd = p.gcd || (p.gcd = {}), sc = p.scale || 1, firing = keys.fire || touch.active || isTouch;
   for (const k in cd) cd[k] -= dt;
+  p.wingK = clamp((p.wingK || 0) + (p.weapon >= 4 ? dt : -dt) * 2.2, 0, 1);   // wingmen of weapon level 4 slide in / out
   // SUPER WEAPONS (bonus, 10 s): « Fibre optique » triple laser, air-to-air missiles
   if (p.fibre > 0) {
     p.fibre -= dt;
@@ -2350,6 +2436,18 @@ function gearUpdate(dt) {
 }
 function gearBullets(dt) {   // special behaviours of the gear projectiles
   for (const b of pBullets) {
+    if (b.msl) {   // main-weapon missiles: short straight launch, then they home in gently and speed up
+      b.home -= dt;
+      if (b.home <= 0) {
+        const e = nearestEnemy(b.x, b.y, 380) || (boss ? { x: boss.x, y: boss.y } : null), cur = Math.atan2(b.vy, b.vx);
+        let na = cur;
+        if (e) { let d = Math.atan2(e.y - b.y, e.x - b.x) - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; na = cur + clamp(d, -4 * dt, 4 * dt); }
+        else { let d = -Math.PI / 2 - cur; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; na = cur + clamp(d, -3 * dt, 3 * dt); }
+        const v = Math.min(600, Math.hypot(b.vx, b.vy) + 700 * dt); b.vx = Math.cos(na) * v; b.vy = Math.sin(na) * v;
+      }
+      b.rot = Math.atan2(b.vy, b.vx) + Math.PI / 2;
+      if (Math.random() < 0.1) particles.push({ x: b.x - b.vx * 0.025, y: b.y - b.vy * 0.025, vx: rand(-10, 10), vy: rand(-10, 10), t: 0, life: 0.28, col: 'rgba(235,235,235,.8)', size: 4 });
+    }
     if (b.boom) { b.vy += 900 * dt; if (b.vy > 0) { const dx = player.x - b.x; b.vx = clamp(dx * 3, -500, 500); if (b.y > player.y) b.dead = true; } }
     if (b.seek) {
       const e = nearestEnemy(b.x, b.y, 400) || (boss ? { x: boss.x, y: boss.y } : null);
@@ -4198,7 +4296,7 @@ function drawHUD() {
   if (p.bombs === 0) txt('—', W - 30, by + 9, 12, '#fff', { stroke: false });
   for (let i = 0; i < p.bombs; i++) drawLogo(BOMB_ORDER[(p.bombIdx + i) % 3], W - 28 - i * 25, by + 9, 10);
 
-  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · NV.${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🟡 ${gear.credits}`;
+  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · ${gunOf(p).short} ${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🟡 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
   const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : '', p.clone > 0 ? `💽 ${Math.ceil(p.clone)}s` : '', p.surge > 0 ? `⚡ ${Math.ceil(p.surge)}s` : ''].filter(Boolean).join('   ');
   if (sup) txt(sup, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
@@ -4290,6 +4388,17 @@ function drawPickup(k) {
   if (k.type === 'gear' && k.t > k.life - 2.5 && Math.floor(k.t * 10) % 2) return;   // blinking before it disappears
   if (k.type === 'gear') { ctx.fillStyle = hexA(C.rose, 0.4); ctx.beginPath(); ctx.arc(k.x, k.y, 20, 0, TAU); ctx.fill(); emoji(GEAR[k.gear].em, k.x, k.y, 24); return; }
   const pulse = 1 + Math.sin(k.t * 8) * 0.08;
+  if (k.type === 'weapon') {   // weapon bonus: a capsule in the colour of the weapon type it gives right now
+    const gt = pickGun(k), G = GUNS[gt], r = 19 * pulse;
+    ctx.save(); ctx.shadowColor = G.col; ctx.shadowBlur = 12;
+    ctx.fillStyle = hexA(G.col, 0.85); ctx.beginPath(); ctx.arc(k.x, k.y, r, 0, TAU); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(k.x, k.y, r, 0, TAU); ctx.stroke();
+    const sp = gt === 'mitra' ? tracerSprite(2) : gt === 'laser' ? boltSprite(2) : mslSprite(2), f = 24 / sp.h;
+    if (gt === 'mitra') for (const dx of [-5, 5]) ctx.drawImage(sp.c, k.x + dx - sp.w * f / 2, k.y - 12, sp.w * f, sp.h * f);
+    else ctx.drawImage(sp.c, k.x - sp.w * f / 2, k.y - 12, sp.w * f, sp.h * f);
+    txt(G.short, k.x, k.y + 26, 9, G.col, { strokeColor: '#fff', lw: 3 });
+    return;
+  }
   ctx.fillStyle = hexA(C.jaune, 0.45);
   ctx.beginPath(); ctx.arc(k.x, k.y, 19 * pulse, 0, TAU); ctx.fill();
   ctx.strokeStyle = C.prune; ctx.lineWidth = 2.5; ctx.stroke();
@@ -4304,13 +4413,14 @@ function renderPlay() {
   for (const e of enemies) drawEnemy(e);
   if (boss) { drawBeam(boss); drawBoss(boss); }
   drawGearFx();
-  for (const b of pBullets) emoji(b.em, b.x, b.y, b.size || 20, b.rot);
+  for (const b of pBullets) if (b.tracer) drawTracer(b); else if (b.lbolt) drawSprAt(boltSprite(b.lbolt), b); else if (b.msl) drawSprAt(mslSprite(b.msl), b); else emoji(b.em, b.x, b.y, b.size || 20, b.rot);
   for (const b of eBullets) {
     ctx.fillStyle = hexA(C.rose, 0.32);
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 6, 0, TAU); ctx.fill();
     emoji(b.em, b.x, b.y, b.size, b.rot);
   }
   const p = player;
+  if (!p.dead && p.wingK > 0) for (const w of wingPos(p)) drawPlane(w.x, w.y, p.bank, (p.scale || 1) * WING_SC, p.plane);   // the two wingmen
   if (!p.dead && p.clone > 0 && !(p.clone < 2 && Math.floor(time * 10) % 2 === 0)) {   // clones (blink for the last 2 s)
     ctx.save(); ctx.globalAlpha = 0.45;
     for (const c of clonePos(p)) drawPlane(c.x, c.y, p.bank, (p.scale || 1) * 0.9, p.plane);
@@ -5305,7 +5415,7 @@ if (TEST) window.__hds = {
   killBoss() { if (boss) { boss.entering = false; damageBoss(boss.hp + 1); } },
   setBossHp(f) { if (boss) boss.hp = Math.max(1, boss.maxHp * f); },
   god(on = true) { if (player) player.inv = on ? 1e9 : 0; },
-  give(type) { if (player && PICKS[type]) applyPickup(type); },
+  give(type) { if (player && PICKS[type]) applyPickup(type); }, drop: (type, x, y) => dropPickup(x, y, type),
   get shots() { return pBullets.map(b => ({ x: b.x, y: b.y, clone: !!b.clone })); }, get clones() { return player && player.clone > 0 ? clonePos(player) : []; }, get arcs() { return player && player.arcs ? player.arcs.length : 0; }, shoot: (x, y, a, v, em) => eShot(x, y, a, v, em),
   get glpi() { return glpi; }, get rush() { return rushNow; }, get scroll() { return scroll; }, get pickups() { return pickups; },
   get audio() { return { mode: soundMode, ctx: AC && AC.state, gain: master ? master.gain.value : null, boost: soundBoost() }; },
