@@ -1575,8 +1575,8 @@ function clonePos(p) {
 }
 /* Main weapon, three types picked up in flight (the bonus changes colour as it falls: same type = one level up,
    other type = switch, level kept). 4 levels each, with the classic war-plane arcade progression; level 4 brings
-   two wingmen who fire with you. Damage per second is the same as the original weapon at every level (missiles,
-   which home in, a little less), so the balance and the score server checks don't change.
+   two wingmen who fire with you. Damage per second is the same as the original weapon at levels 1-4 (missiles,
+   which home in, a little less); the laser goes on to 6 levels (+1/6 and +1/3 at levels 5 and 6), so the balance and the score server checks don't change.
    dmg = per projectile, wdmg = per wingman projectile. Original drawings. */
 const GUNS = {
   mitra: { name: 'MITRAILLEUSE', short: 'MITRA', col: '#FF9A1A', lv: [null,
@@ -1588,7 +1588,9 @@ const GUNS = {
     { pat: [[0, 0]], dmg: 1, heavy: false, name: 'LASER' },
     { pat: [[0, 0]], dmg: 2, heavy: true, name: 'LASER LOURD' },
     { pat: [[-11, 0], [0, 0], [11, 0]], dmg: 1, heavy: false, name: 'TRIPLE LASER' },
-    { pat: [[-11, 0], [0, 0], [11, 0]], dmg: 1, heavy: false, wing: [[0, 0]], wdmg: 1.5, name: 'AILIERS EN RENFORT' }] },
+    { pat: [[-11, 0], [0, 0], [11, 0]], dmg: 1, heavy: false, wing: [[0, 0]], wdmg: 1.5, name: 'AILIERS EN RENFORT' },
+    { pat: [[-11, 0], [0, 0], [11, 0]], dmg: 1.33, heavy: true, wing: [[0, 0]], wdmg: 1.5, wheavy: true, name: 'LASER À PLASMA' },
+    { pat: [[-14, 0], [0, 0, 3], [14, 0]], dmg: 1, mega: 3, heavy: true, wing: [[0, 0]], wdmg: 1.5, wheavy: true, name: 'MÉGA LASER' }] },
   missile: { name: 'MISSILES', short: 'MISSILES', col: '#5BD86B', lv: [null,
     { pat: [[-9, -0.35], [9, 0.35]], dmg: 0.42, heavy: false, name: 'MISSILES' },
     { pat: [[-9, -0.35], [9, 0.35]], dmg: 0.85, heavy: true, name: 'MISSILES LOURDS' },
@@ -1597,6 +1599,7 @@ const GUNS = {
 };
 const GUN_ORDER = ['mitra', 'laser', 'missile'];
 const gunOf = p => GUNS[(p && p.gun) || 'mitra'] || GUNS.mitra;
+const gunMax = p => gunOf(p).lv.length - 1;   // 4 levels (6 for the laser)
 const pickGun = k => GUN_ORDER[(Math.floor(k.t / 1.6) + (k.g0 || 0)) % 3];   // type shown by a falling weapon bonus
 const WING_DX = 46, WING_DY = 18, WING_SC = 0.5;
 function wingPos(p) {   // the two wingmen, a little behind on each side (they slide in when level 4 is reached)
@@ -1604,21 +1607,22 @@ function wingPos(p) {   // the two wingmen, a little behind on each side (they s
   return [-1, 1].map(sd => ({ x: p.x + sd * WING_DX * sc * k, y: p.y + WING_DY * sc + (1 - k) * 60 + Math.sin(time * 3 + sd) * 2 }));
 }
 function playerFire() {
-  const lv = clamp(player.weapon, 1, 4), G = gunOf(player), g = G.lv[lv], sp = player.spec || planeSpecs(planeDef(player.plane)), sc = player.scale || 1;
+  const lv = clamp(player.weapon, 1, gunMax(player)), G = gunOf(player), g = G.lv[lv], sp = player.spec || planeSpecs(planeDef(player.plane)), sc = player.scale || 1;
   const kind = player.gun || 'mitra', heavy = g.heavy ? 2 : 1;
   player.equip++;
-  const shot = (x, y, a0, clone, dmg) => {
+  const shot = (x, y, a0, clone, dmg, hv = heavy) => {
     const a = a0 * (kind === 'missile' ? 1 : sp.spreadMul) + (sp.jitter && kind === 'mitra' ? rand(-sp.jitter, sp.jitter) : 0);
     const v = kind === 'laser' ? sp.bulletSpeed * 1.7 : kind === 'missile' ? 330 : sp.bulletSpeed * 1.15;
     const b = { x, y, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, rot: a, spin: 0, r: 9, dmg: sp.dmg * dmg, clone };
-    if (kind === 'mitra') b.tracer = heavy; else if (kind === 'laser') b.lbolt = heavy; else { b.msl = heavy; b.home = 0.12; }
+    if (kind === 'mitra') b.tracer = hv; else if (kind === 'laser') { b.lbolt = hv; if (hv === 3) b.r = 14; } else { b.msl = hv; b.home = 0.12; }
     pBullets.push(b);
   };
-  for (const [dx, a0] of g.pat) {
-    shot(player.x + dx * sc, player.y - 26 * sc, a0, 0, g.dmg);
-    if (player.clone > 0) for (const c of clonePos(player)) shot(c.x + dx * sc, c.y - 26 * sc, a0, 1, g.dmg);   // « Sauvegarde automatique »: the clones copy every shot
+  for (const [dx, a0, big] of g.pat) {   // big: the central beam of the « méga laser » (3 times the damage)
+    const dm = big ? g.dmg * big : g.dmg, hv = big ? 3 : heavy;
+    shot(player.x + dx * sc, player.y - 26 * sc, a0, 0, dm, hv);
+    if (player.clone > 0) for (const c of clonePos(player)) shot(c.x + dx * sc, c.y - 26 * sc, a0, 1, dm, hv);   // « Sauvegarde automatique »: the clones copy every shot
   }
-  if (g.wing && (player.wingK || 0) > 0.6) for (const w of wingPos(player)) for (const [dx, a0] of g.wing) shot(w.x + dx * sc, w.y - 16 * sc, a0, 0, g.wdmg || g.dmg);
+  if (g.wing && (player.wingK || 0) > 0.6) for (const w of wingPos(player)) for (const [dx, a0] of g.wing) shot(w.x + dx * sc, w.y - 16 * sc, a0, 0, g.wdmg || g.dmg, g.wheavy ? 2 : 1);
   if (kind === 'laser') SFX.laserShot(); else if (kind === 'missile') SFX.mslShot(); else SFX.shoot();
 }
 const tracerSpr = {};
@@ -1637,10 +1641,11 @@ function tracerSprite(kind) {   // pre-drawn tracer round (glow + white-hot tip 
 const boltSpr = {};
 function boltSprite(kind) {   // laser bolt: white core, cyan body, blue glow
   if (boltSpr[kind]) return boltSpr[kind];
-  const L = kind === 2 ? 40 : 32, w = kind === 2 ? 6.5 : 3.6, pad = 6, d = 3, c = document.createElement('canvas');
+  const L = kind === 3 ? 52 : kind === 2 ? 40 : 32, w = kind === 3 ? 12 : kind === 2 ? 6.5 : 3.6, pad = kind === 3 ? 9 : 6, d = 3, c = document.createElement('canvas');
   c.width = Math.ceil((w + pad * 2) * d); c.height = Math.ceil((L + pad * 2) * d);
   const g = c.getContext('2d'); g.scale(d, d); g.translate(pad + w / 2, pad);
-  g.fillStyle = 'rgba(40,150,255,.30)'; rr(-w / 2 - 4, -3, w + 8, L + 6, (w + 8) / 2, g); g.fill();
+  g.fillStyle = kind === 3 ? 'rgba(120,90,255,.38)' : 'rgba(40,150,255,.30)'; rr(-w / 2 - pad + 2, -3, w + (pad - 2) * 2, L + 6, (w + (pad - 2) * 2) / 2, g); g.fill();
+  if (kind === 3) { g.fillStyle = '#8A6BFF'; rr(-w / 2 - 2, 0, w + 4, L, (w + 4) / 2, g); g.fill(); }
   g.fillStyle = '#3FD0FF'; rr(-w / 2, 0, w, L, w / 2, g); g.fill();
   g.fillStyle = '#F2FFFF'; rr(-w / 4, 2, w / 2, L - 4, w / 4, g); g.fill();
   return (boltSpr[kind] = { c, w: c.width / d, h: c.height / d, ox: pad + w / 2, oy: pad + 2 });
@@ -2210,8 +2215,8 @@ function applyPickup(type, k) {
   let msg = PICKS[type].msg;
   if (type === 'weapon') {
     const gt = k && k.type === 'weapon' ? pickGun(k) : (p.gun || 'mitra');
-    if (gt !== (p.gun || 'mitra')) { p.gun = gt; msg = GUNS[gt].name + ' ! (niveau ' + p.weapon + ')'; }
-    else if (p.weapon < 4) { p.weapon++; msg = gunOf(p).lv[p.weapon].name + ' !'; }
+    if (gt !== (p.gun || 'mitra')) { p.gun = gt; p.weapon = Math.min(p.weapon, gunMax(p)); msg = GUNS[gt].name + ' ! (niveau ' + p.weapon + ')'; }
+    else if (p.weapon < gunMax(p)) { p.weapon++; msg = gunOf(p).lv[p.weapon].name + ' !'; }
     else { addPts(500); msg = 'Déjà au max : +500'; }
   }
   if (type === 'coffee') p.coffee = 9;
@@ -4296,7 +4301,7 @@ function drawHUD() {
   if (p.bombs === 0) txt('—', W - 30, by + 9, 12, '#fff', { stroke: false });
   for (let i = 0; i < p.bombs; i++) drawLogo(BOMB_ORDER[(p.bombIdx + i) % 3], W - 28 - i * 25, by + 9, 10);
 
-  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · ${gunOf(p).short} ${p.weapon}${p.weapon === 4 ? ' MAX' : ''} · 🟡 ${gear.credits}`;
+  const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · ${gunOf(p).short} ${p.weapon}${p.weapon === gunMax(p) ? ' MAX' : ''} · 🟡 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
   const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : '', p.clone > 0 ? `💽 ${Math.ceil(p.clone)}s` : '', p.surge > 0 ? `⚡ ${Math.ceil(p.surge)}s` : ''].filter(Boolean).join('   ');
   if (sup) txt(sup, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
