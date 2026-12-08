@@ -135,6 +135,86 @@ const LIFT_BOT = inv => {
     if (dev === 'iPhone 13') await p.tap('#jump'); else await p.keyboard.press('Space');
     await p.waitForTimeout(150);
     check(tag + ' saut (' + (dev === 'iPhone 13' ? 'bouton' : 'Espace') + ')', await p.evaluate(() => __hdt.P.y) < y0 - 10);
+
+    // ---- 1.3 : jetpack de dépannage (dangers retirés à chaque pas, sauf pour le test du coup reçu) ----
+    const jet = await p.evaluate(async () => {
+      const H = __hdt, K = H.keys, o = {}, fr = () => new Promise(r => requestAnimationFrame(r));
+      const wait = async (c, max = 8) => { const t0 = H.G.t; while (!c() && H.G.t - t0 < max) await fr(); return c(); };
+      const yA = (pi, x) => { const p = H.S.plats[pi]; return p.y1 + (p.y2 - p.y1) * (x - p.x1) / (p.x2 - p.x1); };
+      const put = (pi, x) => Object.assign(H.P, { x, y: yA(pi, x), plat: pi, state: 'ground', ladder: null, vx: 0, vy: 0, inv: 99, ext: 0 });
+      H.G.lives = 9; H.goStage(0); await wait(() => H.G.mode === 'play', 5);
+      H.hook.tick = () => { H.hazards.length = 0; H.critters.length = 0; H.sparks.length = 0; H.P.inv = 99; };
+      // ramassage : posé sur le 2e niveau de l'open space
+      const it = H.items.find(i => i.type === 'jet'); o.item = !!it;
+      const s0 = H.G.score; put(1, it.x - 30); K.right = true; o.got = await wait(() => !!H.jet, 2); K.right = false;
+      o.pts = H.G.score - s0; o.fuel0 = H.jet && H.jet.fuel;
+      // saut simple (SAUT relâché) puis saut avec SAUT maintenu 1,5 s
+      const jumpTest = async (hold, holdT) => {
+        await wait(() => H.P.state === 'ground', 2); const pl = H.P.plat, y0 = H.P.y, f0 = H.jet ? H.jet.fuel : 0; let minY = y0, parts = 0;
+        K.jump = hold; H.jump(); const t0 = H.G.t; await fr();
+        while (H.P.state !== 'ground' && H.G.t - t0 < 8 && H.G.mode === 'play') { minY = Math.min(minY, H.P.y); parts = Math.max(parts, H.jetParts.length); if (H.G.t - t0 > holdT) K.jump = false; await fr(); }
+        K.jump = false;
+        return { rise: Math.round(y0 - minY), air: +(H.G.t - t0).toFixed(2), used: +(f0 - (H.jet ? H.jet.fuel : 0)).toFixed(2), samePlat: H.P.plat === pl, mode: H.G.mode, parts };
+      };
+      o.tap = await jumpTest(false, 0);
+      o.hold = await jumpTest(true, 1.5);
+      // freinage : sortir du bout du 2e niveau (chute d'un étage, mortelle sans jetpack) en gardant SAUT
+      H.giveJet(); put(1, 425); let vmax = 0; K.right = true; K.jump = true;
+      await wait(() => H.P.state === 'air', 2); K.right = false;
+      const t1 = H.G.t; while (H.P.state === 'air' && H.G.t - t1 < 6 && H.G.mode === 'play') { vmax = Math.max(vmax, H.P.vy); await fr(); }
+      K.jump = false; o.brake = { mode: H.G.mode, plat: H.P.plat, vmax: Math.round(vmax) };
+      // montée limitée : SAUT gardé jusqu'à la panne sèche, à plusieurs endroits du rez-de-chaussée
+      o.limit = [];
+      for (const x of [60, 200, 330, 460]) { H.giveJet(); put(0, x); const r = await jumpTest(true, 99); o.limit.push({ x, rise: r.rise, plat: H.P.plat, mode: r.mode, air: r.air }); }
+      o.empty = { jet: !!H.jet, pop: H.pops.some(q => q.txt === 'BONBONNE VIDE !') };
+      // perdu au premier coup (le bouclier encaisse : la partie continue)
+      H.hook.tick = null; H.giveJet(); put(0, 250); H.P.inv = 0; H.P.shield = 1;
+      H.hazards.push({ x: 250, y: yA(0, 250), vx: 0, vy: 0, kind: 'toner', state: 'roll', plat: 0, dir: 1, rot: 0, scored: false, ladDone: new Set() });
+      await wait(() => !H.jet, 1); o.hit = { jet: !!H.jet, mode: H.G.mode, shield: H.P.shield };
+      // disparaît à l'étage suivant ; jamais sur les monte-charges
+      H.hazards.length = 0; H.giveJet(); o.before = !!H.jet; H.goStage(1); await wait(() => H.G.mode === 'play', 5); o.next = !!H.jet;
+      H.goStage(2); await wait(() => H.G.mode === 'play', 5); H.giveJet(); o.lift = { jet: !!H.jet, item: H.items.some(i => i.type === 'jet') };
+      return o;
+    });
+    check(tag + ' jetpack : posé sur l\'étage et ramassé (+500)', jet.item && jet.got && jet.pts === 500 && jet.fuel0 === 5, jet);
+    check(tag + ' jetpack : saut simple inchangé (SAUT relâché, pas de carburant utilisé)', jet.tap.rise < 46 && jet.tap.air < 0.8 && jet.tap.used === 0, jet.tap);
+    check(tag + ' jetpack : SAUT maintenu = vol plané (plus haut, plus long) et jauge qui descend', jet.hold.rise > jet.tap.rise + 8 && jet.hold.air > 1.4 && jet.hold.used > 1.2 && jet.hold.used < 1.8 && jet.hold.samePlat && jet.hold.parts > 0, jet.hold);
+    check(tag + ' jetpack : freine une chute d\'un étage (atterrissage sans danger)', jet.brake.mode === 'play' && jet.brake.plat === 0 && jet.brake.vmax < 300, jet.brake);
+    check(tag + ' jetpack : montée limitée (jamais l\'étage du dessus, même en vidant la bonbonne)', jet.limit.every(r => r.plat === 0 && r.mode === 'play' && r.rise <= 60 && r.air > 4.5), jet.limit);
+    check(tag + ' jetpack : bonbonne vide = rendu (« BONBONNE VIDE ! »)', !jet.empty.jet && jet.empty.pop, jet.empty);
+    check(tag + ' jetpack : perdu au premier coup reçu', !jet.hit.jet && jet.hit.mode === 'play' && jet.hit.shield === 0, jet.hit);
+    check(tag + ' jetpack : disparaît à l\'étage suivant, absent des monte-charges', jet.before && !jet.next && !jet.lift.jet && !jet.lift.item, jet);
+    // capture en vol
+    await p.evaluate(async () => { const H = __hdt; H.G.lives = 9; H.goStage(0); while (H.G.mode !== 'play') await new Promise(r => setTimeout(r, 50)); H.hook.tick = () => { H.hazards.length = 0; H.critters.length = 0; H.P.inv = 0; }; H.giveJet(); H.keys.jump = true; H.jump(); });
+    await p.waitForTimeout(900); await p.screenshot({ path: `${out}/${tag}-8-jetpack.png` });
+    await p.evaluate(() => { __hdt.keys.jump = false; __hdt.hook.tick = null; });
+
+    // ---- 1.3 : un accessoire interactif par étage (au moins), déclenché en vrai (saut ou passage) ----
+    const props = await p.evaluate(async () => {
+      const H = __hdt, fr = () => new Promise(r => requestAnimationFrame(r)), res = [];
+      const wait = async (c, max = 8) => { const t0 = H.G.t; while (!c() && H.G.t - t0 < max) await fr(); return c(); };
+      for (let i = 0; i < 4; i++) {
+        H.goStage(i); await wait(() => H.G.mode === 'play', 5);
+        H.hook.tick = () => { H.hazards.length = 0; H.critters.length = 0; H.sparks.length = 0; H.P.inv = 99; };
+        const r = { stage: H.S.kind, decor: (H.DECOR[H.S.kind] || []).length, props: [] };
+        for (const pr of H.props) {
+          const p = H.S.plats[pr.pl], s0 = H.G.score;
+          Object.assign(H.P, { x: pr.x, y: p.y1 + (p.y2 - p.y1) * (pr.x - p.x1) / (p.x2 - p.x1), plat: pr.pl, state: 'ground', ladder: null, vx: 0, vy: 0 });
+          if (pr.mode === 'knock') { await fr(); H.jump(); await fr(); await wait(() => H.P.state === 'ground', 2); } else { await fr(); await fr(); }
+          const q = { k: pr.k, used: pr.used, pts: H.G.score - s0 };
+          if (pr.k === 'snack' || pr.k === 'stamp') { // le bonus tombe : on le ramasse
+            await wait(() => H.items.some(t => t.type === pr.k && t.vy === 0), 2);
+            const b = H.items.find(t => t.type === pr.k); const s1 = H.G.score;
+            if (b) { H.P.x = b.x; H.P.y = b.y; await fr(); await fr(); q.bonus = b.got ? H.G.score - s1 : 0; }
+          }
+          r.props.push(q);
+          H.P.x = 240; await fr(); // on s'éloigne (fin du contact)
+        }
+        H.hook.tick = null; res.push(r);
+      }
+      return res;
+    });
+    for (const r of props) check(`${tag} étage « ${r.stage} » : décor (${r.decor} détails) et accessoire interactif déclenché`, r.decor >= 5 && r.props.length >= 1 && r.props.some(q => q.used > 0) && r.props.every(q => q.used > 0) && r.props.every(q => q.bonus === undefined || q.bonus === 200), r);
     await c.close();
   }
   await b.close();

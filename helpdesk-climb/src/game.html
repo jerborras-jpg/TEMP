@@ -124,14 +124,14 @@ const STAGES = [
     plats: [[0, 690, 480, 678], [0, 585, 440, 597], [40, 492, 480, 480], [0, 387, 440, 399], [40, 294, 480, 282], [0, 196, 360, 204], [220, 118, 330, 118]],
     ladders: [[400, 0, 1], [150, 0, 1], [90, 1, 2], [280, 1, 2], [230, 2, 3], [410, 2, 3], [80, 3, 4], [300, 3, 4], [200, 4, 5], [330, 4, 5], [300, 5, 6]],
     start: [440, 0], boss: [62, 5], goal: 6, bin: 24,
-    items: [[100, 2, 'cafe'], [380, 3, 'usb'], [250, 4, 'postit']], ext: [[60, 1], [440, 4]],
+    items: [[100, 2, 'cafe'], [380, 3, 'usb'], [250, 4, 'postit'], [330, 1, 'jet']], ext: [[60, 1], [440, 4]],
   },
   {
     name: 'LE SERVICE COURRIER', sub: 'Attention aux tapis roulants et aux colis !', kind: 'belt',
     plats: [[0, 690, 480, 690], [0, 590, 420, 590, 1], [60, 490, 480, 490, -1], [0, 390, 420, 390, 1], [60, 290, 480, 290, -1], [0, 190, 150, 190], [300, 190, 480, 190]],
     ladders: [[380, 0, 1], [60, 0, 1], [120, 1, 2], [330, 1, 2], [200, 2, 3], [390, 2, 3], [100, 3, 4], [260, 3, 4], [440, 4, 6]],
     start: [30, 0], boss: [70, 5], goal: 6,
-    items: [[300, 2, 'cafe'], [100, 3, 'usb'], [350, 4, 'postit']], ext: [[200, 1]],
+    items: [[300, 2, 'cafe'], [100, 3, 'usb'], [350, 4, 'postit'], [270, 3, 'jet']], ext: [[200, 1]],
   },
   {
     name: 'LA BAIE DE BRASSAGE', sub: 'Débranche les 8 câbles… puis rebranche le Bug !', kind: 'plugs',
@@ -139,7 +139,7 @@ const STAGES = [
     ladders: [[240, 0, 1], [100, 0, 1], [380, 0, 1], [170, 1, 2], [310, 1, 2], [80, 2, 3], [240, 2, 3], [400, 2, 3], [170, 3, 4], [310, 3, 4]],
     start: [40, 0], boss: [240, 5],
     plugs: [[45, 1], [435, 1], [45, 2], [435, 2], [45, 3], [435, 3], [45, 4], [435, 4]],
-    items: [[240, 3, 'cafe'], [240, 1, 'postit']], ext: [[300, 2]],
+    items: [[240, 3, 'cafe'], [240, 1, 'postit'], [130, 2, 'jet']], ext: [[300, 2]],
   },
 ];
 
@@ -372,8 +372,8 @@ const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in wind
 if (isTouch) document.body.classList.add('touch');
 if (isTouch) $('controls').insertBefore($('topbtns'), $('jump'));
 $('helpTxt').innerHTML = isTouch
-  ? 'Joystick à gauche : marcher et monter aux échelles. Bouton jaune : sauter.'
-  : 'Flèches (ou ZQSD) : marcher et monter aux échelles. Espace : sauter. P : pause.';
+  ? 'Joystick à gauche : marcher et monter aux échelles. Bouton jaune : sauter (garde-le appuyé en l\'air avec le jetpack).'
+  : 'Flèches (ou ZQSD) : marcher et monter aux échelles. Espace : sauter (garde-la appuyée en l\'air avec le jetpack). P : pause.';
 
 function fit() {
   const st = $('stage'), r = st.getBoundingClientRect();
@@ -399,6 +399,7 @@ function buildStage(i) {
   G.bonus = Math.min(8000, 5000 + 1000 * G.loop); G.bonusT = 0;
   if (S.kind === 'plugs') for (let k = 0; k < Math.min(4, 1 + G.loop); k++) spawnCritter(1 + (k % 4), true);
   if (S.kind === 'lift') liftBuild(); // AJOUT : monte-charges
+  propsBuild(); // AJOUT 1.3 : décor interactif
   buildBg();
 }
 
@@ -416,6 +417,7 @@ function buildBg() {
   }
   // sol / bas
   b.fillStyle = '#0a0410'; b.fillRect(0, 700, W, 20);
+  decorBg(b); // AJOUT 1.3 : détails de décor fixes
 }
 
 /* ================= CRÉATURES ================= */
@@ -433,7 +435,7 @@ function update(dt) {
   if (G.mode === 'dying') { G.msgT -= dt; P.vy += 600 * dt; if (G.msgT <= 0) afterDeath(); return; }
   if (G.mode === 'clear') { G.msgT -= dt; updateBossFall(dt); if (G.msgT <= 0) nextStage(); return; }
   if (G.mode !== 'play') return;
-  if (S.kind === 'lift') return updateLiftStage(dt); // AJOUT : étage des monte-charges
+  if (S.kind === 'lift') { updateLiftStage(dt); if (G.mode === 'play') extrasUpdate(dt); return; } // AJOUT : étage des monte-charges
 
   // bonus qui diminue
   G.bonusT += dt;
@@ -453,6 +455,7 @@ function update(dt) {
   pops = pops.filter(p => (p.t -= dt) > 0);
   foam = foam.filter(f => { f.x += f.vx * dt; f.y += f.vy * dt; return (f.t -= dt) > 0; });
   if (P.inv > 0) P.inv -= dt;
+  extrasUpdate(dt); // AJOUT 1.3 : jetpack, décor interactif
   // objectif
   if (S.kind !== 'plugs' && P.state === 'ground' && P.plat === S.d.goal) stageClear();
 }
@@ -479,14 +482,17 @@ function updatePlayer(dt) {
     if (!onPlat(p, P.x)) { P.state = 'air'; P.vy = 0; P.vx = (vx + belt) * 0.5; P.fallY = P.y; P.jumped = false; return; }
     P.y = yAt(p, P.x);
   } else if (P.state === 'air') {
-    jumpEdge = false;
+    const edge = jumpEdge; jumpEdge = false;
     const y0 = P.y;
-    P.vy += 1000 * dt; P.x = clamp(P.x + P.vx * dt, 6, W - 6); P.y += P.vy * dt;
+    P.vy += (P.jet ? jetStep(P.jet, dt, edge, speed) : 1000) * dt; // AJOUT 1.3 : jetpack (SAUT maintenu en l'air)
+    if (P.jet) jetLimit();
+    P.x = clamp(P.x + P.vx * dt, 6, W - 6); P.y += P.vy * dt;
+    if (P.jet) jetCeil();
     if (P.vy > 0) {
       const li = landing(P.x, y0, P.y);
       if (li >= 0) {
         const ly = yAt(S.plats[li], P.x);
-        if (ly - P.fallY > 64) { P.y = ly; return die('Aïe ! Chute de plus d\'un étage…'); } // étages espacés de ~100 px
+        if (ly - P.fallY > 64 && P.vy > 300) { P.y = ly; return die('Aïe ! Chute de plus d\'un étage…'); } // étages espacés de ~100 px ; sans jetpack, une telle chute arrive toujours à plus de 350 px/s
         P.state = 'ground'; P.plat = li; P.y = ly; P.vy = 0;
       }
     }
@@ -615,7 +621,8 @@ function addScore(n, x, y) {
 
 function hit(msg) {
   if (P.inv > 0) return;
-  if (P.shield > 0) { P.shield--; P.inv = 1.5; pops.push({ x: P.x, y: P.y - 50, txt: 'BOUCLIER !', t: 1 }); sfx.zap(); return; }
+  if (P.jet) dropJet(); // AJOUT 1.3 : le jetpack est perdu au premier coup
+  if (P.shield > 0) { P.shield--; P.inv = 1.5; pops.push({ x: clamp(P.x, 95, W - 95), y: P.y - 50, txt: 'BOUCLIER !', t: 1 }); sfx.zap(); return; }
   die(msg);
 }
 
@@ -644,9 +651,10 @@ function collisions() {
   for (const s of sparks) if (s.warn <= 0 && Math.abs(s.x - px) < 13 && Math.abs(s.y - py) < 20) { hit('Électrocuté par une étincelle !'); return; }
   // objets à ramasser
   for (const it of items) {
-    if (it.got || Math.abs(it.x - px) > 16 || Math.abs(it.y - 12 - py) > 22) continue;
+    if (it.got || it.lock > 0 || Math.abs(it.x - px) > 16 || Math.abs(it.y - 12 - py) > 22) continue;
     if (it.type === 'ext') { if (P.state === 'ladder') continue; it.got = true; P.ext = G.hero.id === 'chef' ? 12 : 8; sfx.item(); pops.push({ x: it.x, y: it.y - 40, txt: 'EXTINCTEUR !', t: 1.2 }); }
-    else { it.got = true; addScore({ cafe: 300, usb: 500, postit: 800 }[it.type], it.x, it.y - 30); sfx.item(); }
+    else if (it.type === 'jet') { if (S.kind === 'lift') continue; it.got = true; addScore(500, it.x, it.y - 30); sfx.item(); giveJet(); }
+    else { it.got = true; addScore({ cafe: 300, usb: 500, postit: 800, snack: 200, stamp: 200 }[it.type], it.x, it.y - 30); sfx.item(); }
   }
   for (const pl of plugs) {
     if (pl.got || Math.abs(pl.x - px) > 12 || Math.abs(pl.y - P.y) > 6 || P.state !== 'ground') continue;
@@ -882,6 +890,7 @@ function drawItem(it) {
   if (it.type === 'cafe') { ctx.fillStyle = '#fff'; ctx.fillRect(-6, -6, 11, 11); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(6, 0, 3.5, -1.4, 1.4); ctx.stroke(); ctx.fillStyle = '#6b3b1f'; ctx.fillRect(-5, -5, 9, 3); ctx.strokeStyle = '#fff8'; ctx.beginPath(); ctx.moveTo(-2, -9); ctx.quadraticCurveTo(-5, -13, -1, -16); ctx.stroke(); }
   else if (it.type === 'usb') { ctx.fillStyle = C.rose; ctx.fillRect(-4, -6, 8, 13); ctx.fillStyle = '#ccc'; ctx.fillRect(-3, -11, 6, 5); ctx.fillStyle = '#555'; ctx.fillRect(-2, -10, 1.5, 2); ctx.fillRect(0.5, -10, 1.5, 2); }
   else if (it.type === 'postit') { ctx.rotate(-0.15); ctx.fillStyle = C.jaune; ctx.fillRect(-7, -7, 14, 14); ctx.fillStyle = '#0006'; ctx.fillRect(-5, -3, 10, 1.3); ctx.fillRect(-5, 0, 8, 1.3); ctx.fillRect(-5, 3, 9, 1.3); }
+  else if (it.type === 'jet' || it.type === 'snack' || it.type === 'stamp') drawItem13(it.type);
   else if (it.type === 'ext') { ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-5, -9, 10, 18, 3) : ctx.rect(-5, -9, 10, 18); ctx.fill(); ctx.fillStyle = '#222'; ctx.fillRect(-2, -13, 4, 4); ctx.fillRect(2, -13, 7, 2); ctx.fillStyle = '#fff'; ctx.fillRect(-3, -3, 6, 4); }
   ctx.restore();
 }
@@ -926,6 +935,7 @@ function drawHUD() {
   ctx.font = 'bold 20px ui-monospace,monospace'; ctx.fillStyle = '#fff'; ctx.fillText(String(G.stageIdx + 1 + STAGES.length * G.loop), 262, 42);
   if (S && S.kind === 'plugs') { ctx.font = 'bold 10px system-ui'; ctx.fillStyle = '#3aa0ff'; ctx.fillText(`câbles ${plugs.filter(p => p.got).length}/8`, 262, 54); }
   if (P && P.ext > 0) { ctx.fillStyle = '#d62828'; ctx.fillRect(130, 48, 80 * P.ext / (G.hero.id === 'chef' ? 12 : 8), 4); }
+  if (P && P.jet) drawJetGauge(); // AJOUT 1.3
 }
 function banner(l1, l2, l3) {
   ctx.fillStyle = '#12081add'; ctx.fillRect(0, 280, W, 150);
@@ -939,6 +949,7 @@ function render() {
   if (G.mode === 'cine' || G.mode === 'weekend') return drawCine(); // AJOUT : scènes animées
   ctx.drawImage(bg, 0, 0);
   if (!S) { return; }
+  drawDecor(); // AJOUT 1.3 : décor animé et accessoires interactifs (arrière-plan)
   S.ladders.forEach(drawLadder);
   S.plats.forEach(drawPlat);
   if (S.kind === 'roll') drawBin();
@@ -953,9 +964,10 @@ function render() {
     if (s.warn > 0) { ctx.fillStyle = `rgba(251,195,3,${0.3 + 0.3 * Math.sin(G.t * 30)})`; ctx.beginPath(); ctx.moveTo(s.x, s.y - 10); ctx.lineTo(s.x - 8, s.y + 2); ctx.lineTo(s.x + 8, s.y + 2); ctx.fill(); }
     else drawSpark(s.x, s.y);
   }
+  drawJetParts(); // AJOUT 1.3
   foam.forEach(f => { ctx.fillStyle = `rgba(255,255,255,${f.t * 3})`; ctx.beginPath(); ctx.arc(f.x, f.y, 4, 0, 7); ctx.fill(); });
   if (G.mode === 'dying') drawHero(P.x, P.y, G.hero, { rot: (2.2 - G.msgT) * 9 });
-  else if (!(P.inv > 0 && Math.sin(G.t * 40) > 0)) drawHero(P.x, P.y, G.hero, { state: P.state, walk: P.walkT, ext: P.ext > 0, shield: P.shield > 0 });
+  else if (!(P.inv > 0 && Math.sin(G.t * 40) > 0)) { if (P.jet) drawJetpack(); drawHero(P.x, P.y, G.hero, { state: P.state, walk: P.walkT, ext: P.ext > 0, shield: P.shield > 0 }); }
   ctx.textAlign = 'center'; ctx.font = 'bold 14px system-ui';
   pops.forEach(p => { ctx.fillStyle = '#000'; ctx.fillText(p.txt, p.x + 1, p.y - (1 - p.t) * 20 + 1); ctx.fillStyle = '#fff'; ctx.fillText(p.txt, p.x, p.y - (1 - p.t) * 20); });
   drawHUD();
@@ -1342,6 +1354,415 @@ Object.defineProperty(window.__hdt, 'bouncers', { get() { return bouncers; } });
 Object.defineProperty(window.__hdt, 'cine', { get() { return CINE; } });
 Object.defineProperty(window.__hdt, 'music', { get() { musicTick(); return SND.cur; } }); // thème musical en cours (null = silence)
 Object.defineProperty(window.__hdt, 'musicRate', { get() { return musRate(); } });
+
+/* ====================================================================
+   AJOUTS 1.3 : JETPACK DE DÉPANNAGE, DÉCOR ANIMÉ ET ACCESSOIRES INTERACTIFS
+   (tout est déclaré en « var » / « function » : buildStage(0) appelle propsBuild et decorBg avant ce code)
+   ==================================================================== */
+
+/* ---------- Jetpack de dépannage ----------
+   Une bonbonne de fontaine à eau sous pression et deux ventilateurs de serveur (comme dans HELPDESK QUEST).
+   Posé sur l'open space, le service courrier et la baie de brassage (pas sur les monte-charges : les cabines
+   suffisent à monter). En l'air, garder SAUT appuyé : poussée progressive qui freine la chute et fait monter un peu.
+   Équilibre d'un jeu à échelles : les pieds ne montent jamais à plus de JET.rise (56 px) au-dessus du point
+   d'envol, alors que deux plateformes sont espacées d'au moins ~80 px : impossible d'atteindre l'étage du dessus
+   sans échelle. C'est un outil pour planer au-dessus de ce qui roule et freiner une chute : une fois redescendu
+   sous son point d'envol (ou en quittant le bord d'une plateforme), la poussée ne fait plus monter, elle freine
+   la descente à JET.descend px/s et l'on se pose sans danger un étage plus bas. 5 s de poussée en tout, pas de recharge ; perdu au premier coup
+   reçu (le coup s'applique quand même : bouclier ou vie), disparaît à la fin de l'étage. */
+var JET = { max: 5, thrust: 1300, climb: 85, rise: 56, restart: 0.15, descend: 65 };
+var jetParts = [];
+function giveJet() {
+  if (!P || (S && S.kind === 'lift')) return;
+  if (P.jet) P.jet.fuel = JET.max;
+  else P.jet = { fuel: JET.max, pow: 0, on: false, arm: false, used: 0 };
+  pops.push({ x: clamp(P.x, 95, W - 95), y: P.y - 82, txt: 'JETPACK DE DÉPANNAGE !', t: 1.4 });
+  pops.push({ x: clamp(P.x, 95, W - 95), y: P.y - 64, txt: isTouch ? "Garde SAUT en l'air" : "Garde Espace en l'air", t: 1.4 });
+}
+function dropJet() { // perdu : la bonbonne s'envole en éclaboussures
+  if (!P || !P.jet) return;
+  P.jet = null; sfx.jetDrop(); pops.push({ x: clamp(P.x, 95, W - 95), y: P.y - 62, txt: 'Jetpack perdu', t: 1 });
+  for (let i = 0; i < 10; i++) jetParts.push({ x: P.x - P.face * 9, y: P.y - 24, vx: rnd(-110, 110), vy: rnd(-260, -100), g: 900, t: 0, life: 0.7, s: rnd(2, 4), c: i % 2 ? '#8fd3ff' : '#d9d4e0' });
+}
+// accélération verticale quand on a le jetpack (appelée à chaque pas en l'air)
+function jetStep(J, dt, edge, speed) {
+  if (edge) J.arm = true;           // nouvel appui en l'air : poussée immédiate
+  if (J.brake == null) J.brake = !P.jumped;                  // tombé d'un bord : frein seulement
+  if (!J.brake && P.y > P.fallY + 8) J.brake = true;         // redescendu sous le point d'envol : frein seulement
+  if (!keys.jump) J.arm = false;
+  const can = keys.jump && G.mode === 'play' && (J.on || P.vy >= -20 || J.arm) && J.fuel > (J.on ? 0 : JET.restart);
+  if (can && !J.on) sfx.jetIgn();
+  J.on = can;
+  J.pow = can ? Math.min(1, J.pow + dt / 0.2) : Math.max(0, J.pow - dt / 0.12);
+  if (can) {
+    J.fuel = Math.max(0, J.fuel - dt); J.used += dt;
+    // un peu de contrôle en vol plané
+    if (keys.left || keys.right) { const tx = (keys.left ? -1 : 1) * speed * 0.85; P.vx += clamp(tx - P.vx, -420 * dt, 420 * dt); P.face = keys.left ? -1 : 1; }
+    if (jetParts.length < 70 && Math.random() < 0.35 + 0.5 * J.pow) jetParts.push({ x: P.x - P.face * 10 + rnd(-2, 2), y: P.y - 6, vx: rnd(-20, 20) - P.vx * 0.2, vy: rnd(110, 170), g: -240, t: 0, life: rnd(0.25, 0.45), s: rnd(2, 4.5), c: Math.random() < 0.7 ? 'rgba(225,242,255,.85)' : (Math.random() < 0.5 ? '#8fd3ff' : '#ffb347') });
+    if (J.fuel <= 0) { // bonbonne vide : glouglou, le jetpack est rendu
+      J.on = false; sfx.jetEmpty(); pops.push({ x: clamp(P.x, 95, W - 95), y: P.y - 58, txt: 'BONBONNE VIDE !', t: 1.2 });
+      for (let i = 0; i < 6; i++) jetParts.push({ x: P.x - P.face * 10, y: P.y - 22, vx: rnd(-40, 40), vy: rnd(-80, -20), g: 500, t: 0, life: 0.6, s: rnd(1.5, 3), c: '#8fd3ff' });
+      P.jet = null;
+      return 1000;
+    }
+  }
+  if (J.brake) return 1000 * (1 - J.pow) + (P.vy > JET.descend ? -1400 : 150) * J.pow;
+  return 1000 * (1 - J.pow) + (1000 - JET.thrust) * J.pow;
+}
+function jetCeilY() { return P.fallY - JET.rise; }
+function jetLimit() { // vitesse de montée plafonnée, et qui s'annule en approchant du plafond doux
+  const J = P.jet; if (!J || !J.on) return;
+  P.vy = Math.max(P.vy, -JET.climb * clamp((P.y - jetCeilY()) / 24, 0, 1));
+}
+function jetCeil() { const c = jetCeilY(); if (P.y < c) { P.y = c; if (P.vy < 0) P.vy = 0; } }
+function drawJetpack() { // sur le dos du technicien (côté opposé au regard), vapeur et petite flamme sous les ventilateurs
+  const J = P.jet, d = P.face || 1, bx = P.x - d * 10, by = P.y - 22;
+  ctx.save(); ctx.translate(bx, by);
+  if (J.pow > 0.02) {
+    const L0 = 8 + 18 * J.pow * (0.8 + 0.2 * Math.random());
+    ctx.fillStyle = `rgba(220,240,255,${0.5 * J.pow + 0.2})`; ctx.beginPath(); ctx.moveTo(-4, 13); ctx.lineTo(4, 13); ctx.lineTo(rnd(-1.5, 1.5), 13 + L0); ctx.fill();
+    ctx.fillStyle = `rgba(143,211,255,${0.8 * J.pow})`; ctx.beginPath(); ctx.moveTo(-2, 13); ctx.lineTo(2, 13); ctx.lineTo(0, 13 + L0 * 0.6); ctx.fill();
+    ctx.fillStyle = `rgba(255,170,40,${0.8 * J.pow})`; ctx.fillRect(-1, 13, 2, 3 + 4 * J.pow); // petit « turbo » au cœur
+  }
+  ctx.fillStyle = '#5c566a'; ctx.fillRect(-6, 7, 12, 6);  // boîtier des ventilateurs
+  for (const fx of [-3, 3]) { ctx.save(); ctx.translate(fx, 10); ctx.rotate(G.t * (6 + 40 * J.pow)); ctx.fillStyle = '#c9ced8'; ctx.fillRect(-2.4, -0.5, 4.8, 1); ctx.fillRect(-0.5, -2.4, 1, 4.8); ctx.restore(); }
+  ctx.fillStyle = 'rgba(143,211,255,.9)'; rr(ctx, -5, -8, 10, 15, 4); ctx.fill(); // bonbonne
+  const lv = clamp(J.fuel / JET.max, 0, 1); ctx.fillStyle = '#2a73c9'; ctx.fillRect(-4, 6 - 12 * lv, 8, 12 * lv);
+  ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-3.4, -6, 1.4, 9);
+  ctx.fillStyle = '#2a73c9'; ctx.fillRect(-2.2, -11, 4.4, 3.2);
+  ctx.restore();
+}
+function drawJetParts() { for (const q of jetParts) { ctx.globalAlpha = clamp(1 - q.t / q.life, 0, 1); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, q.s * (0.6 + q.t / q.life), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+function drawJetGauge() { // jauge dans le bandeau : une petite bonbonne entre RECORD et ÉTAGE
+  const J = P.jet, lv = clamp(J.fuel / JET.max, 0, 1), low = lv < 0.25, x = 203, y = 12, w = 18, h = 30;
+  ctx.fillStyle = '#2a2433'; rr(ctx, x, y, w, h, 5); ctx.fill();
+  ctx.fillStyle = low ? (Math.sin(G.t * 12) > 0 ? C.rose : '#7a2040') : J.on ? '#bfe6ff' : '#3a9cff';
+  ctx.fillRect(x + 2, y + 2 + (h - 4) * (1 - lv), w - 4, (h - 4) * lv);
+  ctx.strokeStyle = J.on ? '#bfe6ff' : '#8fd3ff'; ctx.lineWidth = 1.5; rr(ctx, x, y, w, h, 5); ctx.stroke();
+  ctx.fillStyle = '#8fd3ff'; ctx.fillRect(x + 5, y - 5, 8, 5);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('JET', x + w / 2, y + h + 11);
+}
+// objets 1.3 : jetpack posé, barre de céréales (distributeur), timbre (machine à affranchir)
+function drawItem13(type) {
+  if (type === 'jet') {
+    ctx.fillStyle = `rgba(143,211,255,${0.22 + 0.08 * Math.sin(G.t * 6)})`; ctx.beginPath(); ctx.arc(0, -2, 15, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(143,211,255,.95)'; rr(ctx, -6, -14, 12, 16, 4); ctx.fill();
+    ctx.fillStyle = '#2a73c9'; ctx.fillRect(-5, -8, 10, 9); ctx.fillRect(-2.5, -17, 5, 3.5);
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-4, -12, 1.5, 8);
+    ctx.fillStyle = '#5c566a'; ctx.fillRect(-7, 2, 14, 6);
+    ctx.strokeStyle = '#c9ced8'; ctx.lineWidth = 1; for (const fx of [-3.5, 3.5]) { ctx.beginPath(); ctx.arc(fx, 5, 2, 0, 7); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('JET', 0, -20);
+  } else if (type === 'snack') {
+    ctx.rotate(0.2); ctx.fillStyle = '#e9a23b'; ctx.fillRect(-9, -4, 18, 8); ctx.fillStyle = '#7a4a1a'; ctx.fillRect(-6, -2, 12, 4);
+    ctx.fillStyle = '#fff'; ctx.fillRect(-9, -4, 2, 8); ctx.fillRect(7, -4, 2, 8);
+  } else {
+    ctx.fillStyle = '#fff'; ctx.fillRect(-7, -8, 14, 16); ctx.fillStyle = C.rose; ctx.fillRect(-5, -6, 10, 12);
+    ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; for (let i = -6; i <= 6; i += 3) { ctx.fillRect(i - 0.5, -9, 1.5, 1.5); ctx.fillRect(i - 0.5, 7.5, 1.5, 1.5); }
+  }
+}
+// son de poussée : souffle filtré + ronflement de ventilateur, volume et hauteur suivent l'intensité
+function jetSound(pw) {
+  if (!SND.ac || !SND.on || G.paused) pw = 0;
+  if (!SND.jet) {
+    if (pw <= 0 || SND.ac.state !== 'running') return;
+    try {
+      const a = SND.ac;
+      if (!SND.noise) { const b = a.createBuffer(1, a.sampleRate >> 1, a.sampleRate), c = b.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; SND.noise = b; }
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), o = a.createOscillator(), og = a.createGain();
+      src.buffer = SND.noise; src.loop = true; f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = 600; g.gain.value = 0;
+      o.type = 'sawtooth'; o.frequency.value = 90; og.gain.value = 0;
+      src.connect(f); f.connect(g); g.connect(a.destination); o.connect(og); og.connect(a.destination); src.start(); o.start();
+      SND.jet = { f, g, o, og, last: -1 };
+    } catch (_) { return; }
+  }
+  const J = SND.jet; if (Math.abs(pw - J.last) < 0.03 && !(pw === 0 && J.last !== 0)) return;
+  const t = SND.ac.currentTime, w = pw > 0 ? 0.6 + 0.4 * Math.sin(G.t * 23) : 0;
+  J.g.gain.setTargetAtTime(0.07 * pw, t, 0.04); J.f.frequency.setTargetAtTime(450 + 1500 * pw, t, 0.05);
+  J.og.gain.setTargetAtTime(0.012 * pw * w, t, 0.05); J.o.frequency.setTargetAtTime(80 + 170 * pw, t, 0.06);
+  J.last = pw;
+}
+setInterval(() => jetSound(G.mode === 'play' && P && P.jet && !document.hidden ? P.jet.pow : 0), 30);
+Object.assign(sfx, {
+  jetIgn: () => tone(180, 0.1, 'sawtooth', 0.03, 420),
+  jetEmpty: () => { tone(420, 0.3, 'triangle', 0.07, 120); [0, 110, 200, 300].forEach((d, i) => setTimeout(() => tone(340 - i * 35, 0.07, 'sine', 0.06, 190 - i * 20), 250 + d)); }, // « glouglou »
+  jetDrop: () => { tone(300, 0.2, 'triangle', 0.06, 90); tone(900, 0.12, 'sine', 0.03, 300); },
+  bong: () => { tone(110, 0.25, 'square', 0.06, 70); setTimeout(() => tone(160, 0.12, 'triangle', 0.05), 60); },
+  click: () => tone(1800, 0.03, 'square', 0.035, 900),
+  ding: () => { tone(1319, 0.5, 'sine', 0.06); setTimeout(() => tone(1047, 0.6, 'sine', 0.05), 180); },
+  beep: () => { tone(1568, 0.06, 'square', 0.03); setTimeout(() => tone(2093, 0.09, 'square', 0.03), 90); },
+});
+
+/* ---------- Décor : détails par étage (arrière-plan, n'entrent jamais dans les collisions) ----------
+   pl = plateforme sur laquelle l'élément est posé (y calculé avec yAt), sinon y absolu. */
+var DECOR = {
+  roll: [
+    { t: 'neon', x: 20, y: 64, w: 110 }, { t: 'neon', x: 345, y: 64, w: 110, ph: 3 },
+    { t: 'plant', x: 345, pl: 0 },
+    { t: 'desk', x: 205, pl: 1, w: 52 }, { t: 'person', x: 246, pl: 1, sit: 1, ph: 0, bx: 220, lines: ['Ça marchait hier…', "J'ai rien touché !", "C'est encore le Wi-Fi ?"] },
+    { t: 'poster', x: 300, y: 412, w: 96, h: 42, lines: ['AVEZ-VOUS ESSAYÉ', 'DE LE REDÉMARRER ?'] },
+    { t: 'clock', x: 190, y: 331, r: 13 },
+    { t: 'postits', x: 362, y: 318 },
+    { t: 'coffee', x: 462, pl: 4 }, { t: 'person', x: 420, pl: 4, ph: 4.5, bx: 422, lines: ['Qui a pris ma tasse ?', "Café d'abord, tickets après.", 'Réunion à 14h… et 14h05.'] },
+  ],
+  belt: [
+    { t: 'neon', x: 180, y: 64, w: 120 },
+    { t: 'casiers', x: 250, y: 614, w: 100, h: 60 },
+    { t: 'parcels', x: 18, pl: 1 },
+    { t: 'poster', x: 190, y: 512, w: 112, h: 40, lines: ['LE COURRIER PART', 'À 16H… EN THÉORIE'] },
+    { t: 'person', x: 330, pl: 3, ph: 2, bx: 330, lines: ['Qui commande 40 ramettes ?', 'Encore un colis pour le 5e…', 'Signez ici, et là, et là.'] },
+    { t: 'gyro', x: 26, y: 300 },
+    { t: 'digi', x: 330, y: 220 },
+  ],
+  lift: [
+    { t: 'neon', x: 10, y: 64, w: 92 },
+    { t: 'floor', x: 56, y: 300 },
+    { t: 'poster', x: 8, y: 380, w: 96, h: 58, lines: ['CHARGE MAX 630 KG', 'croissants du', 'vendredi compris'] },
+    { t: 'person', x: 88, pl: 0, cart: 1, ph: 1, bx: 56, wrap: 96, lines: ['Il arrive quand, ce monte-charge ?', "Je prends l'escalier…", 'Ah non, il est en panne aussi.'] },
+    { t: 'floor', x: 396, y: 492 },
+    { t: 'person', x: 350, pl: 2, ph: 5, bx: 378, wrap: 110, lines: ['Ding ! …ah non.', "J'ai appuyé 12 fois, ça va plus vite ?"] },
+    { t: 'poster', x: 385, y: 224, w: 88, h: 46, lines: ['NE PAS CALER', 'LA PORTE AVEC', "L'IMPRIMANTE"] },
+  ],
+  plugs: [
+    { t: 'cables', xs: [30, 58, 422, 452] },
+    { t: 'leds' },
+    { t: 'poster', x: 370, y: 116, w: 100, h: 38, lines: ['NE PAS DÉBRANCHER', '(sauf le Bug)'], col: '#ffe08a' },
+    { t: 'poster', x: 190, y: 515, w: 104, h: 40, lines: ['ÉTIQUETEZ', 'VOS CÂBLES !'] },
+    { t: 'person', x: 115, pl: 3, sit: 1, ph: 3, bx: 118, lines: ['Qui a touché au VLAN ?', 'Ça ping… ça ping plus.', 'Je redémarre le switch ?'] },
+    { t: 'graph', x: 365, y: 205, w: 60, h: 36 },
+  ],
+};
+// accessoires interactifs : « knock » = on saute dedans (on le cogne), « press » = on passe devant
+var PROPS = {
+  roll: [{ k: 'snack', x: 275, pl: 0, mode: 'knock', w: 26 }, { k: 'lamp', x: 130, pl: 2, mode: 'press', w: 28 }],
+  belt: [{ k: 'stamp', x: 180, pl: 0, mode: 'knock', w: 30 }, { k: 'bell', x: 440, pl: 2, mode: 'press', w: 34 }],
+  lift: [{ k: 'switch', x: 14, pl: 0, mode: 'press', w: 12 }, { k: 'call', x: 396, pl: 2, mode: 'press', w: 18 }],
+  plugs: [{ k: 'clim', x: 310, pl: 0, mode: 'press', w: 30 }, { k: 'kvm', x: 355, pl: 2, mode: 'knock', w: 30 }],
+};
+var LEDS = [];
+function decoY(e) { return e.pl !== undefined ? yAt(S.plats[e.pl], e.x) : e.y; }
+function propsBuild() {
+  S.props = PROPS ? (PROPS[S.kind] || []).map(o => ({ ...o, used: 0, on: false, t: 0, touch: false, knocked: false, say: 0 })) : [];
+  jetParts = [];
+  if (S.kind === 'plugs') { LEDS = []; for (let i = 0; i < 46; i++) LEDS.push({ x: 8 + 38 * Math.floor(Math.random() * 13) + 6 + 5 * Math.floor(Math.random() * 4), y: 70 + 46 * Math.floor(Math.random() * 14) + 14 + 6 * Math.floor(Math.random() * 3), p: rnd(0.3, 1.6), c: Math.random() < 0.75 ? '#3cff7a' : '#ffb020' }); }
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+function silhouette(c, x, y, o) { // collègue en silhouette (générique, sans traits)
+  c.fillStyle = '#3d2c52';
+  if (o.sit) { c.fillStyle = '#2c2040'; c.fillRect(x - 9, y - 18, 18, 4); c.fillRect(x - 1, y - 14, 2, 14); c.fillStyle = '#3d2c52'; rr(c, x - 7, y - 36, 14, 18, 5); c.fill(); c.fillRect(x - 7, y - 20, 4, 20); }
+  else { rr(c, x - 7, y - 32, 14, 22, 5); c.fill(); c.fillRect(x - 6, y - 12, 5, 12); c.fillRect(x + 1, y - 12, 5, 12); }
+  c.beginPath(); c.arc(x, o.sit ? y - 42 : y - 38, 6.5, 0, 7); c.fill();
+  if (o.cart) { c.fillStyle = '#4a3a5e'; c.fillRect(x - 30, y - 20, 20, 14); c.fillStyle = '#6a5a7e'; c.fillRect(x - 28, y - 30, 14, 10); c.fillStyle = '#2c2040'; c.beginPath(); c.arc(x - 27, y - 3, 3, 0, 7); c.arc(x - 13, y - 3, 3, 0, 7); c.fill(); c.fillRect(x - 11, y - 26, 2, 20); }
+}
+function decorBg(b) { // parties fixes, dessinées une fois dans le décor pré-rendu
+  if (!DECOR || !S || !DECOR[S.kind]) return;
+  b.save(); b.textAlign = 'center';
+  for (const e of DECOR[S.kind]) {
+    const y = decoY(e);
+    if (e.t === 'poster') {
+      b.fillStyle = '#00000040'; b.fillRect(e.x + 3, y + 3, e.w, e.h);
+      b.fillStyle = e.col || '#d9cfe0'; b.globalAlpha = 0.62; b.fillRect(e.x, y, e.w, e.h); b.globalAlpha = 1;
+      b.fillStyle = '#fbc30388'; b.fillRect(e.x + e.w / 2 - 8, y - 3, 16, 6);
+      let fs = 10; do { b.font = `bold ${fs}px system-ui`; } while (fs-- > 7 && Math.max(...e.lines.map(l => b.measureText(l).width)) > e.w - 8);
+      b.fillStyle = '#3a1a45';
+      e.lines.forEach((l, i) => b.fillText(l, e.x + e.w / 2, y + (e.h - e.lines.length * 12) / 2 + 10 + i * 12));
+    } else if (e.t === 'desk') {
+      b.fillStyle = '#3a2a4a'; b.fillRect(e.x - e.w / 2, y - 22, e.w, 4); b.fillRect(e.x - e.w / 2 + 3, y - 18, 3, 18); b.fillRect(e.x + e.w / 2 - 6, y - 18, 3, 18);
+      b.fillStyle = '#2a2236'; b.fillRect(e.x - 14, y - 44, 28, 20); b.fillRect(e.x - 2, y - 24, 4, 3);
+      b.fillStyle = '#fbc303aa'; b.fillRect(e.x + 11, y - 46, 7, 7); b.fillStyle = '#ff7aa8aa'; b.fillRect(e.x - 19, y - 42, 7, 7);
+    } else if (e.t === 'person') silhouette(b, e.x, y, e);
+    else if (e.t === 'clock') {
+      b.fillStyle = '#d9cfe055'; b.beginPath(); b.arc(e.x, y, e.r, 0, 7); b.fill(); b.strokeStyle = '#8a7a9a'; b.lineWidth = 2; b.stroke();
+      b.fillStyle = '#3a1a45'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; b.fillRect(e.x + Math.cos(a) * (e.r - 3) - 0.8, y + Math.sin(a) * (e.r - 3) - 0.8, 1.6, 1.6); }
+    } else if (e.t === 'plant') {
+      b.fillStyle = '#5a3a2a'; b.fillRect(e.x - 7, y - 14, 14, 14);
+      b.fillStyle = '#2f6b3a'; for (let i = -2; i <= 2; i++) { b.beginPath(); b.ellipse(e.x + i * 4, y - 22 - (2 - Math.abs(i)) * 4, 3.5, 9, i * 0.35, 0, 7); b.fill(); }
+    } else if (e.t === 'coffee') {
+      b.fillStyle = '#4b4f5c'; b.fillRect(e.x - 14, y - 40, 28, 40); b.fillStyle = '#26232c'; b.fillRect(e.x - 9, y - 22, 18, 14);
+      b.fillStyle = '#fff'; b.font = 'bold 6px system-ui'; b.fillText('CAFÉ', e.x - 2, y - 30); b.fillRect(e.x - 3, y - 14, 6, 6);
+    } else if (e.t === 'casiers') {
+      b.fillStyle = '#3a2a4a'; b.fillRect(e.x, y, e.w, e.h);
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) {
+        const cx = e.x + 3 + k * 16, cy = y + 3 + r * 14; b.fillStyle = '#1e1428'; b.fillRect(cx, cy, 14, 11);
+        if ((r * 7 + k * 3) % 4 === 0) { b.fillStyle = '#e8dfc8aa'; b.fillRect(cx + 2, cy + 3, 10, 8); }
+      }
+    } else if (e.t === 'parcels') {
+      b.fillStyle = '#8a6a3a99'; b.fillRect(e.x, y - 16, 22, 16); b.fillRect(e.x + 4, y - 30, 18, 14); b.fillStyle = '#c8a26a77'; b.fillRect(e.x + 9, y - 16, 4, 16); b.fillRect(e.x + 11, y - 30, 4, 14);
+    } else if (e.t === 'cables') {
+      b.lineWidth = 2.5;
+      e.xs.forEach((x, i) => { b.strokeStyle = ['#3aa0ff66', '#ffb02066', '#3cff7a55', '#ff7aa866'][i % 4]; b.beginPath(); b.moveTo(x, 58); b.bezierCurveTo(x + 14, 100, x - 14, 120, x + 4, 150 + i * 6); b.stroke(); });
+    } else if (e.t === 'floor' || e.t === 'digi' || e.t === 'graph') {
+      const w = e.w || (e.t === 'digi' ? 52 : 34), h = e.h || 18, x0 = e.t === 'graph' ? e.x : e.x - w / 2;
+      b.fillStyle = '#4a3a5e'; b.fillRect(x0 - 2, y - 2, w + 4, h + 4); b.fillStyle = '#0d0612'; b.fillRect(x0, y, w, h);
+    }
+  }
+  b.restore();
+}
+function smallBubble(x, y, txt, wrap, alpha) { // bulle de collègue : petite, au-dessus de la tête
+  ctx.save(); ctx.globalAlpha = alpha; ctx.font = 'bold 10px system-ui';
+  const lines = wrapText(txt, wrap || 110), w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 10, h = lines.length * 12 + 6;
+  const bx = clamp(x - w / 2, 3, W - 3 - w), by = y - h;
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = C.prune; ctx.lineWidth = 1.5; rr(ctx, bx, by, w, h, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2a1233'; ctx.textAlign = 'center'; lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 13 + i * 12));
+  ctx.restore();
+}
+function drawDecor() { // parties animées (légères) + accessoires interactifs
+  if (!DECOR[S.kind]) return;
+  const t = G.t;
+  ctx.save(); ctx.textAlign = 'center';
+  for (const e of DECOR[S.kind]) {
+    const y = decoY(e);
+    if (e.t === 'neon') { // néon qui grésille de temps en temps
+      const fl = Math.sin(t * 0.7 + (e.ph || 0)) > 0.93 ? (Math.random() < 0.5 ? 0.15 : 0.6) : 1;
+      ctx.fillStyle = `rgba(230,240,255,${0.55 * fl})`; ctx.fillRect(e.x, y, e.w, 3);
+      ctx.fillStyle = `rgba(200,220,255,${0.07 * fl})`; ctx.fillRect(e.x - 6, y + 3, e.w + 12, 12);
+    } else if (e.t === 'desk') { // écran qui affiche des lignes de code (et clignote)
+      ctx.fillStyle = Math.sin(t * 9) > 0.97 ? '#bfe6ff55' : '#1f4a3a88'; ctx.fillRect(e.x - 12, y - 42, 24, 16);
+      ctx.fillStyle = '#5dff8a77'; for (let i = 0; i < 3; i++) ctx.fillRect(e.x - 10, y - 39 + i * 4, 6 + ((Math.floor(t * 2) + i * 5) % 14), 1.5);
+    } else if (e.t === 'person') {
+      const k = (t + e.ph) % 9;
+      if (k < 3.2) smallBubble(e.bx || e.x, y - 50, e.lines[Math.floor((t + e.ph) / 9) % e.lines.length], e.wrap, Math.min(1, k * 5, (3.2 - k) * 5) * 0.88);
+    } else if (e.t === 'clock') { // les aiguilles tournent vite : le temps file !
+      ctx.strokeStyle = '#3a1a45'; ctx.lineWidth = 2; ctx.beginPath(); const a1 = t * 0.5, a2 = t * 6;
+      ctx.moveTo(e.x, y); ctx.lineTo(e.x + Math.cos(a1) * 6, y + Math.sin(a1) * 6); ctx.moveTo(e.x, y); ctx.lineTo(e.x + Math.cos(a2) * 10, y + Math.sin(a2) * 10); ctx.stroke();
+    } else if (e.t === 'postits') { // post-its sur le mur, l'un d'eux bat au vent de la clim
+      const cols = ['#fbc303aa', '#ff7aa8aa', '#7fd6e8aa', '#9be37aaa'];
+      for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(e.x + (i % 2) * 18, y + Math.floor(i / 2) * 17); ctx.rotate(i === 3 ? Math.sin(t * 5) * 0.25 : (i - 1.5) * 0.08); ctx.fillStyle = cols[i]; ctx.fillRect(0, 0, 14, 14); ctx.fillStyle = '#0005'; ctx.fillRect(2, 4, 9, 1.2); ctx.fillRect(2, 7, 7, 1.2); ctx.restore(); }
+    } else if (e.t === 'coffee') { // vapeur de café
+      ctx.strokeStyle = '#ffffff44'; ctx.lineWidth = 2;
+      for (let i = 0; i < 2; i++) { const o = (t * 18 + i * 14) % 28; ctx.beginPath(); ctx.moveTo(e.x - 3 + i * 6, y - 42 - o); ctx.quadraticCurveTo(e.x - 8 + i * 6, y - 50 - o, e.x - 1 + i * 6, y - 58 - o); ctx.stroke(); }
+      ctx.fillStyle = Math.sin(t * 3) > 0 ? '#3cff7a' : '#1a5a2a'; ctx.fillRect(e.x + 7, y - 36, 3, 3);
+    } else if (e.t === 'casiers') { ctx.fillStyle = Math.sin(t * 2.3) > 0.6 ? '#fbc303aa' : '#fbc30322'; ctx.fillRect(e.x + e.w - 6, y - 6, 4, 4); }
+    else if (e.t === 'gyro') { // gyrophare des tapis roulants
+      const a = t * 5; ctx.fillStyle = '#5a3a2a'; ctx.fillRect(e.x - 6, y, 12, 5);
+      ctx.fillStyle = '#ff9a1a'; ctx.beginPath(); ctx.arc(e.x, y, 6, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(255,154,26,.13)'; ctx.beginPath(); ctx.moveTo(e.x, y - 3); ctx.arc(e.x, y - 3, 46, a, a + 0.5); ctx.fill();
+    } else if (e.t === 'digi') { // horloge du courrier : 15:59 qui hésite à passer 16:00
+      ctx.fillStyle = '#ff5a5acc'; ctx.font = 'bold 13px ui-monospace,monospace'; ctx.fillText(Math.sin(t * 0.9) > 0.6 ? '16:00' : (Math.sin(t * 2) > 0 ? '15:59' : '15 59'), e.x, y + 14);
+    } else if (e.t === 'floor') { // affichage d'étage du monte-charge
+      ctx.fillStyle = '#ffb020dd'; ctx.font = 'bold 13px ui-monospace,monospace'; const n = Math.floor(t * 0.7 + e.x) % 7;
+      ctx.fillText((n < 4 ? '▲' : '▼') + ' ' + (n < 4 ? n + 1 : 8 - n), e.x, y + 14);
+    } else if (e.t === 'graph') { // supervision : courbe qui défile
+      ctx.strokeStyle = '#3cff7a99'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let i = 0; i <= 20; i++) { const xx = e.x + 2 + i * (e.w - 4) / 20, v = Math.sin((i + t * 6) * 0.7) * 0.5 + Math.sin((i + t * 6) * 1.9) * 0.3; ctx.lineTo(xx, y + e.h / 2 + 3 + v * e.h * 0.3); }
+      ctx.stroke(); ctx.fillStyle = '#3cff7a99'; ctx.font = 'bold 7px system-ui'; ctx.fillText('TRAFIC', e.x + e.w / 2, y + 8);
+    } else if (e.t === 'leds') {
+      ctx.globalAlpha = 0.55;
+      for (const l of LEDS) if (Math.sin(t * 4 / l.p + l.x) > -0.2) { ctx.fillStyle = l.c; ctx.fillRect(l.x, l.y, 2, 2); }
+      ctx.globalAlpha = 1;
+    }
+  }
+  for (const pr of S.props) drawProp(pr, t);
+  ctx.restore();
+}
+function drawProp(pr, t) {
+  const y = yAt(S.plats[pr.pl], pr.x), x = pr.x;
+  ctx.save(); ctx.textAlign = 'center';
+  if (pr.k === 'snack' || pr.k === 'stamp') { // distributeur de snacks / machine à affranchir (on les cogne en sautant)
+    const sh = pr.t > 0 ? Math.sin(pr.t * 60) * 2 * pr.t : 0, snack = pr.k === 'snack';
+    ctx.translate(sh, 0);
+    if (snack) {
+      ctx.fillStyle = '#5a2a4a'; ctx.fillRect(x - 13, y - 46, 26, 46); ctx.fillStyle = '#1e1428'; ctx.fillRect(x - 10, y - 42, 15, 28);
+      const cols = ['#e9a23b', '#ff7aa8', '#7fd6e8'];
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) if (r * 2 + k >= Math.min(2, pr.used) * 3) { ctx.fillStyle = cols[(r + k) % 3]; ctx.fillRect(x - 8 + k * 7, y - 39 + r * 9, 5, 6); }
+      ctx.fillStyle = '#0d0612'; ctx.fillRect(x - 10, y - 10, 20, 6);
+      ctx.fillStyle = Math.sin(t * 4) > 0 ? '#3cff7a' : '#1a5a2a'; ctx.fillRect(x + 7, y - 40, 3, 3); ctx.fillStyle = '#8a7a9a'; ctx.fillRect(x + 7, y - 33, 3, 12);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 6px system-ui'; ctx.fillText('SNACKS', x, y - 48);
+    } else {
+      ctx.fillStyle = '#3a3f52'; ctx.fillRect(x - 15, y - 26, 30, 26); ctx.fillStyle = '#8a8496'; ctx.fillRect(x - 15, y - 30, 30, 5);
+      ctx.fillStyle = '#0d0612'; ctx.fillRect(x - 11, y - 21, 14, 8); ctx.fillStyle = '#ff5a5a'; ctx.font = 'bold 7px ui-monospace,monospace'; ctx.fillText(pr.used >= 2 ? 'VIDE' : '0,00', x - 4, y - 14.5);
+      ctx.fillStyle = Math.sin(t * 5) > 0 ? '#fbc303' : '#5a4a10'; ctx.fillRect(x + 7, y - 20, 4, 4);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 6px system-ui'; ctx.fillText('AFFRANCHIR', x, y - 33);
+    }
+    if (pr.used < 2 && Math.sin(t * 3) > 0.3) { ctx.fillStyle = '#fbc303cc'; ctx.font = 'bold 9px system-ui'; ctx.fillText('↑ saute !', x, y - (snack ? 58 : 42)); }
+  } else if (pr.k === 'lamp') { // lampe de bureau qu'on allume en passant
+    if (pr.on) { ctx.fillStyle = 'rgba(251,195,3,.12)'; ctx.beginPath(); ctx.moveTo(x + 6, y - 28); ctx.lineTo(x - 30, y - 96); ctx.lineTo(x + 60, y - 96); ctx.fill(); }
+    ctx.fillStyle = '#3a2a4a'; ctx.fillRect(x - 16, y - 12, 32, 3); ctx.fillRect(x - 13, y - 9, 3, 9); ctx.fillRect(x + 10, y - 9, 3, 9);
+    ctx.strokeStyle = '#8a8496'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 12); ctx.lineTo(x - 2, y - 26); ctx.lineTo(x + 6, y - 30); ctx.stroke();
+    ctx.fillStyle = pr.on ? '#fbc303' : '#6a5a7e'; ctx.beginPath(); ctx.moveTo(x + 2, y - 34); ctx.lineTo(x + 12, y - 30); ctx.lineTo(x + 6, y - 24); ctx.fill();
+  } else if (pr.k === 'bell') { // guichet du courrier et sa sonnette
+    ctx.fillStyle = '#4a3a5e'; ctx.fillRect(x - 17, y - 18, 34, 18); ctx.fillStyle = '#6a5a7e'; ctx.fillRect(x - 19, y - 20, 38, 3);
+    ctx.fillStyle = pr.t > 0 ? '#fff6b0' : '#d9c27a'; ctx.beginPath(); ctx.arc(x, y - 20, 6, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 1, y - 29, 2, 3);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 6px system-ui'; ctx.fillText('GUICHET', x, y - 8);
+    if (pr.say > 0) smallBubble(x - 30, y - 36, pr.used % 2 ? "J'arrive !" : 'Un recommandé ? Signez ici !', 110, Math.min(1, pr.say * 4));
+  } else if (pr.k === 'switch') { // interrupteur : lampe de chantier sur le mur de gauche
+    if (pr.on) { const g = ctx.createRadialGradient(40, 250, 4, 40, 250, 170); g.addColorStop(0, 'rgba(255,230,160,.2)'); g.addColorStop(1, 'rgba(255,230,160,0)'); ctx.fillStyle = g; ctx.fillRect(0, 90, 110, 330); }
+    ctx.fillStyle = '#4a3a5e'; ctx.fillRect(28, 240, 24, 8); ctx.fillStyle = pr.on ? '#ffe6a0' : '#6a5a7e'; ctx.beginPath(); ctx.arc(40, 248, 6, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#d9cfe0'; ctx.fillRect(x - 5, y - 34, 10, 14); ctx.fillStyle = '#4a3a5e'; ctx.fillRect(x - 2, pr.on ? y - 32 : y - 27, 4, 5);
+  } else if (pr.k === 'call') { // bouton d'appel du monte-charge
+    ctx.fillStyle = '#8a8496'; ctx.fillRect(x - 8, y - 42, 16, 24);
+    ctx.fillStyle = pr.t > 0 && Math.sin(t * 10) > -0.5 ? '#ffb020' : '#3a3342'; ctx.beginPath(); ctx.arc(x, y - 35, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a3342'; ctx.beginPath(); ctx.arc(x, y - 25, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 6px system-ui'; ctx.fillText('▲', x, y - 33); ctx.fillText('▼', x, y - 23);
+    if (pr.t > 0) { ctx.fillStyle = '#ffb020'; ctx.font = 'bold 9px system-ui'; ctx.fillText('ARRIVE…', x, y - 48); }
+  } else if (pr.k === 'clim') { // climatisation : interrupteur « boost », ventilateur et souffle froid
+    const sp = pr.on ? 22 : 6;
+    ctx.fillStyle = '#4a4f5c'; ctx.fillRect(x - 23, y - 64, 46, 26); ctx.fillStyle = '#2a2e38'; ctx.beginPath(); ctx.arc(x - 8, y - 51, 9, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(x - 8, y - 51); ctx.rotate(t * sp); ctx.fillStyle = '#9aa0b0'; for (let i = 0; i < 3; i++) { ctx.rotate(2.09); ctx.fillRect(-1.5, 0, 3, 8); } ctx.restore();
+    for (let i = 0; i < (pr.on ? 4 : 2); i++) { const o = ((t * (pr.on ? 40 : 15) + i * 9) % 30); ctx.fillStyle = `rgba(190,230,255,${0.3 * (1 - o / 30)})`; ctx.fillRect(x - 20 + i * 10, y - 36 + o, 6, 2); }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 6px system-ui'; ctx.fillText(pr.on ? 'BOOST' : 'CLIM', x + 12, y - 54);
+    ctx.fillStyle = '#d9cfe0'; ctx.fillRect(x + 6, y - 30, 10, 14); ctx.fillStyle = pr.on ? '#3cff7a' : '#ff5a5a'; ctx.fillRect(x + 9, y - 27, 4, 4);
+  } else if (pr.k === 'kvm') { // écran de supervision sur un chariot : on le cogne pour relancer le ping
+    const sh = pr.t > 0 ? Math.sin(pr.t * 60) * 2 * pr.t : 0; ctx.translate(sh, 0);
+    ctx.fillStyle = '#3a3342'; ctx.fillRect(x - 12, y - 10, 24, 3); ctx.fillRect(x - 2, y - 8, 4, 8);
+    ctx.fillStyle = '#26232c'; ctx.fillRect(x - 15, y - 36, 30, 24);
+    ctx.fillStyle = pr.on ? '#123a22' : (Math.sin(t * 6) > 0 ? '#5a1020' : '#2a0810'); ctx.fillRect(x - 13, y - 34, 26, 20);
+    ctx.fillStyle = pr.on ? '#5dff8a' : '#ff8fa3'; ctx.font = 'bold 7px system-ui'; ctx.fillText(pr.on ? 'PING OK' : 'ALERTE', x, y - 22);
+    if (!pr.on && Math.sin(t * 3) > 0.3) { ctx.fillStyle = '#fbc303cc'; ctx.font = 'bold 9px system-ui'; ctx.fillText('↑ saute !', x, y - 42); }
+  }
+  ctx.restore();
+}
+function extrasUpdate(dt) {
+  // particules du jetpack
+  for (const q of jetParts) { q.t += dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+  jetParts = jetParts.filter(q => q.t < q.life);
+  if (P.jet && P.state !== 'air') { P.jet.on = false; P.jet.arm = false; P.jet.brake = null; P.jet.pow = Math.max(0, P.jet.pow - dt / 0.12); }
+  // objets bonus qui tombent d'un distributeur
+  for (const it of items) if (it.vy !== undefined && !it.got) {
+    if (it.lock > 0) it.lock -= dt;
+    const p = S.plats[it.pl]; it.vy += 900 * dt; it.x = clamp(it.x + it.vx * dt, p.x1 + 8, p.x2 - 8); it.y += it.vy * dt;
+    const gy = yAt(p, it.x); if (it.y >= gy) { it.y = gy; it.vx = 0; it.vy = 0; }
+  }
+  // accessoires interactifs
+  for (const pr of S.props) {
+    if (pr.t > 0) pr.t -= dt; if (pr.say > 0) pr.say -= dt;
+    const y = yAt(S.plats[pr.pl], pr.x), near = Math.abs(P.x - pr.x) < pr.w / 2 + 6;
+    if (pr.mode === 'knock') {
+      if (P.state !== 'air') pr.knocked = false;
+      else if (!pr.knocked && near && P.y <= y + 2 && P.y > y - 80) { pr.knocked = true; propUse(pr, y); }
+    } else {
+      const touch = near && P.state === 'ground' && P.plat === pr.pl;
+      if (touch && !pr.touch) propUse(pr, y);
+      pr.touch = touch;
+    }
+  }
+}
+function propUse(pr, y) {
+  pr.t = 0.5; const first = !pr.used; pr.used++;
+  const pop = txt => pops.push({ x: clamp(pr.x, 70, W - 70), y: y - 66, txt, t: 1 });
+  if (pr.k === 'snack' || pr.k === 'stamp') {
+    sfx.bong();
+    if (pr.used <= 2) { // 2 bonus par étage au plus
+      const dir = P.x < pr.x ? 1 : -1;
+      items.push({ x: pr.x + dir * 16, y: y - 30, vx: dir * 110, vy: -160, pl: pr.pl, type: pr.k, got: false, lock: 0.45 }); // jaillit sur le côté
+      pop(pr.k === 'snack' ? 'BONG ! Une barre de céréales' : 'CLONK ! Un timbre');
+    } else pop(pr.k === 'snack' ? 'Distributeur vide…' : 'Plus de timbres !');
+  } else if (pr.k === 'kvm') {
+    sfx.bong();
+    if (!pr.on) { pr.on = true; sfx.beep(); addScore(200, pr.x, y - 50); pop('PING OK !'); } else pop('Tout est vert.');
+  } else if (pr.k === 'lamp' || pr.k === 'switch' || pr.k === 'clim') {
+    pr.on = !pr.on; sfx.click(); if (first) addScore(50, pr.x, y - 50);
+    pop(pr.k === 'clim' ? (pr.on ? 'CLIM : MODE BOOST' : 'CLIM : MODE ÉCO') : pr.on ? 'Lumière !' : "Économie d'énergie");
+  } else if (pr.k === 'bell') { sfx.ding(); pr.say = 2.4; if (first) addScore(50, pr.x, y - 50); }
+  else if (pr.k === 'call') { sfx.ding(); pr.t = 4; if (first) addScore(50, pr.x, y - 50); }
+}
+
+/* hooks de test 1.3 */
+Object.defineProperty(window.__hdt, 'jet', { get() { return P && P.jet; } });
+Object.defineProperty(window.__hdt, 'props', { get() { return S ? S.props : []; } });
+Object.defineProperty(window.__hdt, 'jetParts', { get() { return jetParts; } });
+Object.defineProperty(window.__hdt, 'pops', { get() { return pops; } });
+Object.assign(window.__hdt, { JET, giveJet() { giveJet(); }, dropJet() { dropJet(); }, DECOR, propUse(i) { const pr = S.props[i]; propUse(pr, yAt(S.plats[pr.pl], pr.x)); } });
 </script>
 </body>
 </html>
