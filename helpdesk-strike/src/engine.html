@@ -3804,19 +3804,26 @@ function planeSilhouette(key) {
 /* draws a plane; id = plane id (default: the player's plane, or the one chosen in the hangar) */
 function drawPlane(x, y, bank, s = 1, id) {
   const pl = planeDef(id || (player && player.plane) || planeId), d = PLANE_DESIGNS[pl.design];
-  const sx = s * (1 - Math.abs(bank) * 0.22);
+  // banking: the plane rolls towards where it goes (narrower, tilted, the low wing in the shade)
+  const bk = clamp(bank || 0, -1, 1), ab = Math.abs(bk), sx = s * (1 - ab * 0.36), rot = bk * 0.2;
   const sil = planeSilhouette(pl.design);
   ctx.save();
   ctx.globalAlpha *= 0.16;
-  ctx.translate(x + 5 * s, y + 16 * s); ctx.scale(sx * 0.9, s * 0.9);
+  ctx.translate(x + (5 + bk * 7) * s, y + 16 * s); ctx.rotate(rot); ctx.scale(sx * 0.9, s * 0.9);
   ctx.drawImage(sil.c, -sil.half, -sil.half, sil.half * 2, sil.half * 2);
   ctx.restore();
   ctx.save();
   ctx.translate(x, y);
+  ctx.rotate(rot);
   ctx.scale(sx, s);
   d.draw(ctx, false);
+  if (ab > 0.04) {   // shade on the wing that dips
+    ctx.beginPath(); ctx.rect(bk > 0 ? 4 : -sil.half, -sil.half, sil.half - 4, sil.half * 2); ctx.clip();
+    ctx.globalAlpha *= 0.3 * ab;
+    ctx.drawImage(sil.c, -sil.half, -sil.half, sil.half * 2, sil.half * 2);
+  }
   ctx.restore();
-  emoji('🎧', x, y + d.cockpit * s, 11 * s);
+  emoji('🎧', x + Math.sin(rot) * -d.cockpit * s, y + d.cockpit * s, 11 * s);
 }
 /* Hangar screen: big drawing of the chosen plane, era, description, stat bars (above the HTML menu) */
 function renderHangar() {
