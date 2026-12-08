@@ -779,7 +779,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.10.2', GAME_BUILD = '08/12/2026';
+const GAME_VERSION = '5.11', GAME_BUILD = '08/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -4351,9 +4351,9 @@ function menuTopLogical() {
   return (mr.top - cr.top) * H / cr.height;
 }
 /* 90s boot before the home page (first time only): BIOS power-on self-test (memory count, drive detection,
-   energy-saving badge, all original, no real brand), then HELPDESK STRIKE loads from a 5¼" floppy. A tap skips a phase. */
+   energy-saving badge, all original, no real brand), then HELPDESK STRIKE loads from a mainframe tape drive. A tap skips a phase. */
 const boot = { t0: 0, played: false, done: false, ticks: 0, seeks: 0, beep: false, latch: false };
-const BOOT_POST = 4.9, BOOT_END = 9.2;
+const BOOT_POST = 4.9, BOOT_END = 4.9 + 8.8;
 function bootSkip() { const a = time - boot.t0; boot.t0 = time - (a < BOOT_POST ? BOOT_POST : BOOT_END); }
 function renderBoot() {
   const a = time - boot.t0;
@@ -4386,12 +4386,12 @@ function renderBoot() {
     }
     y += lh * 1.6;
     const det = [[2.4, 'Disque maître ', 6, 'DD HELPDESK 540 Mo'], [2.7, 'Disque esclave ', 6, 'Aucun'],
-      [3.0, 'Lecteur A: ', 8, '1,2 Mo 5¼"'], [3.3, 'Clavier ', 8, 'OK'], [3.6, 'Café ', 8, 'INSUFFISANT'], [3.9, 'Tickets ', 8, '999+ EN ATTENTE']];
+      [3.0, 'Bande MT0: ', 8, '2400 pieds, PRÊTE'], [3.3, 'Clavier ', 8, 'OK'], [3.6, 'Café ', 8, 'INSUFFISANT'], [3.9, 'Tickets ', 8, '999+ EN ATTENTE']];
     for (const [t, lab, n, res] of det) {
       if (a > t) { const d = dots(lab, n, t); put(d, x, y); if (a > t + n / 14 + 0.05) put(res, x + ctx.measureText(d + ' ').width, y, res === 'INSUFFISANT' || res === '999+ EN ATTENTE' ? '#FF6B5A' : '#E0E0E0'); }
       y += lh;
     }
-    if (a > 4.45) put('Démarrage depuis la disquette A: ...', x, y + lh * 0.6, '#E0E0E0');
+    if (a > 4.45) put('Démarrage depuis la bande MT0: ...', x, y + lh * 0.6, '#E0E0E0');
     if (a > 0.3) {
       put('Appuyez sur SUPPR pour entrer dans le SETUP', x, H - 46, '#8C8C8C');
       put('06/12/96-HD486-HELPDESK-STRIKE-00', x, H - 26, '#8C8C8C');
@@ -4399,51 +4399,134 @@ function renderBoot() {
     if (Math.floor(time * 3) % 2) { ctx.fillStyle = '#B8B8B8'; ctx.fillRect(x, H - 72, 9, 3); }
     return false;
   }
-  // ---- loading from the floppy
+  // ---- loading from the tape drive (first try fails: parity error, rewind, head cleaning, second try)
   const u = a - BOOT_POST, cx = W / 2;
-  put('A:\\> ' + 'HELPDESK.EXE'.slice(0, clamp(Math.floor(u * 22), 0, 12)), 14, 28, '#E0E0E0');
-  const dy = H * 0.5, dw = 330, dh = 96, dx = cx - dw / 2;
-  // the disk slides into the slot (clipped at the slot line)
-  const slotY = dy - 6, ins = clamp((u - 0.25) / 0.9, 0, 1), e = ins * ins * (3 - 2 * ins), ds = 190;
-  const diskTop = slotY - ds - 36 + e * (ds + 44);
-  if (ins < 1) {
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, slotY); ctx.clip();
-    const x0 = cx - ds / 2;
-    ctx.fillStyle = '#1B1B20'; ctx.fillRect(x0, diskTop, ds, ds);
-    ctx.fillStyle = '#000'; ctx.fillRect(x0 + ds - 8, diskTop + 40, 8, 14);                              // write-protect notch
-    ctx.fillStyle = '#F4F1E6'; ctx.fillRect(x0 + 14, diskTop + 10, ds - 28, 44);                         // label
-    ctx.fillStyle = '#C33'; ctx.fillRect(x0 + 14, diskTop + 10, ds - 28, 5);
-    txt('HELPDESK STRIKE', cx, diskTop + 32, 17, C.prune, { font: F_FUN, weight: 700, stroke: false });
-    txt(`disque 1/1 · v${GAME_VERSION}`, cx, diskTop + 47, 10, '#555', { font: F_FUN, weight: 700, stroke: false });
-    ctx.fillStyle = '#C9C3B5'; ctx.beginPath(); ctx.arc(cx, diskTop + ds * 0.62, 22, 0, TAU); ctx.fill();   // hub ring
-    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx, diskTop + ds * 0.62, 14, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#4A3A2E'; rr(cx - 9, diskTop + ds * 0.75, 18, 40, 9); ctx.fill();                     // read window
-    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx + 34, diskTop + ds * 0.62, 3.5, 0, TAU); ctx.fill();  // index hole
-    ctx.restore();
-  }
-  // the 5¼" drive
-  ctx.fillStyle = '#C9C3B5'; rr(dx - 10, dy - 22, dw + 20, dh + 30, 6); ctx.fill();
-  ctx.fillStyle = '#26272B'; rr(dx, dy - 14, dw, dh, 3); ctx.fill();
-  ctx.fillStyle = '#0B0B0D'; ctx.fillRect(dx + 30, slotY - 3, dw - 60, 6);
-  const closed = u > 1.35, lx = cx;
-  ctx.fillStyle = '#3E3F45';
-  if (closed) { ctx.fillRect(lx - 14, dy - 12, 28, dh * 0.74); ctx.fillStyle = '#151518'; ctx.fillRect(lx - 14, dy - 12 + dh * 0.5, 28, dh * 0.24); }
-  else { ctx.fillRect(lx - 46, slotY - 16, 92, 12); }                                                    // latch open (horizontal) / closed (vertical)
-  const on = closed && u < 3.95 && Math.sin(time * 40) > -0.6;
-  ctx.save(); ctx.shadowBlur = on ? 10 : 0; ctx.shadowColor = '#FF4030';
-  ctx.fillStyle = on ? '#FF5A40' : '#4A1F1A'; ctx.beginPath(); ctx.arc(dx + 22, dy + dh * 0.55, 4, 0, TAU); ctx.fill(); ctx.restore();
-  if (u > 1.35 && !boot.latch) { boot.latch = true; noise(0.06, 0.25, 900); tone(120, 0.05, 'square', 0.05); }
-  // floppy seek noise while loading
-  if (closed && u < 3.95 && Math.floor(u * 9) > boot.seeks) { boot.seeks = Math.floor(u * 9); noise(0.05, 0.12, rand(500, 900), { type: 'bandpass', q: 3 }); if (boot.seeks % 3 === 0) tone(rand(70, 110), 0.07, 'square', 0.03); }
-  // progress
-  const pk = clamp((u - 1.5) / 2.4, 0, 1), py = dy + dh + 46;
-  put('Chargement de HELPDESK STRIKE...', dx - 8, py - 22, '#E0E0E0');
-  ctx.strokeStyle = '#E0E0E0'; ctx.lineWidth = 2; ctx.strokeRect(dx - 8, py - 8, dw + 16, 18);
-  const cells = 30, filled = Math.floor(pk * cells), cw = (dw + 8) / cells;
-  ctx.fillStyle = '#3BD16F'; for (let i = 0; i < filled; i++) ctx.fillRect(dx - 4 + i * cw, py - 4, cw - 2, 10);
-  put(`${Math.round(pk * 100)} %`, dx + dw - 30, py + 26, '#E0E0E0');
-  if (u > 4.0) put('OK. Bonne semaine au support !', dx - 8, py + 52, '#3BD16F');
+  const dt = Math.min(0.1, Math.max(0, time - (boot.lt || time))); boot.lt = time;
+  put('C:\\> ' + 'CHARGE HELPDESK.EXE /BANDE'.slice(0, clamp(Math.floor(u * 24), 0, 26)), 14, 28, '#E0E0E0');
+  const T = TAPE_T, ph = u < T.thread ? 'thread' : u < T.fail ? 'read1' : u < T.rew ? 'fail' : u < T.clean ? 'rew' : u < T.read2 ? 'clean' : u < T.ok ? 'read2' : 'ok';
+  // tape position 0..1 (drives the reels, the counter and the bar)
+  const tp = ph === 'read1' ? 0.62 * (u - T.thread) / (T.fail - T.thread) : ph === 'fail' ? 0.62
+    : ph === 'rew' ? 0.62 * (1 - easeInOut((u - T.rew) / (T.clean - T.rew))) : ph === 'clean' ? 0
+    : ph === 'read2' ? clamp((u - T.read2) / (T.ok - T.read2), 0, 1) : ph === 'ok' ? 1 : 0;
+  const v = ph === 'read1' || ph === 'read2' ? (Math.sin(u * 23) > -0.3 ? 70 : 8) : ph === 'rew' ? -260 * Math.sin(Math.PI * clamp((u - T.rew) / (T.clean - T.rew), 0, 1)) : 0;
+  const tape = boot.tape || (boot.tape = { aL: 0, aR: 1.3, lL: 50, lR: 70 });
+  const hub = 15, full = 43, rL = Math.sqrt(hub * hub + (1 - tp * 0.85) * (full * full - hub * hub)), rR = Math.sqrt(hub * hub + tp * 0.85 * (full * full - hub * hub));
+  tape.aL += (v / rL) * dt; tape.aR += (v / rR) * dt;
+  // the loops in the vacuum columns bob while the tape moves
+  const busy = v !== 0;
+  tape.lL += ((busy ? 60 + Math.sin(u * 17) * 34 : 55) - tape.lL) * Math.min(1, dt * 9);
+  tape.lR += ((busy ? 60 + Math.cos(u * 15) * 34 : 70) - tape.lR) * Math.min(1, dt * 9);
+  const y0 = 50, sc = Math.max(0.7, Math.min(1.4, (H - 250) / 470, (W - 140) / 240));
+  // the two idle drives of the machine room behind, then the active one
+  for (const side of [-1, 1]) drawTapeDrive(cx + side * 228 * sc, y0 + 40 * sc, sc * 0.8, { aL: 0.4 * side, aR: 2 + side, rL: 30, rR: 26, lL: 50, lR: 66, tp: 0, lamps: { ready: 1, read: Math.sin(time * 2 + side) > 0.6 }, count: side < 0 ? '0281' : '0282', dim: 0.5, label: side < 0 ? 'MT1' : 'MT2' });
+  const flash = ph === 'fail' && Math.floor(u * 6) % 2 === 0;
+  drawTapeDrive(cx, y0, sc, { aL: tape.aL, aR: tape.aR, rL, rR, lL: tape.lL, lR: tape.lR, tp, label: 'MT0', count: String(Math.floor(tp * 1200)).padStart(4, '0'),
+    threadK: clamp(u / T.thread, 0, 1), knot: ph === 'fail' ? clamp((u - T.fail) / 0.4, 0, 1) : ph === 'rew' ? 1 - clamp((u - T.rew) / 0.4, 0, 1) : 0, lamps: { ready: ph === 'ok' || u > 0.5, read: (ph === 'read1' || ph === 'read2') && Math.sin(time * 30) > 0, err: ph === 'fail' && flash || ph === 'rew', rew: ph === 'rew' } });
+  // messages + progress bar under the drive
+  const by = y0 + 470 * sc + 26, bx = 26, bw = W - 52;
+  const msgs = {
+    thread: ['Montage de la bande sur MT0...', '#E0E0E0'], read1: [`Lecture de la bande MT0 : bloc ${String(Math.floor(tp * 1200)).padStart(4, '0')}/1200`, '#E0E0E0'],
+    fail: ['*** ERREUR DE PARITÉ — BLOC 0744 ***', '#FF6B5A'], rew: ['Rembobinage... (on ne dit rien à personne)', '#7FB2FF'],
+    clean: ['Nettoyage de la tête au coton-tige...' + (u - T.clean > 0.55 ? ' OK' : ''), '#E0E0E0'],
+    read2: [`2e essai (le bon) : bloc ${String(Math.floor(tp * 1200)).padStart(4, '0')}/1200`, '#E0E0E0'], ok: ['Chargement terminé.', '#E0E0E0'] };
+  ctx.font = `400 ${W < 400 ? 17 : 19}px ${F_CRT}`; put(msgs[ph][0], bx, by, msgs[ph][1]); ctx.font = `400 20px ${F_CRT}`;
+  const bad = ph === 'fail' || ph === 'rew';
+  ctx.strokeStyle = bad ? '#FF6B5A' : '#E0E0E0'; ctx.lineWidth = 2; ctx.strokeRect(bx, by + 16, bw, 20);
+  const cells = 32, cw = (bw - 8) / cells, filled = Math.floor((ph === 'clean' ? 0 : tp) * cells + 0.0001);
+  ctx.fillStyle = bad ? '#FF4A3A' : '#3BD16F';
+  for (let k = 0; k < filled; k++) if (!(ph === 'fail' && k === filled - 1 && flash)) ctx.fillRect(bx + 4 + k * cw, by + 20, cw - 2, 12);
+  put(ph === 'fail' ? 'ÉCHEC' : `${Math.round((ph === 'clean' ? 0 : tp) * 100)} %`, bx + bw - (ph === 'fail' ? 64 : 52), by + 54, bad ? '#FF6B5A' : '#E0E0E0');
+  if (ph === 'fail' && u - T.fail > 0.5) put('La bande a fait des nœuds.', bx, by + 54, '#FF6B5A');
+  if (ph === 'ok') put('OK. Bonne semaine au support !', bx, by + 80, '#3BD16F');
+  // sounds
+  tapeSounds(ph, u, v);
   return a >= BOOT_END;
+}
+const TAPE_T = { thread: 1.1, fail: 3.0, rew: 4.0, clean: 5.0, read2: 5.8, ok: 7.9 };
+function tapeSounds(ph, u, v) {
+  const b = boot;
+  if (ph !== b.ph) {
+    b.ph = ph;
+    if (ph === 'thread') { noise(0.25, 0.2, 3000, { type: 'highpass', f1: 800 }); tone(90, 0.12, 'square', 0.05); }            // vacuum + relay
+    if (ph === 'read1' || ph === 'read2') tone(660, 0.06, 'square', 0.03);
+    if (ph === 'fail') [0, 0.22, 0.44].forEach(d => { tone(880, 0.16, 'square', 0.05, 0, d); tone(440, 0.16, 'square', 0.04, 0, d + 0.11); });
+    if (ph === 'rew') { tone(160, 1.0, 'sawtooth', 0.035, 1100); noise(1.0, 0.08, 1500, { type: 'bandpass', f1: 3000, q: 1 }); }
+    if (ph === 'clean') { noise(0.3, 0.08, 4000, { type: 'highpass', f1: 2500, delay: 0.1 }); noise(0.3, 0.08, 4000, { type: 'highpass', f1: 2500, delay: 0.5 }); }
+    if (ph === 'ok') { [523, 784, 1046].forEach((f, i) => tone(f, 0.12, 'square', 0.035, 0, i * 0.1)); }
+  }
+  // reading chatter: the tape starts and stops in little jerks
+  if ((ph === 'read1' || ph === 'read2') && Math.floor(u * 11) > (b.seeks || 0)) {
+    b.seeks = Math.floor(u * 11);
+    if (v > 20) noise(0.05, 0.09, rand(600, 1000), { type: 'bandpass', q: 3 }); else tone(rand(70, 95), 0.05, 'square', 0.025);
+  }
+}
+const easeInOut = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+/* A mainframe magnetic tape drive (original drawing, no brand): control panel on top, two reels behind
+   the glass, read head + capstans, blue band, vacuum columns where the tape loops bob. Local size 240 × 470. */
+function drawTapeDrive(x, y, s, st) {
+  ctx.save(); ctx.translate(x - 120 * s, y); ctx.scale(s, s);
+  // control panel box
+  ctx.fillStyle = '#5E6066'; ctx.fillRect(108, 56, 24, 12);
+  ctx.fillStyle = '#E6E1D4'; rr(26, 0, 188, 60, 4); ctx.fill(); ctx.strokeStyle = '#B9B3A5'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#E0A82E'; ctx.beginPath(); ctx.arc(46, 18, 10, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#3A2A10'; ctx.font = `400 11px ${F_CRT}`; ctx.textAlign = 'center'; ctx.fillText(st.label, 46, 19);
+  const L = st.lamps || {};
+  const lamp = (lx, ly, col, on, lab) => {
+    ctx.save(); if (on) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+    ctx.fillStyle = on ? col : hexA(col, 0.35); rr(lx, ly, 18, 10, 2); ctx.fill(); ctx.restore();
+    if (lab) { ctx.fillStyle = '#6A655A'; ctx.font = `400 9px ${F_CRT}`; ctx.fillText(lab, lx + 9, ly - 5); }
+  };
+  lamp(68, 16, '#3BD16F', L.ready, 'PRÊT'); lamp(92, 16, '#F2C230', L.read, 'LECT'); lamp(116, 16, '#FF4A3A', L.err, 'ERR'); lamp(140, 16, '#4A8BFF', L.rew, 'REMB');
+  for (let k = 0; k < 5; k++) { ctx.fillStyle = ['#2F6FE0', '#2F6FE0', '#3FA9C9', '#2F6FE0', '#F4F1E6'][k]; rr(68 + k * 20, 38, 14, 10, 2); ctx.fill(); }
+  ctx.fillStyle = '#121212'; rr(170, 10, 36, 20, 2); ctx.fill();                                 // block counter
+  ctx.fillStyle = '#FFB040'; ctx.font = `400 15px ${F_CRT}`; ctx.fillText(st.count || '0000', 188, 21);
+  // cabinet
+  ctx.fillStyle = '#878A90'; rr(0, 66, 240, 404, 4); ctx.fill();
+  ctx.fillStyle = '#D8D3C6'; ctx.fillRect(8, 72, 224, 392);
+  // window with the reels
+  ctx.fillStyle = '#C9C4B5'; ctx.fillRect(14, 80, 212, 172);
+  ctx.fillStyle = '#9C88D8'; ctx.fillRect(154, 80, 72, 9);
+  ctx.fillStyle = '#fff'; ctx.font = `600 7px ${F_UI}`; ctx.fillText('Bande magnétique', 190, 85);
+  const reel = (rx, ry, ang, rt) => {
+    ctx.fillStyle = '#3A2B22'; ctx.beginPath(); ctx.arc(rx, ry, rt, 0, TAU); ctx.fill();           // wound tape
+    ctx.save(); ctx.translate(rx, ry); ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(47,111,224,.88)'; ctx.beginPath(); ctx.arc(0, 0, 46, 0, TAU);              // translucent blue flange
+    for (let k = 0; k < 3; k++) { const a0 = k * TAU / 3; ctx.moveTo(Math.cos(a0) * 20, Math.sin(a0) * 20); ctx.arc(0, 0, 40, a0 + 0.25, a0 + 1.6); ctx.arc(0, 0, 21, a0 + 1.6, a0 + 0.25, true); }
+    ctx.fill('evenodd');
+    ctx.fillStyle = '#A9ADB4'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill();               // hub
+    ctx.fillStyle = '#D8DBE0'; rr(-8, -9, 16, 18, 3); ctx.fill(); ctx.fillStyle = '#7A7E86'; ctx.fillRect(-2, -9, 4, 6);
+    ctx.restore();
+  };
+  // tape path: reels → capstans → head
+  ctx.strokeStyle = '#4A3326'; ctx.lineWidth = 2;
+  const tk = st.threadK === undefined ? 1 : st.threadK;
+  ctx.beginPath(); ctx.moveTo(72 + st.rL, 150); ctx.lineTo(92, 218); ctx.lineTo(148, 218); if (tk > 0.5) ctx.lineTo(168 - st.rR, 150); ctx.stroke();
+  reel(72, 150, st.aL, st.rL); reel(168, 150, st.aR, st.rR);
+  ctx.fillStyle = '#17181B'; rr(78, 204, 84, 40, 3); ctx.fill();                                   // head block
+  ctx.fillStyle = '#C8CCD2'; rr(110, 208, 20, 13, 2); ctx.fill();                                   // read/write head
+  for (const qx of [92, 148]) { ctx.fillStyle = '#9EA3AA'; ctx.beginPath(); ctx.arc(qx, 228, 7, 0, TAU); ctx.fill(); ctx.fillStyle = '#4A4D52'; ctx.beginPath(); ctx.arc(qx, 228, 3, 0, TAU); ctx.fill(); }
+  if (st.knot) {   // parity error: the tape spills out of the head in a tangle
+    ctx.strokeStyle = '#5A3E2C'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(120, 222);
+    for (let k = 0; k <= 40; k++) { const q = k / 40, r = 6 + q * 22 * st.knot; ctx.lineTo(120 + Math.cos(q * 26 + k) * r * 1.3, 232 + q * 16 * st.knot + Math.sin(q * 23) * r * 0.6); }
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.moveTo(14, 252); ctx.lineTo(70, 80); ctx.lineTo(110, 80); ctx.lineTo(54, 252); ctx.fill();   // glass reflection
+  // blue band with the drive's plate
+  ctx.fillStyle = '#3F7FCC'; ctx.fillRect(14, 258, 212, 62);
+  ctx.fillStyle = '#1C1C1C'; rr(150, 284, 64, 11, 2); ctx.fill();
+  ctx.fillStyle = '#F4F1E6'; ctx.font = `400 9px ${F_CRT}`; ctx.fillText(`HD-${st.label}`, 182, 290);
+  // lower doors with the vacuum columns
+  ctx.fillStyle = '#E2DDD0'; ctx.fillRect(14, 326, 212, 134);
+  ctx.strokeStyle = '#B7B1A2'; ctx.lineWidth = 2; for (const lx of [70, 120, 170]) { ctx.beginPath(); ctx.moveTo(lx, 326); ctx.lineTo(lx, 460); ctx.stroke(); }
+  for (const [cx2, depth] of [[44, st.lL], [196, st.lR]]) {
+    ctx.fillStyle = '#4E545C'; ctx.fillRect(cx2 - 11, 332, 22, 122);
+    const d = clamp(tk * depth, 6, 112);
+    ctx.strokeStyle = '#5A3E2C'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(cx2 - 8, 332); ctx.lineTo(cx2 - 8, 332 + d); ctx.arc(cx2, 332 + d, 8, Math.PI, 0, true); ctx.lineTo(cx2 + 8, 332); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(cx2 - 9, 334, 4, 118);
+  }
+  if (st.dim) { ctx.fillStyle = `rgba(0,0,0,${st.dim})`; ctx.fillRect(-2, -2, 244, 474); }
+  ctx.restore(); ctx.textAlign = 'left';
 }
 
 /* Old-school title reveal (first home screen of the session): the letters appear one by one in the middle
