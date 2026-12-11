@@ -518,6 +518,7 @@ const SFX = {
     else if (kind === 'defender') { [523, 659, 784, 1046].forEach(f => tone(f, 0.8, 'sawtooth', 0.025, 0, 0.1)); }
     else { tone(200, 0.9, 'sine', 0.1, 1400); tone(100, 0.9, 'square', 0.03, 700, 0.05); }
   },
+  turret()  { if (limit('turret', 90)) { tone(210, 0.07, 'square', 0.03, -110); noise(0.06, 0.07, 900, { f1: 200 }); } },
   ring()    { if (limit('ring', 200)) { tone(1300, 0.05, 'square', 0.018); tone(1550, 0.05, 'square', 0.018, 0, 0.07); tone(1300, 0.05, 'square', 0.018, 0, 0.14); } },
   mail()    { if (limit('mail', 120)) tone(1800, 0.06, 'sine', 0.025, -900); },
   ticket()  { if (limit('ticket', 120)) { tone(1500, 0.08, 'sine', 0.03); tone(2000, 0.1, 'sine', 0.02, 0, 0.05); } },
@@ -797,7 +798,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.16', GAME_BUILD = '11/12/2026';
+const GAME_VERSION = '5.17', GAME_BUILD = '11/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -805,7 +806,7 @@ const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDE
 /* =====================================================================
    ÉCRAN / RESPONSIVE (format iPhone)
    ===================================================================== */
-let bg = null;
+let bg = null, bgProps = null, bgPropsDark = null;   // floor · furniture (raised in perspective) · furniture sides
 const BGH = 1440;
 function resize() {
   const r = stage.getBoundingClientRect();
@@ -828,11 +829,10 @@ function resize() {
 /* --- Décor : l'open space vu du ciel --- */
 function buildBg(def) {
   def = def || {};
-  bg = document.createElement('canvas');
-  bg.width = Math.round(W * DPR);
-  bg.height = Math.round(BGH * DPR);
-  const g = bg.getContext('2d');
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(BGH * DPR); const x = c.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); return [c, x]; };
+  let g;
+  [bg, g] = mk();
+  const gFloor = g;
   const R = mulberry(55);
   g.fillStyle = def.floor || C.pale; g.fillRect(0, 0, W, BGH);
   g.fillStyle = def.floorAlt || '#F3E5EE';
@@ -844,6 +844,9 @@ function buildBg(def) {
     g.fillStyle = def.line || C.jaune; for (let y = 0; y < BGH; y += 40) g.fillRect(238, y, 4, 22);
   }
 
+  // the furniture is drawn on its own transparent layer, raised in perspective by drawBackground (relief)
+  const [cProps, gProps] = mk();
+  g = gProps;
   const em = (ch, x, y, s) => { g.font = s + 'px ' + EMO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y); };
   const label = (s, x, y, col = C.prune, size = 9) => { g.font = `800 ${size}px ${F_UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); };
 
@@ -919,8 +922,31 @@ function buildBg(def) {
       try { f.length >= 4 ? f(g, k ? 292 : 12, b * 240, h) : f(k ? 292 : 12, b * 240); } catch (err) { console.error('Erreur décor', row[k], err); }
     }
   });
+  g = gFloor;   // the signs are painted on the floor: they stay flat
   (def.signs || [['SORTIE →', 120], ['HELPDESK ↑', 600, C.rose], ['ICI ON REDÉMARRE', 1080]]).forEach(([s, y, col]) => label(s, 240, y, col || C.prune, 8.5));
-  bgTheme(g);
+  // furniture layer = floor + furniture, cut out to the furniture's silhouette (so see-through furniture stays
+  // opaque and the darker sides don't show through), in the floor palette; then a darker copy for the sides
+  const [cTop, gTop] = mk(), [cDark, gDark] = mk();
+  gTop.setTransform(1, 0, 0, 1, 0, 0); gTop.drawImage(bg, 0, 0); gTop.drawImage(cProps, 0, 0);
+  bgTheme(gTop);
+  try {   // hard silhouette mask; the faint drop shadows drawn by the props go back on the floor, flat
+    const gp = cProps.getContext('2d'), im = gp.getImageData(0, 0, cProps.width, cProps.height), d = im.data, faint = gp.createImageData(im.width, im.height), f = faint.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 60) d[i + 3] = 255;
+      else { f[i] = d[i]; f[i + 1] = d[i + 1]; f[i + 2] = d[i + 2]; f[i + 3] = d[i + 3]; d[i + 3] = 0; }
+    }
+    gp.putImageData(faint, 0, 0);
+    gFloor.save(); gFloor.setTransform(1, 0, 0, 1, 0, 0); gFloor.drawImage(cProps, 0, 0); gFloor.restore();
+    gp.putImageData(im, 0, 0);
+    gTop.globalCompositeOperation = 'destination-in'; gTop.drawImage(cProps, 0, 0); gTop.globalCompositeOperation = 'source-over';
+    bgTheme(gFloor);
+  } catch (err) {   // no pixel access: flat floor as before
+    console.warn('Relief indisponible', err); bgProps = bgPropsDark = null;
+    gFloor.save(); gFloor.setTransform(1, 0, 0, 1, 0, 0); gFloor.drawImage(cTop, 0, 0); gFloor.restore(); return;
+  }
+  gDark.setTransform(1, 0, 0, 1, 0, 0); gDark.drawImage(cTop, 0, 0);
+  gDark.globalCompositeOperation = 'source-atop'; gDark.fillStyle = 'rgba(28,26,36,.5)'; gDark.fillRect(0, 0, cDark.width, cDark.height);
+  bgProps = cTop; bgPropsDark = cDark;
 }
 /* Floor palette: the office plan is toned down (less colour, darker, one hue) so the planes, the users
    and the projectiles stand out. Done once when the level's background is built. */
@@ -1254,7 +1280,7 @@ function startLevel(idx) {
   eject = null;
   levelIdx = idx; L = LEVELS[idx];
   pBullets = []; eBullets = []; enemies = []; particles = []; pickups = []; floaters = []; banners = []; blasts = [];
-  boss = null; levelTime = 0; shake = 0; flashFx = null; bombFx = null; warnT = 0; events = []; reinfT = 0; typeSeen = {};
+  boss = null; levelTime = 0; shake = 0; flashFx = null; bombFx = null; warnT = 0; events = []; reinfT = 0; typeSeen = {}; groundT = 6; wrecks = [];
   stats = { kills: 0, blocked: 0, bombs: 0, hits: 0 };
   levelStartScore = score;
   panicReset(); Voice.stop(); glpi = null; rushNow = 0;
@@ -1513,7 +1539,7 @@ function spawn(type, x, y, pattern, o = {}) {
   if (o.say !== undefined) { e.say = o.say; e.sayT = o.sayT || 2.8; e.blab = true; }
   else if (d.say && d.say.length && Math.random() < (d.sayChance != null ? d.sayChance : 0.3)) { e.say = pick(d.say); e.sayT = 2.6; e.blab = true; }
   enemies.push(e);
-  if (!o.reinf) typeSeen[type] = (typeSeen[type] || 0) + 1;
+  if (!o.reinf && !o.ground) typeSeen[type] = (typeSeen[type] || 0) + 1;
   if (TEST) (window.__hdsSpawns = window.__hdsSpawns || []).push(levelTime);
   return e;
 }
@@ -1827,7 +1853,7 @@ function updateEnemies(dt) {
     if (e.sayT > 0) e.sayT -= dt;
     const mv = typeof e.pattern === 'function' ? e.pattern : ((L && L.patterns && L.patterns[e.pattern]) || PATTERNS[e.pattern] || PATTERNS.down);
     if (e.slowT > 0) e.slowT -= dt;   // post-it: stuck, moves at half speed
-    try { mv(e, e.slowT > 0 ? dt * 0.45 : dt, api); } catch (err) { console.error('Erreur trajectoire', e.pattern, err); e.pattern = 'down'; }
+    try { mv(e, e.slowT > 0 && !e.ground ? dt * 0.45 : dt, api); } catch (err) { console.error('Erreur trajectoire', e.pattern, err); e.pattern = 'down'; }
     const d = e.d;
     if (d.atk && d.cd) {
       e.shootCd -= dt;
@@ -1848,6 +1874,7 @@ function killEnemy(e) {
   addPts(d.score); stats.kills++;
   const bR = clamp(d.size * 0.8, 18, 52);   // explosion the size of the enemy
   spawnBlast(e.x, e.y, bR, { col: d.col }); explosion(e.x, e.y, 6, d.col);
+  if (e.ground) wrecks.push({ x: e.x, y: e.y, s: d.size, t: 0, bits: [0, 1, 2, 3].map(() => [rand(-d.size * 0.4, d.size * 0.4), rand(-d.size * 0.3, d.size * 0.3), rand(0, TAU)]) });
   SFX.blast(bR);
   const own = (d.kill || []).concat((L && L.killLines) || []);
   const pool = own.length && Math.random() < 0.65 ? own : KILL_LINES;
@@ -1856,6 +1883,121 @@ function killEnemy(e) {
   if (e.drop) dropPickup(e.x, e.y, e.drop);
   else if (Math.random() < 0.09) dropPickup(e.x, e.y, randomPick());
   if (Math.random() < 0.45) dropCredits(e.x, e.y, Math.min(4, Math.max(1, Math.round(d.hp / 4))));
+}
+/* =====================================================================
+   ENNEMIS AU SOL : équipements de bureau posés au sol, qui défilent avec le décor, pivotent vers l'avion
+   et tirent. Ils sont dans enemies (flag ground) : tirs, bombes et super-armes les touchent ;
+   pas de collision avec l'avion (il vole au-dessus). Détruits, ils laissent une épave qui défile.
+   ===================================================================== */
+const groundV = () => ((L && L.scrollSpeed) || 55) * (1 + (RUSH_PEAK - 1) * rushNow);   // speed of the floor (px/s)
+const turretShot = (e, len) => ({ x: e.x + Math.cos(e.aa) * len, y: e.y - 4 + Math.sin(e.aa) * len });
+const GROUND_ET = {
+  g_phone:   { ground: 'phone', name: 'Le standard fixe', hp: 4, size: 46, score: 110, col: '#E8DCC0', cd: [1.9, 2.8], sayChance: 0.12,
+    say: ['Vous êtes en attente…', 'Tapez 1 pour râler.', 'Bip… bip… bip…'],
+    atk(e) { const m = turretShot(e, 20); eShot(m.x, m.y, e.aa, 200, '🔔', 22, { spin: 6 }); SFX.turret(); SFX.ring(); } },
+  g_printer: { ground: 'printer', name: "L'imprimante réseau", hp: 6, size: 52, score: 140, col: '#D9DCE2', cd: [2.2, 3.1], sayChance: 0.12,
+    say: ['Bourrage papier !', 'Bac 2 vide.', 'Impression en cours… depuis 2019.'],
+    atk(e) { const m = turretShot(e, 22); fan(m.x, m.y, e.aa, 3, 0.5, 165, '📄', 20, { spin: 3 }); SFX.turret(); SFX.printer(); } },
+  g_wifi:    { ground: 'wifi', name: 'La borne Wi-Fi', hp: 5, size: 44, score: 130, col: '#F4F4F6', cd: [2.6, 3.4], sayChance: 0.12,
+    say: ['Mot de passe : 12345678', 'Signal faible…', 'Connecté, pas d’Internet.'],
+    atk(e) { const n = 6; for (let i = 0; i < n; i++) eShot(e.x, e.y - 6, e.t + i / n * TAU, 120, '📶', 20); SFX.turret(); } },
+  g_copier:  { ground: 'copier', name: 'La photocopieuse', hp: 8, size: 58, score: 160, col: '#CFD3DA', cd: [2.4, 3.2], sayChance: 0.12,
+    say: ['Toner faible.', 'A3 ou A4 ? Les deux. Coincés.', 'Fonction recto-verso en panne.'],
+    atk(e) { const m = turretShot(e, 26); eShot(m.x, m.y, e.aa, 150, '⚫', 24); eShot(m.x, m.y, e.aa + 0.18, 135, '⚫', 20); SFX.turret(); } },
+  g_rack:    { ground: 'rack', name: 'Le serveur du placard', hp: 7, size: 52, score: 150, col: '#2E3440', cd: [1.7, 2.6], sayChance: 0.12,
+    say: ['Ne pas éteindre !', 'Uptime : 4 012 jours.', 'Qui a débranché le câble ?'],
+    atk(e) { const m = turretShot(e, 22); eShot(m.x, m.y, e.aa, 210, '📦', 20); after(0.18, () => { if (!e.dead && player && !player.dead) { const q = turretShot(e, 22); eShot(q.x, q.y, e.aa, 210, '📦', 20); } }); SFX.turret(); } },
+};
+for (const k in GROUND_ET) GROUND_ET[k].draw = (g, e) => drawGroundUnit(e);
+Object.assign(ET, GROUND_ET);
+const GROUND_TYPES = Object.keys(GROUND_ET);
+PATTERNS.groundScroll = (e, dt) => {   // glued to the floor; the turret turns towards the plane
+  e.y += groundV() * dt;
+  if (player && !player.dead) {
+    let d = Math.atan2(player.y - e.y, player.x - e.x) - e.aa;
+    while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+    e.aa += clamp(d, -2.6 * dt, 2.6 * dt);
+  }
+};
+let groundT = 6, wrecks = [];
+function spawnGround(type, x, y = -40) {
+  const e = spawn(type, x, y, 'groundScroll', { ground: true, aa: Math.PI / 2 });
+  if (e) { e.r = e.d.size * 0.42; e.shootCd = rand(1.2, 2.2); }
+  return e;
+}
+/* progressive like the rest: one every ~9 s at the start of the level, every ~3.5 s near the boss, none during the boss */
+function groundSpawner(dt) {
+  if (boss || !L || (TEST && window.__hdsNoGround)) return;
+  const k = levelTime / (L.bossAt || 92);
+  if (k > 0.95 || (groundT -= dt) > 0) return;
+  groundT = 9 - 5.5 * clamp(k, 0, 1) + rand(-0.8, 0.8);
+  const types = (L.groundTypes && L.groundTypes.length) ? L.groundTypes : GROUND_TYPES;
+  spawnGround(pick(types), Math.random() < 0.5 ? rand(60, 180) : rand(300, 420));
+}
+function updateWrecks(dt) {
+  const v = groundV();
+  for (const w of wrecks) { w.y += v * dt; w.t += dt; }
+  wrecks = wrecks.filter(w => w.y < H + 80);
+}
+function drawWrecks() {
+  for (const w of wrecks) {
+    const s = w.s;
+    ctx.fillStyle = 'rgba(30,24,28,.55)'; ctx.beginPath(); ctx.ellipse(w.x + 3, w.y + 6, s * 0.62, s * 0.42, 0, 0, TAU); ctx.fill();   // scorch
+    ctx.fillStyle = 'rgba(30,24,28,.35)'; ctx.beginPath(); ctx.ellipse(w.x - 4, w.y + 2, s * 0.8, s * 0.5, 0.3, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#4A4C54'; for (const [dx, dy, a] of w.bits) { ctx.save(); ctx.translate(w.x + dx, w.y + dy); ctx.rotate(a); ctx.fillRect(-5, -3, 10, 6); ctx.restore(); }
+    if (w.t < 6 && Math.sin(w.t * 9 + w.x) > 0.2) { ctx.fillStyle = 'rgba(255,140,40,.7)'; ctx.beginPath(); ctx.arc(w.x, w.y + 2, 3, 0, TAU); ctx.fill(); }   // embers
+    if (w.t < 4) for (let i = 0; i < 3; i++) {   // little smoke
+      const k = (w.t * 0.8 + i / 3) % 1;
+      ctx.fillStyle = `rgba(90,90,100,${0.35 * (1 - k)})`; ctx.beginPath(); ctx.arc(w.x + Math.sin(i * 2 + w.t) * 6, w.y - k * 30, 5 + k * 9, 0, TAU); ctx.fill();
+    }
+  }
+}
+/* an office machine seen from above: drop shadow, darker front face (relief), top face with its details, turret */
+function drawGroundUnit(e) {
+  const d = e.d, s = d.size, kind = d.ground, warn = e.shootCd < 0.35 && e.y > 30;
+  ctx.save(); ctx.translate(e.x, e.y);
+  const top = { phone: '#E8DCC0', printer: '#D9DCE2', wifi: '#F4F4F6', copier: '#CFD3DA', rack: '#3A4150' }[kind];
+  const front = { phone: '#B9A982', printer: '#959CA8', wifi: '#B9BCC4', copier: '#8E95A1', rack: '#1E222B' }[kind];
+  const w = s, h = s * (kind === 'copier' ? 0.78 : kind === 'wifi' ? 0.7 : 0.82), R = kind === 'wifi' ? 12 : 7;
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; rr(-w / 2 + 2, -h / 2 + 4, w + 12, h + 16, R + 4); ctx.fill();   // shadow on the floor
+  ctx.fillStyle = '#2B2D33'; rr(-w / 2 - 6, -h / 2 - 6, w + 12, h + 19, R + 4); ctx.fill();          // hostile base plate…
+  ctx.save(); rr(-w / 2 - 6, -h / 2 - 6, w + 12, h + 19, R + 4); ctx.clip();                          // …with yellow/black hazard stripes
+  ctx.strokeStyle = '#FBC303'; ctx.lineWidth = 4;
+  for (let k = -w - h; k < w + h; k += 11) { ctx.beginPath(); ctx.moveTo(k, -h / 2 - 8); ctx.lineTo(k + h + 24, h / 2 + 16); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = '#2B2D33'; rr(-w / 2 - 1, -h / 2 - 1, w + 2, h + 10, R + 1); ctx.fill();
+  ctx.fillStyle = front; rr(-w / 2, -h / 2 + 7, w, h, R); ctx.fill();                          // front face (height)
+  ctx.fillStyle = top; rr(-w / 2, -h / 2, w, h, R); ctx.fill();                                // top face
+  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (kind === 'phone') {
+    ctx.fillStyle = '#3B3B42'; rr(-w * 0.42, -h * 0.42, w * 0.84, h * 0.24, 6); ctx.fill();    // handset
+    ctx.fillStyle = '#8C7E5E'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(-8 + (i % 3) * 8, 2 + Math.floor(i / 3) * 6, 1.8, 0, TAU); ctx.fill(); }
+  } else if (kind === 'printer') {
+    ctx.fillStyle = '#fff'; ctx.fillRect(-w * 0.32, -h / 2 - 4, w * 0.64, 8);                   // paper tray
+    ctx.fillStyle = '#3FBF63'; ctx.fillRect(w * 0.18, h * 0.22, 9, 5);                          // little screen
+    ctx.fillStyle = Math.sin(time * 6 + e.x) > 0 ? '#FF5A40' : '#7A2A22'; ctx.beginPath(); ctx.arc(-w * 0.32, h * 0.3, 2.6, 0, TAU); ctx.fill();
+  } else if (kind === 'wifi') {
+    ctx.fillStyle = '#4A8BFF'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(-8 + i * 8, h * 0.28, 2, 0, TAU); ctx.fill(); }
+    const k = (time * 1.2 + e.x * 0.01) % 1;                                                     // waves
+    ctx.strokeStyle = `rgba(74,139,255,${0.6 * (1 - k)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -4, 14 + k * 26, 0, TAU); ctx.stroke();
+  } else if (kind === 'copier') {
+    ctx.fillStyle = '#E9ECF1'; rr(-w * 0.44, -h * 0.44, w * 0.88, h * 0.4, 5); ctx.fill();       // lid
+    ctx.fillStyle = '#5B6270'; ctx.fillRect(-w * 0.4, h * 0.1, w * 0.3, 4); ctx.fillRect(-w * 0.4, h * 0.22, w * 0.3, 4);
+  } else if (kind === 'rack') {
+    for (let r = 0; r < 4; r++) { ctx.fillStyle = '#262B35'; ctx.fillRect(-w * 0.42, -h * 0.4 + r * h * 0.2, w * 0.84, h * 0.15);
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = Math.sin(time * 7 + i * 1.7 + r + e.x) > 0.2 ? '#3DDC84' : '#14502E'; ctx.fillRect(-w * 0.36 + i * 6, -h * 0.36 + r * h * 0.2, 3, 3); } }
+  }
+  // turret: round base + barrel towards the plane (glows just before a shot)
+  const tb = kind === 'copier' ? 13 : 11, len = kind === 'copier' ? 26 : 21, bw = kind === 'copier' ? 9 : 6;
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(3, 0, tb, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(0, -4); ctx.rotate(e.aa);
+  ctx.fillStyle = kind === 'rack' ? '#9AA3B2' : '#4A4F5C'; rr(0, -bw / 2, len, bw, bw / 2); ctx.fill();
+  ctx.fillStyle = '#23252B'; ctx.fillRect(len - 4, -bw / 2, 4, bw);
+  if (warn) { ctx.fillStyle = 'rgba(255,90,60,.85)'; ctx.beginPath(); ctx.arc(len + 2, 0, 4 + Math.sin(time * 40) * 1.5, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  ctx.fillStyle = kind === 'rack' ? '#5B6577' : '#6B7080'; ctx.beginPath(); ctx.arc(0, -4, tb * 0.8, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(-3, -7, tb * 0.3, 0, TAU); ctx.fill();
+  ctx.restore();
 }
 function randomPick() {
   const tot = Object.values(PICKS).reduce((s, p) => s + p.w, 0);
@@ -2244,7 +2386,7 @@ function collisions() {
     } else if (d2 < (p.r + b.r) ** 2) { b.dead = true; hurtPlayer(); }
   }
   for (const e of enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.ground) continue;
     const dx = e.x - p.x, dy = e.y - p.y, d2 = dx * dx + dy * dy;
     if (p.shield > 0 && d2 < (shieldR + e.r) ** 2) { damageEnemy(e, e.d.tough ? 0.5 : 10); }
     else if (d2 < (p.r + e.r * 0.8) ** 2) { damageEnemy(e, 5); hurtPlayer(); }
@@ -3800,6 +3942,8 @@ function update(dt) {
   events = events.filter(ev => ev.t > levelTime);
   for (const ev of due) { try { ev.fn(); } catch (err) { console.error('Erreur événement de niveau', err); } }
   reinforcements(dt);
+  groundSpawner(dt);
+  updateWrecks(dt);
   if (L.onUpdate) { try { L.onUpdate(dt, api); } catch (err) { console.error(err); L.onUpdate = null; } }
 
   updatePlayer(dt);
@@ -3817,6 +3961,7 @@ function update(dt) {
 let last = performance.now();
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
+  if (state === 'play' && dt > 0 && dt < 0.5 && (!TEST || window.__hdsReliefWatch)) reliefWatch(dt);
   if (dt > 0.05) dt = 0.05; if (dt < 0) dt = 0;
   try { const n = (TEST && window.__hdsTimeScale) || 1; for (let i = 0; i < n; i++) { update(dt); if (i < n - 1) for (const k in pressed) delete pressed[k]; } render(); } catch (err) { console.error(err); }
   for (const k in pressed) delete pressed[k];
@@ -3829,11 +3974,47 @@ function frame(now) {
 /* =====================================================================
    RENDU
    ===================================================================== */
+/* Relief: the camera looks at the middle of the screen, so the top of the furniture is the furniture layer
+   scaled up around that point (+RELIEF_K): the closer to the edges, the more it leans outwards. The sides are
+   darker copies at intermediate scales, the shadow a faint copy at the foot. It changes as the floor scrolls. */
+const RELIEF_K = 0.036;
+let reliefQ = { steps: 3, shadow: true };   // quality, lowered automatically if drawing the floor gets slow
+function blitScroll(img, s, alpha, dx = 0, dy = 0, g = ctx, gs = 1) {   // draws a scrolling floor layer scaled by s around the focal point
+  if (!img) return;
+  const fx = W / 2, fy = H * 0.55, r = img.width / W, off = scroll % BGH;
+  const ya = fy - fy / s - 2 - dy, yb = fy + (H - fy) / s + 2 - dy;
+  g.save();
+  if (gs !== 1) g.scale(gs, gs);
+  if (alpha < 1) g.globalAlpha = alpha;
+  if (s !== 1) { g.translate(fx, fy); g.scale(s, s); g.translate(-fx, -fy); }
+  for (const py of [off - BGH, off, off + BGH]) {
+    const y0 = Math.max(ya, py), y1 = Math.min(yb, py + BGH);
+    if (y1 <= y0) continue;
+    g.drawImage(img, 0, Math.round((y0 - py) * r), img.width, Math.round((y1 - y0) * r), dx, y0 + dy, W, Math.round((y1 - y0) * r) / r);
+  }
+  g.restore();
+}
+let sideBuf = null, frameEma = 16, slowT = 0;
 function drawBackground() {
-  const off = scroll % BGH;
-  ctx.drawImage(bg, 0, off - BGH, W, BGH);
-  ctx.drawImage(bg, 0, off, W, BGH);
-  if (off + BGH < H) ctx.drawImage(bg, 0, off + BGH, W, BGH);
+  blitScroll(bg, 1, 1);
+  if (!bgProps || reliefQ.off) return;
+  // shadow + sides: dark and soft, so they are drawn at a quarter of the pixels, then laid down in one go
+  const sw = Math.max(1, Math.round(W * DPR / 2)), sh = Math.max(1, Math.round(H * DPR / 2));
+  if (!sideBuf || sideBuf.width !== sw || sideBuf.height !== sh) { sideBuf = document.createElement('canvas'); sideBuf.width = sw; sideBuf.height = sh; }
+  const sg = sideBuf.getContext('2d'), sc = sw / W;
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, sw, sh);
+  if (reliefQ.shadow) blitScroll(bgPropsDark, 1, 0.3, 4, 7, sg, sc);           // soft shadow at the foot
+  const n = reliefQ.steps;
+  for (let i = 1; i <= n; i++) blitScroll(bgPropsDark, 1 + RELIEF_K * i / (n + 1), 1, 0, 0, sg, sc);   // sides
+  ctx.drawImage(sideBuf, 0, 0, W, H);
+  blitScroll(bgProps, 1 + RELIEF_K, 1);                                        // top
+}
+function reliefWatch(dt) {   // slow device: fewer side layers, then no relief at all
+  frameEma += (dt * 1000 - frameEma) * 0.05;
+  if (reliefQ.off || frameEma < 24) { slowT = 0; return; }
+  if ((slowT += dt) < 2) return;
+  slowT = 0; frameEma = 16;
+  if (reliefQ.shadow) reliefQ.shadow = false; else if (reliefQ.steps > 1) reliefQ.steps = Math.floor(reliefQ.steps / 2); else reliefQ.off = true;
 }
 function drawSheets() {
   for (const s of sheets) emoji(s.em, s.x, s.y, 26, s.r, 0.35);
@@ -4552,9 +4733,11 @@ function drawPickup(k) {
 
 function renderPlay() {
   drawRush();
+  drawWrecks();
+  for (const e of enemies) if (e.ground) drawEnemy(e);   // on the floor, under everything that flies
   for (const k of pickups) drawPickup(k);
   if (L && L.drawUnder) { try { L.drawUnder(ctx, api); } catch (err) { console.error(err); L.drawUnder = null; } }
-  for (const e of enemies) drawEnemy(e);
+  for (const e of enemies) if (!e.ground) drawEnemy(e);
   if (boss) { drawBeam(boss); drawBoss(boss); }
   drawGearFx();
   for (const b of pBullets) if (b.tracer) drawTracer(b); else if (b.lbolt) drawSprAt(boltSprite(b.lbolt), b); else if (b.msl) drawSprAt(mslSprite(b.msl), b); else emoji(b.em, b.x, b.y, b.size || 20, b.rot);
@@ -5560,7 +5743,7 @@ if (TEST) window.__hds = {
   killBoss() { if (boss) { boss.entering = false; damageBoss(boss.hp + 1); } },
   setBossHp(f) { if (boss) boss.hp = Math.max(1, boss.maxHp * f); },
   god(on = true) { if (player) player.inv = on ? 1e9 : 0; },
-  give(type) { if (player && PICKS[type]) applyPickup(type); }, drop: (type, x, y) => dropPickup(x, y, type), blast: (x, y, R) => spawnBlast(x, y, R),
+  give(type) { if (player && PICKS[type]) applyPickup(type); }, drop: (type, x, y) => dropPickup(x, y, type), reliefQ: q => Object.assign(reliefQ, q), drawBg: (n, flat) => { const keep = [bgProps, bgPropsDark]; if (flat) bgProps = bgPropsDark = null; const t0 = performance.now(); for (let i = 0; i < n; i++) { scroll += 1.7; drawBackground(); ctx.getImageData(0, 0, 1, 1); } [bgProps, bgPropsDark] = keep; return (performance.now() - t0) / n; }, blast: (x, y, R) => spawnBlast(x, y, R), spawnGround: (type, x, y) => spawnGround(type, x, y), get grounds() { return enemies.filter(e => e.ground && !e.dead).map(e => ({ type: e.type, x: e.x, y: e.y, hp: e.hp })); }, get wrecks() { return wrecks.length; },
   get shots() { return pBullets.map(b => ({ x: b.x, y: b.y, clone: !!b.clone })); }, get clones() { return player && player.clone > 0 ? clonePos(player) : []; }, get arcs() { return player && player.arcs ? player.arcs.length : 0; }, shoot: (x, y, a, v, em) => eShot(x, y, a, v, em),
   get glpi() { return glpi; }, get rush() { return rushNow; }, get scroll() { return scroll; }, get pickups() { return pickups; },
   get audio() { return { mode: soundMode, ctx: AC && AC.state, gain: master ? master.gain.value : null, boost: soundBoost() }; },

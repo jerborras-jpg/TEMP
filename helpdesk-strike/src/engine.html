@@ -806,7 +806,7 @@ const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDE
 /* =====================================================================
    ÉCRAN / RESPONSIVE (format iPhone)
    ===================================================================== */
-let bg = null;
+let bg = null, bgProps = null, bgPropsDark = null;   // floor · furniture (raised in perspective) · furniture sides
 const BGH = 1440;
 function resize() {
   const r = stage.getBoundingClientRect();
@@ -829,11 +829,10 @@ function resize() {
 /* --- Décor : l'open space vu du ciel --- */
 function buildBg(def) {
   def = def || {};
-  bg = document.createElement('canvas');
-  bg.width = Math.round(W * DPR);
-  bg.height = Math.round(BGH * DPR);
-  const g = bg.getContext('2d');
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(W * DPR); c.height = Math.round(BGH * DPR); const x = c.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); return [c, x]; };
+  let g;
+  [bg, g] = mk();
+  const gFloor = g;
   const R = mulberry(55);
   g.fillStyle = def.floor || C.pale; g.fillRect(0, 0, W, BGH);
   g.fillStyle = def.floorAlt || '#F3E5EE';
@@ -845,6 +844,9 @@ function buildBg(def) {
     g.fillStyle = def.line || C.jaune; for (let y = 0; y < BGH; y += 40) g.fillRect(238, y, 4, 22);
   }
 
+  // the furniture is drawn on its own transparent layer, raised in perspective by drawBackground (relief)
+  const [cProps, gProps] = mk();
+  g = gProps;
   const em = (ch, x, y, s) => { g.font = s + 'px ' + EMO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y); };
   const label = (s, x, y, col = C.prune, size = 9) => { g.font = `800 ${size}px ${F_UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); };
 
@@ -920,8 +922,31 @@ function buildBg(def) {
       try { f.length >= 4 ? f(g, k ? 292 : 12, b * 240, h) : f(k ? 292 : 12, b * 240); } catch (err) { console.error('Erreur décor', row[k], err); }
     }
   });
+  g = gFloor;   // the signs are painted on the floor: they stay flat
   (def.signs || [['SORTIE →', 120], ['HELPDESK ↑', 600, C.rose], ['ICI ON REDÉMARRE', 1080]]).forEach(([s, y, col]) => label(s, 240, y, col || C.prune, 8.5));
-  bgTheme(g);
+  // furniture layer = floor + furniture, cut out to the furniture's silhouette (so see-through furniture stays
+  // opaque and the darker sides don't show through), in the floor palette; then a darker copy for the sides
+  const [cTop, gTop] = mk(), [cDark, gDark] = mk();
+  gTop.setTransform(1, 0, 0, 1, 0, 0); gTop.drawImage(bg, 0, 0); gTop.drawImage(cProps, 0, 0);
+  bgTheme(gTop);
+  try {   // hard silhouette mask; the faint drop shadows drawn by the props go back on the floor, flat
+    const gp = cProps.getContext('2d'), im = gp.getImageData(0, 0, cProps.width, cProps.height), d = im.data, faint = gp.createImageData(im.width, im.height), f = faint.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 60) d[i + 3] = 255;
+      else { f[i] = d[i]; f[i + 1] = d[i + 1]; f[i + 2] = d[i + 2]; f[i + 3] = d[i + 3]; d[i + 3] = 0; }
+    }
+    gp.putImageData(faint, 0, 0);
+    gFloor.save(); gFloor.setTransform(1, 0, 0, 1, 0, 0); gFloor.drawImage(cProps, 0, 0); gFloor.restore();
+    gp.putImageData(im, 0, 0);
+    gTop.globalCompositeOperation = 'destination-in'; gTop.drawImage(cProps, 0, 0); gTop.globalCompositeOperation = 'source-over';
+    bgTheme(gFloor);
+  } catch (err) {   // no pixel access: flat floor as before
+    console.warn('Relief indisponible', err); bgProps = bgPropsDark = null;
+    gFloor.save(); gFloor.setTransform(1, 0, 0, 1, 0, 0); gFloor.drawImage(cTop, 0, 0); gFloor.restore(); return;
+  }
+  gDark.setTransform(1, 0, 0, 1, 0, 0); gDark.drawImage(cTop, 0, 0);
+  gDark.globalCompositeOperation = 'source-atop'; gDark.fillStyle = 'rgba(28,26,36,.5)'; gDark.fillRect(0, 0, cDark.width, cDark.height);
+  bgProps = cTop; bgPropsDark = cDark;
 }
 /* Floor palette: the office plan is toned down (less colour, darker, one hue) so the planes, the users
    and the projectiles stand out. Done once when the level's background is built. */
@@ -3936,6 +3961,7 @@ function update(dt) {
 let last = performance.now();
 function frame(now) {
   let dt = (now - last) / 1000; last = now;
+  if (state === 'play' && dt > 0 && dt < 0.5 && (!TEST || window.__hdsReliefWatch)) reliefWatch(dt);
   if (dt > 0.05) dt = 0.05; if (dt < 0) dt = 0;
   try { const n = (TEST && window.__hdsTimeScale) || 1; for (let i = 0; i < n; i++) { update(dt); if (i < n - 1) for (const k in pressed) delete pressed[k]; } render(); } catch (err) { console.error(err); }
   for (const k in pressed) delete pressed[k];
@@ -3948,11 +3974,47 @@ function frame(now) {
 /* =====================================================================
    RENDU
    ===================================================================== */
+/* Relief: the camera looks at the middle of the screen, so the top of the furniture is the furniture layer
+   scaled up around that point (+RELIEF_K): the closer to the edges, the more it leans outwards. The sides are
+   darker copies at intermediate scales, the shadow a faint copy at the foot. It changes as the floor scrolls. */
+const RELIEF_K = 0.036;
+let reliefQ = { steps: 3, shadow: true };   // quality, lowered automatically if drawing the floor gets slow
+function blitScroll(img, s, alpha, dx = 0, dy = 0, g = ctx, gs = 1) {   // draws a scrolling floor layer scaled by s around the focal point
+  if (!img) return;
+  const fx = W / 2, fy = H * 0.55, r = img.width / W, off = scroll % BGH;
+  const ya = fy - fy / s - 2 - dy, yb = fy + (H - fy) / s + 2 - dy;
+  g.save();
+  if (gs !== 1) g.scale(gs, gs);
+  if (alpha < 1) g.globalAlpha = alpha;
+  if (s !== 1) { g.translate(fx, fy); g.scale(s, s); g.translate(-fx, -fy); }
+  for (const py of [off - BGH, off, off + BGH]) {
+    const y0 = Math.max(ya, py), y1 = Math.min(yb, py + BGH);
+    if (y1 <= y0) continue;
+    g.drawImage(img, 0, Math.round((y0 - py) * r), img.width, Math.round((y1 - y0) * r), dx, y0 + dy, W, Math.round((y1 - y0) * r) / r);
+  }
+  g.restore();
+}
+let sideBuf = null, frameEma = 16, slowT = 0;
 function drawBackground() {
-  const off = scroll % BGH;
-  ctx.drawImage(bg, 0, off - BGH, W, BGH);
-  ctx.drawImage(bg, 0, off, W, BGH);
-  if (off + BGH < H) ctx.drawImage(bg, 0, off + BGH, W, BGH);
+  blitScroll(bg, 1, 1);
+  if (!bgProps || reliefQ.off) return;
+  // shadow + sides: dark and soft, so they are drawn at a quarter of the pixels, then laid down in one go
+  const sw = Math.max(1, Math.round(W * DPR / 2)), sh = Math.max(1, Math.round(H * DPR / 2));
+  if (!sideBuf || sideBuf.width !== sw || sideBuf.height !== sh) { sideBuf = document.createElement('canvas'); sideBuf.width = sw; sideBuf.height = sh; }
+  const sg = sideBuf.getContext('2d'), sc = sw / W;
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, sw, sh);
+  if (reliefQ.shadow) blitScroll(bgPropsDark, 1, 0.3, 4, 7, sg, sc);           // soft shadow at the foot
+  const n = reliefQ.steps;
+  for (let i = 1; i <= n; i++) blitScroll(bgPropsDark, 1 + RELIEF_K * i / (n + 1), 1, 0, 0, sg, sc);   // sides
+  ctx.drawImage(sideBuf, 0, 0, W, H);
+  blitScroll(bgProps, 1 + RELIEF_K, 1);                                        // top
+}
+function reliefWatch(dt) {   // slow device: fewer side layers, then no relief at all
+  frameEma += (dt * 1000 - frameEma) * 0.05;
+  if (reliefQ.off || frameEma < 24) { slowT = 0; return; }
+  if ((slowT += dt) < 2) return;
+  slowT = 0; frameEma = 16;
+  if (reliefQ.shadow) reliefQ.shadow = false; else if (reliefQ.steps > 1) reliefQ.steps = Math.floor(reliefQ.steps / 2); else reliefQ.off = true;
 }
 function drawSheets() {
   for (const s of sheets) emoji(s.em, s.x, s.y, 26, s.r, 0.35);
@@ -5681,7 +5743,7 @@ if (TEST) window.__hds = {
   killBoss() { if (boss) { boss.entering = false; damageBoss(boss.hp + 1); } },
   setBossHp(f) { if (boss) boss.hp = Math.max(1, boss.maxHp * f); },
   god(on = true) { if (player) player.inv = on ? 1e9 : 0; },
-  give(type) { if (player && PICKS[type]) applyPickup(type); }, drop: (type, x, y) => dropPickup(x, y, type), blast: (x, y, R) => spawnBlast(x, y, R), spawnGround: (type, x, y) => spawnGround(type, x, y), get grounds() { return enemies.filter(e => e.ground && !e.dead).map(e => ({ type: e.type, x: e.x, y: e.y, hp: e.hp })); }, get wrecks() { return wrecks.length; },
+  give(type) { if (player && PICKS[type]) applyPickup(type); }, drop: (type, x, y) => dropPickup(x, y, type), reliefQ: q => Object.assign(reliefQ, q), drawBg: (n, flat) => { const keep = [bgProps, bgPropsDark]; if (flat) bgProps = bgPropsDark = null; const t0 = performance.now(); for (let i = 0; i < n; i++) { scroll += 1.7; drawBackground(); ctx.getImageData(0, 0, 1, 1); } [bgProps, bgPropsDark] = keep; return (performance.now() - t0) / n; }, blast: (x, y, R) => spawnBlast(x, y, R), spawnGround: (type, x, y) => spawnGround(type, x, y), get grounds() { return enemies.filter(e => e.ground && !e.dead).map(e => ({ type: e.type, x: e.x, y: e.y, hp: e.hp })); }, get wrecks() { return wrecks.length; },
   get shots() { return pBullets.map(b => ({ x: b.x, y: b.y, clone: !!b.clone })); }, get clones() { return player && player.clone > 0 ? clonePos(player) : []; }, get arcs() { return player && player.arcs ? player.arcs.length : 0; }, shoot: (x, y, a, v, em) => eShot(x, y, a, v, em),
   get glpi() { return glpi; }, get rush() { return rushNow; }, get scroll() { return scroll; }, get pickups() { return pickups; },
   get audio() { return { mode: soundMode, ctx: AC && AC.state, gain: master ? master.gain.value : null, boost: soundBoost() }; },
