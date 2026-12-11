@@ -328,6 +328,13 @@ function cycleSound() {
   applySound();
   if (soundMode !== 2) tone(880, 0.06, 'square', 0.05);
 }
+let duckBus = null;
+/* while a synthetic voice speaks, the sound effects and the music go down (« ducking »), then come back smoothly */
+function duckFor(sec) {
+  if (!AC || !duckBus) return;
+  const t = AC.currentTime, g = duckBus.gain;
+  try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.28, t + 0.12); g.setValueAtTime(0.28, t + sec); g.linearRampToValueAtTime(1, t + sec + 0.6); } catch (_) {}
+}
 function audioUnlock() {
   try {
     if (!AC) {
@@ -338,7 +345,7 @@ function audioUnlock() {
       AC = new A();
       master = AC.createGain();
       const comp = AC.createDynamicsCompressor();
-      master.connect(comp); comp.connect(AC.destination);
+      duckBus = AC.createGain(); master.connect(duckBus); duckBus.connect(comp); comp.connect(AC.destination);   // duckBus: lowers the game while a voice speaks
       sfxBus = AC.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
       musicBus = AC.createGain(); musicBus.gain.value = 0; musicBus.connect(master);
       applySound();
@@ -411,6 +418,8 @@ const Voice = {
       u.lang = 'fr-FR';
       if (this.list.length) u.voice = this.list[(o.voice || 0) % this.list.length];
       u.pitch = clamp(o.pitch || 1, 0.1, 2); u.rate = clamp(o.rate || 1.15, 0.5, 2); u.volume = 1;
+      const dur = 0.5 + u.text.length * 0.068 / u.rate;
+      if (state === 'play') { duckFor(dur); u.onend = () => duckFor(0); }   // in play: the game makes room for the voice
       speechSynthesis.speak(u);
       return true;
     } catch (_) { return false; }
