@@ -57,6 +57,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 66,
   bg: {
+    floorType: 'plancher',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F3F7FC', floorAlt: '#E6EEF8',
     corridor: '#DDEBFF', line: '#00B7D5',
     plan: [['rack', 'fibre'], ['compteur', 'rack'], ['froid', 'noc'], ['rack', 'onduleur'], ['fibre', 'compteur'], ['noc', 'froid']],

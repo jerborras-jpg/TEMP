@@ -11,6 +11,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 58,
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF5F7', floorAlt: '#F4EAEF',
     plan: [['cartons', 'master'], ['stock', 'cartons'], ['bureaux', 'stock'], ['master', 'cartons'], ['cartons', 'bureaux'], ['stock', 'master']],
     signs: [['DÉBALLAGE ↑', 110, '#B8864B'], ['CLONAGE EN COURS…', 520, '#CC3366'], ['DEMAIN 8H : BIENVENUE !', 960], ['↑ ENCORE 8 PC', 1330, '#CC3366']],

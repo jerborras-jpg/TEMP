@@ -31,6 +31,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 62,
   bg: {
+    floorType: 'carrelage',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF7F2', floorAlt: '#F1EBE3',
     corridor: '#FFF4D6', line: '#CC3366',
     plan: [['copieuse', 'ramettes'], ['toner', 'bac2'], ['ramettes', 'copieuse'], ['bac2', 'toner'], ['copieuse', 'bac2'], ['toner', 'ramettes']],

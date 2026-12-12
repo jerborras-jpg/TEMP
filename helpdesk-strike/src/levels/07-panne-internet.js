@@ -40,6 +40,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 52,
   bg: {
+    floorType: 'plancher',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF5F7', floorAlt: '#F1E8F2',
     plan: [['baie', 'poste'], ['i', 'ecran'], ['chantier', 'm'], ['poste', 'baie'], ['ecran', 'c'], ['i', 'chantier']],
     signs: [['HORS LIGNE', 110, '#CC3366'], ['CÂBLE COUPÉ ?', 590], ['AUCUN RÉSEAU', 1070, '#CC3366']],

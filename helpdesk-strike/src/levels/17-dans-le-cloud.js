@@ -29,6 +29,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 62,
   bg: {
+    floorType: 'ciel',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F3F8FF', floorAlt: '#E8F1FC',
     corridor: '#FFFFFF', line: '#9FC1FF',
     plan: [['ile', 'nuage'], ['jauge', 'ile'], ['nuage', 'sync'], ['ile', 'jauge'], ['sync', 'ile'], ['nuage', 'jauge']],

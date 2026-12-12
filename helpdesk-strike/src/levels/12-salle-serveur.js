@@ -28,6 +28,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 58,
   bg: {
+    floorType: 'plancher',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F4F7FA', floorAlt: '#E7EEF5',
     corridor: '#E3F1FB', line: '#2F6FE0',
     plan: [['baie', 'baie'], ['thermo', 'chemin'], ['baie', 'clim'], ['chemin', 'baie'], ['clim', 'thermo'], ['baie', 'chemin']],

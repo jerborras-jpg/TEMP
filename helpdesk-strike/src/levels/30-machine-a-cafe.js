@@ -30,6 +30,7 @@ HDS.registerLevel({
     rings: ['desk', 'mobile', 'notif', 'busy', 'vibrate'],
   },
   bg: {
+    floorType: 'carrelage',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF6F1', floorAlt: '#F1E7DB',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['machine', 'detente'], ['_', 'file'], ['detente', 'machine'], ['file', '_'], ['machine', 'file'], ['detente', 'machine']],

@@ -807,7 +807,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.17.1', GAME_BUILD = '11/12/2026';
+const GAME_VERSION = '5.18', GAME_BUILD = '12/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -843,14 +843,18 @@ function buildBg(def) {
   [bg, g] = mk();
   const gFloor = g;
   const R = mulberry(55);
-  g.fillStyle = def.floor || C.pale; g.fillRect(0, 0, W, BGH);
-  g.fillStyle = def.floorAlt || '#F3E5EE';
-  for (let y = 0; y < BGH; y += 48) for (let x = 0; x < W; x += 48) if (((x + y) / 48) % 2 === 0) g.fillRect(x, y, 48, 48);
-  // couloir central
-  if (def.corridor !== false) {
-    g.fillStyle = def.corridor || '#FFF4CF'; g.fillRect(200, 0, 80, BGH);
-    g.fillStyle = 'rgba(151,58,115,.25)'; g.fillRect(198, 0, 3, BGH); g.fillRect(279, 0, 3, BGH);
-    g.fillStyle = def.line || C.jaune; for (let y = 0; y < BGH; y += 40) g.fillRect(238, y, 4, 22);
+  const realFloor = !!BG_THEMES[(window.__hdsBgTheme) || BG_THEME];   // muted office floor of the level's kind
+  if (realFloor) drawFloor(g, def.floorType || 'moquette', R, def);
+  else {
+    g.fillStyle = def.floor || C.pale; g.fillRect(0, 0, W, BGH);
+    g.fillStyle = def.floorAlt || '#F3E5EE';
+    for (let y = 0; y < BGH; y += 48) for (let x = 0; x < W; x += 48) if (((x + y) / 48) % 2 === 0) g.fillRect(x, y, 48, 48);
+    // couloir central
+    if (def.corridor !== false) {
+      g.fillStyle = def.corridor || '#FFF4CF'; g.fillRect(200, 0, 80, BGH);
+      g.fillStyle = 'rgba(151,58,115,.25)'; g.fillRect(198, 0, 3, BGH); g.fillRect(279, 0, 3, BGH);
+      g.fillStyle = def.line || C.jaune; for (let y = 0; y < BGH; y += 40) g.fillRect(238, y, 4, 22);
+    }
   }
 
   // the furniture is drawn on its own transparent layer, raised in perspective by drawBackground (relief)
@@ -937,7 +941,7 @@ function buildBg(def) {
   // opaque and the darker sides don't show through), in the floor palette; then a darker copy for the sides
   const [cTop, gTop] = mk(), [cDark, gDark] = mk();
   gTop.setTransform(1, 0, 0, 1, 0, 0); gTop.drawImage(bg, 0, 0); gTop.drawImage(cProps, 0, 0);
-  bgTheme(gTop);
+  bgTheme(gTop, realFloor ? FURNITURE_TONE : null);
   try {   // hard silhouette mask; the faint drop shadows drawn by the props go back on the floor, flat
     const gp = cProps.getContext('2d'), im = gp.getImageData(0, 0, cProps.width, cProps.height), d = im.data, faint = gp.createImageData(im.width, im.height), f = faint.data;
     for (let i = 0; i < d.length; i += 4) {
@@ -948,7 +952,7 @@ function buildBg(def) {
     gFloor.save(); gFloor.setTransform(1, 0, 0, 1, 0, 0); gFloor.drawImage(cProps, 0, 0); gFloor.restore();
     gp.putImageData(im, 0, 0);
     gTop.globalCompositeOperation = 'destination-in'; gTop.drawImage(cProps, 0, 0); gTop.globalCompositeOperation = 'source-over';
-    bgTheme(gFloor);
+    if (!realFloor) bgTheme(gFloor);
   } catch (err) {   // no pixel access: flat floor as before
     console.warn('Relief indisponible', err); bgProps = bgPropsDark = null;
     gFloor.save(); gFloor.setTransform(1, 0, 0, 1, 0, 0); gFloor.drawImage(cTop, 0, 0); gFloor.restore(); return;
@@ -965,8 +969,7 @@ const BG_THEMES = {
   nuit:    { sat: 0.55, mul: '#3A4258', lift: 'rgba(20,26,44,.12)' },    // night shift
   aucun:   null,
 };
-function bgTheme(g) {
-  const th = BG_THEMES[(window.__hdsBgTheme) || BG_THEME];
+function bgTheme(g, th = BG_THEMES[(window.__hdsBgTheme) || BG_THEME]) {
   if (!th) return;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
   const w = g.canvas.width, h = g.canvas.height;
@@ -974,6 +977,60 @@ function bgTheme(g) {
   g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; g.fillStyle = th.mul; g.fillRect(0, 0, w, h);
   if (th.lift) { g.globalCompositeOperation = 'source-over'; g.fillStyle = th.lift; g.fillRect(0, 0, w, h); }
   g.restore();
+}
+const FURNITURE_TONE = { sat: 0.88, mul: '#E4E5EA', lift: null };   // the furniture keeps its colours, a little softened
+/* Real floors, one per kind of place (muted, so that what moves stands out; the furniture keeps its colours):
+   carpet tiles (offices), raised floor with perforated tiles (server rooms), warehouse concrete,
+   cafeteria tiles, sky (the cloud). A level picks one with bg.floorType (default: carpet). */
+const FLOORS = {
+  moquette:  { base: '#7B8491', alt: '#848D9A', fibre: 'rgba(255,255,255,.05)', seam: 'rgba(28,34,46,.25)', corridor: '#A9ADB4', edge: 'rgba(40,44,54,.35)' },
+  plancher:  { base: '#9AA1AA', hole: '#646B75', hi: 'rgba(255,255,255,.28)', lo: 'rgba(0,0,0,.22)', corridor: '#7F93AE', edge: 'rgba(30,60,110,.45)' },
+  entrepot:  { base: '#8C8D8A', corridor: '#999A96', edge: '#D9B21E' },
+  carrelage: { base: '#A19C95', alt: '#98938C', grout: '#7B7670', corridor: '#B1ACA5', edge: 'rgba(60,50,40,.3)' },
+  ciel:      { base: '#86ABCF', corridor: '#A4C2E0', edge: 'rgba(255,255,255,.45)' },
+};
+function drawFloor(g, type, R, def) {
+  const T = FLOORS[type] || FLOORS.moquette;
+  g.fillStyle = T.base; g.fillRect(0, 0, W, BGH);
+  if (type === 'moquette') {            // carpet tiles: the fibre goes one way on a tile, the other way on the next
+    const s = 60;
+    for (let y = 0; y < BGH; y += s) for (let x = 0; x < W; x += s) {
+      const alt = ((x + y) / s) % 2 === 0;
+      g.fillStyle = alt ? T.alt : T.base; g.fillRect(x, y, s, s);
+      g.strokeStyle = T.fibre; g.lineWidth = 1; g.beginPath();
+      for (let k = 4; k < s; k += 4) { if (alt) { g.moveTo(x + 2, y + k); g.lineTo(x + s - 2, y + k); } else { g.moveTo(x + k, y + 2); g.lineTo(x + k, y + s - 2); } }
+      g.stroke(); g.strokeStyle = T.seam; g.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
+    }
+    for (let i = 0; i < 1400; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.07)'; g.fillRect(R() * W, R() * BGH, 1.6, 1.6); }
+  } else if (type === 'plancher') {     // raised floor: square tiles, bevelled, one in three perforated (cold air)
+    const s = 60;
+    for (let y = 0; y < BGH; y += s) for (let x = 0; x < W; x += s) {
+      g.fillStyle = T.hi; g.fillRect(x, y, s, 2); g.fillRect(x, y, 2, s);
+      g.fillStyle = T.lo; g.fillRect(x, y + s - 2, s, 2); g.fillRect(x + s - 2, y, 2, s);
+      if (((x / s) + (y / s) * 2) % 3 === 0) { g.fillStyle = T.hole; for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) g.fillRect(x + 9 + i * 6.5, y + 9 + j * 6.5, 2.4, 2.4); }
+      g.fillStyle = 'rgba(0,0,0,.3)'; for (const [cx, cy] of [[5, 5], [s - 5, 5], [5, s - 5], [s - 5, s - 5]]) { g.beginPath(); g.arc(x + cx, y + cy, 1.6, 0, TAU); g.fill(); }
+    }
+  } else if (type === 'entrepot') {     // concrete: mottled, expansion joints, a few stains
+    for (let i = 0; i < 160; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'; g.beginPath(); g.arc(R() * W, R() * BGH, 10 + R() * 40, 0, TAU); g.fill(); }
+    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1.5;
+    for (let y = 0; y < BGH; y += 160) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (const x of [100, 380]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, BGH); g.stroke(); }
+    for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(40,36,30,.12)'; g.beginPath(); g.ellipse(R() * W, R() * BGH, 8 + R() * 18, 5 + R() * 10, R() * 3, 0, TAU); g.fill(); }
+  } else if (type === 'carrelage') {    // cafeteria tiles with grout
+    const s = 40;
+    for (let y = 0; y < BGH; y += s) for (let x = 0; x < W; x += s) { g.fillStyle = ((x + y) / s) % 2 ? T.alt : T.base; g.fillRect(x, y, s, s); }
+    g.strokeStyle = T.grout; g.lineWidth = 1.5;
+    for (let y = 0; y <= BGH; y += s) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (let x = 0; x <= W; x += s) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, BGH); g.stroke(); }
+  } else if (type === 'ciel') {         // the cloud: soft sky with clouds
+    for (let i = 0; i < 26; i++) { const x = R() * W, y = R() * BGH, r = 18 + R() * 30; g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.arc(x + r, y + 6, r * 0.8, 0, TAU); g.arc(x - r, y + 7, r * 0.7, 0, TAU); g.fill(); }
+  }
+  if (def.corridor === false) return;
+  // central aisle (lighter), with its edges and dashed centre line
+  g.fillStyle = T.corridor; g.fillRect(200, 0, 80, BGH);
+  g.fillStyle = T.edge; g.fillRect(198, 0, 3, BGH); g.fillRect(279, 0, 3, BGH);
+  if (type === 'entrepot') { g.fillStyle = '#D9B21E'; g.fillRect(204, 0, 4, BGH); g.fillRect(272, 0, 4, BGH); }   // painted lane lines
+  g.fillStyle = def.line || C.jaune; for (let y = 0; y < BGH; y += 40) g.fillRect(238, y, 4, 22);
 }
 const BG_THEME = 'beton';   // floor palette in use (preview: window.__hdsBgTheme)
 
@@ -6097,6 +6154,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 58,
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF5F7', floorAlt: '#F4EAEF',
     plan: [['cartons', 'master'], ['stock', 'cartons'], ['bureaux', 'stock'], ['master', 'cartons'], ['cartons', 'bureaux'], ['stock', 'master']],
     signs: [['DÉBALLAGE ↑', 110, '#B8864B'], ['CLONAGE EN COURS…', 520, '#CC3366'], ['DEMAIN 8H : BIENVENUE !', 960], ['↑ ENCORE 8 PC', 1330, '#CC3366']],
@@ -6365,6 +6423,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 52,
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF5F7', floorAlt: '#EFE6F2',
     corridor: '#E8F3FA', line: '#FBC303',
     plan: [['rangee', 'calendrier'], ['rails', 'rangee'], ['rack', 'chariots'], ['rangee', 'rails'], ['chariots', 'rangee'], ['rails', 'rack']],
@@ -7325,6 +7384,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 52,
   bg: {
+    floorType: 'plancher',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF5F7', floorAlt: '#F1E8F2',
     plan: [['baie', 'poste'], ['i', 'ecran'], ['chantier', 'm'], ['poste', 'baie'], ['ecran', 'c'], ['i', 'chantier']],
     signs: [['HORS LIGNE', 110, '#CC3366'], ['CÂBLE COUPÉ ?', 590], ['AUCUN RÉSEAU', 1070, '#CC3366']],
@@ -7873,6 +7933,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 58,
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF5F7', floorAlt: '#F1E6DA',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['cartons', 'monte'], ['_', 'plan'], ['cables', 'cartons'], ['monte', '_'], ['plan', 'cables'], ['cartons', 'plan']],
@@ -8946,6 +9007,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 58,
   bg: {
+    floorType: 'plancher',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F4F7FA', floorAlt: '#E7EEF5',
     corridor: '#E3F1FB', line: '#2F6FE0',
     plan: [['baie', 'baie'], ['thermo', 'chemin'], ['baie', 'clim'], ['chemin', 'baie'], ['clim', 'thermo'], ['baie', 'chemin']],
@@ -9237,6 +9299,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 62,
   bg: {
+    floorType: 'carrelage',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF7F2', floorAlt: '#F1EBE3',
     corridor: '#FFF4D6', line: '#CC3366',
     plan: [['copieuse', 'ramettes'], ['toner', 'bac2'], ['ramettes', 'copieuse'], ['bac2', 'toner'], ['copieuse', 'bac2'], ['toner', 'ramettes']],
@@ -9550,6 +9613,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 58,
   bg: {
+    floorType: 'plancher',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F4F7FB', floorAlt: '#E9EFF7',
     corridor: '#E3F0FF', line: '#2F6FE0',
     plan: [['baie', 'panneau'], ['spaghetti', 'switchs'], ['etiquette', 'baie'], ['wifi', 'spaghetti'], ['panneau', 'etiquette'], ['switchs', 'wifi']],
@@ -10531,6 +10595,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 62,
   bg: {
+    floorType: 'ciel',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F3F8FF', floorAlt: '#E8F1FC',
     corridor: '#FFFFFF', line: '#9FC1FF',
     plan: [['ile', 'nuage'], ['jauge', 'ile'], ['nuage', 'sync'], ['ile', 'jauge'], ['sync', 'ile'], ['nuage', 'jauge']],
@@ -11850,6 +11915,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 66,
   bg: {
+    floorType: 'plancher',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F3F7FC', floorAlt: '#E6EEF8',
     corridor: '#DDEBFF', line: '#00B7D5',
     plan: [['rack', 'fibre'], ['compteur', 'rack'], ['froid', 'noc'], ['rack', 'onduleur'], ['fibre', 'compteur'], ['noc', 'froid']],
@@ -12217,6 +12283,7 @@ HDS.registerLevel({
     rings: ['desk', 'mobile', 'notif', 'busy', 'hold'],
   },
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF7F2', floorAlt: '#F2EBDF',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['quai', 'cartons'], ['bons', '_'], ['cartons', 'quai'], ['_', 'bons'], ['quai', 'cartons'], ['bons', 'quai']],
@@ -12410,6 +12477,7 @@ HDS.registerLevel({
     rings: ['desk', 'bell', 'notif', 'vibrate'],
   },
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F6F4F8', floorAlt: '#ECE7F0',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['etagere', 'tiroir'], ['bacs', '_'], ['tiroir', 'etagere'], ['_', 'bacs'], ['etagere', 'tiroir'], ['bacs', 'etagere']],
@@ -13546,6 +13614,7 @@ HDS.registerLevel({
     rings: ['bell', 'desk', 'busy', 'dtmf'],
   },
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F5F6F2', floorAlt: '#E9EBE2',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['benne', 'musee'], ['_', 'serveurMystere'], ['musee', 'benne'], ['serveurMystere', '_'], ['benne', 'serveurMystere'], ['musee', 'benne']],
@@ -13734,6 +13803,7 @@ HDS.registerLevel({
     rings: ['desk', 'mobile', 'notif', 'busy', 'vibrate'],
   },
   bg: {
+    floorType: 'carrelage',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF6F1', floorAlt: '#F1E7DB',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['machine', 'detente'], ['_', 'file'], ['detente', 'machine'], ['file', '_'], ['machine', 'file'], ['detente', 'machine']],

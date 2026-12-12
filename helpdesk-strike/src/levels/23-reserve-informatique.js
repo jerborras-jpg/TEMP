@@ -31,6 +31,7 @@ HDS.registerLevel({
     rings: ['desk', 'bell', 'notif', 'vibrate'],
   },
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F6F4F8', floorAlt: '#ECE7F0',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['etagere', 'tiroir'], ['bacs', '_'], ['tiroir', 'etagere'], ['_', 'bacs'], ['etagere', 'tiroir'], ['bacs', 'etagere']],

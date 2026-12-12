@@ -34,6 +34,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 58,
   bg: {
+    floorType: 'plancher',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F4F7FB', floorAlt: '#E9EFF7',
     corridor: '#E3F0FF', line: '#2F6FE0',
     plan: [['baie', 'panneau'], ['spaghetti', 'switchs'], ['etiquette', 'baie'], ['wifi', 'spaghetti'], ['panneau', 'etiquette'], ['switchs', 'wifi']],

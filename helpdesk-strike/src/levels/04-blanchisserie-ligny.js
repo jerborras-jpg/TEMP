@@ -11,6 +11,7 @@ HDS.registerLevel({
   },
   scrollSpeed: 52,
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF5F7', floorAlt: '#EFE6F2',
     corridor: '#E8F3FA', line: '#FBC303',
     plan: [['rangee', 'calendrier'], ['rails', 'rangee'], ['rack', 'chariots'], ['rangee', 'rails'], ['chariots', 'rangee'], ['rails', 'rack']],

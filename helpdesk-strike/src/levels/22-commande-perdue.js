@@ -32,6 +32,7 @@ HDS.registerLevel({
     rings: ['desk', 'mobile', 'notif', 'busy', 'hold'],
   },
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#FAF7F2', floorAlt: '#F2EBDF',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['quai', 'cartons'], ['bons', '_'], ['cartons', 'quai'], ['_', 'bons'], ['quai', 'cartons'], ['bons', 'quai']],

@@ -28,6 +28,7 @@ HDS.registerLevel({
     rings: ['bell', 'desk', 'busy', 'dtmf'],
   },
   bg: {
+    floorType: 'entrepot',   // sol réel (voir FLOORS dans engine.html)
     floor: '#F5F6F2', floorAlt: '#E9EBE2',
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['benne', 'musee'], ['_', 'serveurMystere'], ['musee', 'benne'], ['serveurMystere', '_'], ['benne', 'serveurMystere'], ['musee', 'benne']],
