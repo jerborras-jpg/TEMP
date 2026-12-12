@@ -217,6 +217,7 @@ HDS.registerLevel({
   },
   warning: ['⚠ MAÎTRE PROXMOX ARRIVE ⚠', '16h59 : « Avant de partir… on migre tout le cluster ? »'],
   boss: {
+    roam: false,   // le boss final garde son déplacement d'origine, en haut de l'écran
     name: 'MAÎTRE PROXMOX',
     quote: 'Une VM qui plante ? Je la restaure avant qu’elle tombe.',
     intro: ['MAÎTRE PROXMOX', 'Boss final · 3 nœuds · quorum : OK'],

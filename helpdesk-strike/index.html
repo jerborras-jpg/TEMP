@@ -2438,6 +2438,33 @@ function spawnBoss() {
   const intro = d.intro || [d.name, ''];
   banner(intro[0], intro[1], C.rose, 3.5);
 }
+/* Bosses roam the whole screen: they cruise from one point to another, and now and then (more often in the
+   later phases) they warn « ! » for a moment, then dive at the player and climb back. During a beam they go back up. */
+function bossRoam(b, dt) {
+  const d = b.d, m = b.mem.roam || (b.mem.roam = { mode: 'cruise', wx: b.x, wy: b.ty, t: 0, dashCd: rand(5, 7) }), hw = Math.min(200, (d.hit && d.hit.w) || 125) * 0.9;
+  const top = 96 + ((d.hit && d.hit.top) || 60) * 0.4, low = H * 0.6, sp = (d.roamSpeed || 1) * (b.phase === 3 ? 175 : b.phase === 2 ? 150 : 125);
+  const goTo = (x, y, v) => { const dx = x - b.x, dy = y - b.y, dd = Math.hypot(dx, dy); if (dd > 1) { const k = Math.min(dd, v * dt) / dd; b.x += dx * k; b.y += dy * k; } return dd < 8; };
+  m.t += dt;
+  if (b.beam) { b.x += (clamp(b.beam.x, hw, W - hw) - b.x) * Math.min(1, dt * 5); b.y += (b.ty - b.y) * Math.min(1, dt * 3); m.mode = 'cruise'; m.wx = b.x; m.wy = b.ty; return; }
+  if (m.mode === 'cruise') {
+    if (goTo(m.wx, m.wy, sp)) { m.wx = rand(hw + 10, W - hw - 10); m.wy = rand(top, low); }
+    b.y += Math.sin(b.t * 2.2) * 0.4;
+    if ((m.dashCd -= dt) <= 0 && player && !player.dead) { m.mode = 'warn'; m.t = 0; bossSay(pick(['Bouge pas !', 'J’arrive !', 'Attention, je descends !', 'Un petit point, en face à face ?'])); }
+  } else if (m.mode === 'warn') {   // 0.7 s telegraph: the boss shakes and flashes before diving
+    b.x += Math.sin(b.t * 60) * 1.2; if (Math.floor(b.t * 12) % 2) b.flash = 0.05;
+    if (m.t > 0.7) { m.mode = 'dash'; m.t = 0; m.dx = clamp(player.x, hw, W - hw); m.dy = Math.min(H * 0.8, player.y - 40); SFX.whoosh(); }
+  } else if (m.mode === 'dash') {
+    if (goTo(m.dx, m.dy, 430 * (d.roamSpeed || 1)) || m.t > 1.6) { m.mode = 'back'; m.t = 0; }
+  } else if (m.mode === 'back') {
+    if (goTo(m.wx = clamp(b.x, hw, W - hw), b.ty, 220) || m.t > 2.5) { m.mode = 'cruise'; m.dashCd = b.phase === 3 ? rand(3.5, 5) : b.phase === 2 ? rand(4.5, 6.5) : rand(6, 8); m.wx = rand(hw + 10, W - hw - 10); m.wy = rand(top, low); }
+  }
+  b.y = clamp(b.y, 70, H * 0.82);
+}
+function drawBossWarn(b) {   // the « ! » above a boss about to dive
+  const m = b.mem.roam; if (!m || m.mode !== 'warn') return;
+  const top = ((b.d.hit && b.d.hit.top) || 60) + 26;
+  txt('!', b.x, b.y - top, 34 + Math.sin(b.t * 20) * 4, '#fff', { font: F_TITLE, weight: 400, strokeColor: '#E03030', lw: 8 });
+}
 function bossSay(s) { if (!boss) return; boss.say = s; boss.sayT = 3.2; boss.sayCd = rand(6, 9); SFX.grumble(); }
 function bossTurrets(b) { return (b.d.turrets || [[-100, 16], [100, 16]]).map(([dx, dy]) => [b.x + dx, b.y + dy]); }
 function updateBoss(dt) {
@@ -2468,12 +2495,12 @@ function updateBoss(dt) {
   }
   // déplacement (personnalisable avec d.move(b, dt, api))
   if (d.move && !b.beam) { try { d.move(b, dt, api); } catch (err) { console.error(err); d.move = null; } }
-  else {
+  else if (d.roam === false) {   // old behaviour (final boss): sways across the top of the screen
     if (b.beam) b.tx = clamp(b.beam.x, 150, W - 150);  // the boss follows the beam without leaving the screen
     else { b.mt += dt; b.tx = W / 2 + Math.sin(b.mt * 0.55) * (b.phase === 3 ? 140 : 115) * (d.sway || 1); }
     b.x += (b.tx - b.x) * Math.min(1, dt * (b.beam ? 5 : 2));
     b.y = b.ty + Math.sin(b.t * 1.3) * 14;
-  }
+  } else bossRoam(b, dt);
 
   { const hw = Math.min(200, (d.hit && d.hit.w) || 125) * 0.9; b.x = clamp(b.x, hw, W - hw); }  // stays on screen
   const ph = b.hp / b.maxHp > 0.66 ? 1 : b.hp / b.maxHp > 0.33 ? 2 : 3;
@@ -5009,7 +5036,7 @@ function renderPlay() {
   for (const k of pickups) drawPickup(k);
   if (L && L.drawUnder) { try { L.drawUnder(ctx, api); } catch (err) { console.error(err); L.drawUnder = null; } }
   for (const e of enemies) if (!e.ground) drawEnemy(e);
-  if (boss) { drawBeam(boss); drawBoss(boss); }
+  if (boss) { drawBeam(boss); drawBoss(boss); drawBossWarn(boss); }
   drawGearFx();
   for (const b of pBullets) if (b.tracer) drawTracer(b); else if (b.lbolt) drawSprAt(boltSprite(b.lbolt), b); else if (b.msl) drawSprAt(mslSprite(b.msl), b); else emoji(b.em, b.x, b.y, b.size || 20, b.rot);
   for (const b of eBullets) {
@@ -14938,6 +14965,7 @@ HDS.registerLevel({
   },
   warning: ['⚠ MAÎTRE PROXMOX ARRIVE ⚠', '16h59 : « Avant de partir… on migre tout le cluster ? »'],
   boss: {
+    roam: false,   // le boss final garde son déplacement d'origine, en haut de l'écran
     name: 'MAÎTRE PROXMOX',
     quote: 'Une VM qui plante ? Je la restaure avant qu’elle tombe.',
     intro: ['MAÎTRE PROXMOX', 'Boss final · 3 nœuds · quorum : OK'],
