@@ -731,6 +731,7 @@ const PICKS = {
   bomb:    { em:'💣', w:12, msg:'+1 SUPER BOMBE' },
   life:    { em:'🍕', w:8,  msg:'PIZZA ! +1 PATIENCE' },
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
+  auto:    { em:'⚙️', w:0, msg:'AUTOMATISATION LANCÉE !' },   // dropped by levels only (api.dropPickup(x, y, 'auto'))
   fibre:   { em:'🔆', w:6, msg:'FIBRE OPTIQUE ! Lasers 10 s' },
   missile: { em:'🚀', w:6, msg:'MISSILES AIR-AIR ! 10 s' },
   clone:   { em:'💽', w:6, msg:'SAUVEGARDE AUTO ! 2 clones 10 s' },
@@ -1442,7 +1443,7 @@ function startLevel(idx) {
   boss = null; levelTime = 0; shake = 0; flashFx = null; bombFx = null; warnT = 0; events = []; reinfT = 0; typeSeen = {}; groundT = 6; wrecks = [];
   stats = { kills: 0, blocked: 0, bombs: 0, hits: 0 };
   levelStartScore = score;
-  panicReset(); Voice.stop(); glpi = null; rushNow = 0;
+  panicReset(); Voice.stop(); glpi = null; autoScan = null; rushNow = 0;
   Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, fibre: 0, missile: 0, clone: 0, surge: 0, arcs: [], dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
   buildBg(L.bg); resetSheets();
   try { L.script(api); } catch (err) { console.error('Erreur dans le script du niveau', L.id, err); }
@@ -2022,6 +2023,34 @@ function updateEnemies(dt) {
   }
   enemies = enemies.filter(e => !e.gone && !e.dead);
 }
+/* « Automatisation » (pickup 'auto', dropped by some levels): a deployment script sweeps the screen from bottom
+   to top; every enemy it crosses is patched (heavy damage), except the ones the automation cannot reach
+   (d.noAuto: « GPO non appliquée »). */
+let autoScan = null;
+function startAuto() { autoScan = { y: H + 20, hit: new Set(), ok: 0, ko: 0 }; tone(330, 0.9, 'sawtooth', 0.03, 900); }
+function updateAuto(dt) {
+  const a = autoScan; if (!a) return;
+  a.y -= 560 * dt;
+  for (const e of enemies) {
+    if (e.dead || a.hit.has(e) || Math.abs(e.y - a.y) > 22) continue;
+    a.hit.add(e);
+    if (e.d.noAuto) { a.ko++; if (a.ko <= 3) floater(e.x, e.y - 20, 'GPO non appliquée !', '#E03030', 12); continue; }
+    a.ok++; damageEnemy(e, 6); if (a.ok <= 4) floater(e.x, e.y - 20, 'Patché ✔', '#1E9E57', 12);
+  }
+  if (boss && !boss.dying && !a.hit.has('boss') && Math.abs(boss.y - a.y) < 40) { a.hit.add('boss'); damageBoss(8); }
+  if (a.y < -30) {
+    autoScan = null;
+    if (player && !player.dead) floater(player.x, player.y - 60, `Automatisation : ${a.ok} patché${a.ok > 1 ? 's' : ''}${a.ko ? ` · ${a.ko} en échec (GPO)` : ''}`, C.prune, 12);
+  }
+}
+function drawAuto() {
+  const a = autoScan; if (!a) return;
+  const g = ctx.createLinearGradient(0, a.y - 26, 0, a.y + 26);
+  g.addColorStop(0, 'rgba(61,220,132,0)'); g.addColorStop(0.5, 'rgba(61,220,132,.55)'); g.addColorStop(1, 'rgba(61,220,132,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, a.y - 26, W, 52);
+  ctx.fillStyle = '#E9FFF1'; ctx.fillRect(0, a.y - 1.5, W, 3);
+  txt('⚙️ DÉPLOIEMENT DU CORRECTIF…', W / 2, a.y - 14, 11, '#1E9E57', { strokeColor: '#fff', lw: 3 });
+}
 function damageEnemy(e, n) {
   if (e.dead) return;
   e.hp -= n; e.flash = 0.08;
@@ -2573,12 +2602,13 @@ function applyPickup(type, k) {
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
   if (type === 'life') p.lives = Math.min(5 + EXTRA_LIVES, p.lives + 1);
   if (type === 'glpi') startGlpi();
+  if (type === 'auto') startAuto();
   if (type === 'fibre') { p.fibre = 10; shake = Math.max(shake, 0.25); }
   if (type === 'missile') p.missile = 10;
   if (type === 'clone') p.clone = 10;
   if (type === 'surge') { p.surge = 10; shake = Math.max(shake, 0.2); }
   addPts(100);
-  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn, clone: SFX.cloneOn, surge: SFX.surgeOn })[type]();
+  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, auto: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn, clone: SFX.cloneOn, surge: SFX.surgeOn })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
 /* =====================================================================
@@ -4108,6 +4138,7 @@ function update(dt) {
   updatePlayer(dt);
   gearUpdate(dt);
   updateGlpi(dt);
+  updateAuto(dt);
   updateBomb(dt);
   updateEnemies(dt);
   updateBoss(dt);
@@ -4888,6 +4919,7 @@ function drawPickup(k) {
   ctx.strokeStyle = C.prune; ctx.lineWidth = 2.5; ctx.stroke();
   emoji(info.em, k.x, k.y, 24 * pulse);
   if (k.type === 'glpi') txt('GLPI', k.x, k.y + 22, 9, C.prune, { strokeColor: '#fff', lw: 3 });
+  if (k.type === 'auto') txt('AUTOMATISATION', k.x, k.y + 22, 9, '#1E9E57', { strokeColor: '#fff', lw: 3 });
 }
 
 function renderPlay() {
@@ -4917,6 +4949,7 @@ function renderPlay() {
   if (!p.dead) drawSatellites(p.x, p.y, p.scale || 1, p.plane, 'front');
   if (!p.dead && (p.surge > 0 || (p.arcs && p.arcs.length))) drawSurge(p);
   drawGlpi(p);
+  drawAuto();
   if (!p.dead && p.shield > 0) drawShield(p);
   drawBlasts();
   for (const q of particles) {

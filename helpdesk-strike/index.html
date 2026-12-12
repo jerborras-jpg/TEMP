@@ -731,6 +731,7 @@ const PICKS = {
   bomb:    { em:'💣', w:12, msg:'+1 SUPER BOMBE' },
   life:    { em:'🍕', w:8,  msg:'PIZZA ! +1 PATIENCE' },
   glpi:    { em:'🗃️', w:18, msg:'GLPI ACTIVÉ' },
+  auto:    { em:'⚙️', w:0, msg:'AUTOMATISATION LANCÉE !' },   // dropped by levels only (api.dropPickup(x, y, 'auto'))
   fibre:   { em:'🔆', w:6, msg:'FIBRE OPTIQUE ! Lasers 10 s' },
   missile: { em:'🚀', w:6, msg:'MISSILES AIR-AIR ! 10 s' },
   clone:   { em:'💽', w:6, msg:'SAUVEGARDE AUTO ! 2 clones 10 s' },
@@ -807,7 +808,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.20', GAME_BUILD = '12/12/2026';
+const GAME_VERSION = '5.21', GAME_BUILD = '12/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -1442,7 +1443,7 @@ function startLevel(idx) {
   boss = null; levelTime = 0; shake = 0; flashFx = null; bombFx = null; warnT = 0; events = []; reinfT = 0; typeSeen = {}; groundT = 6; wrecks = [];
   stats = { kills: 0, blocked: 0, bombs: 0, hits: 0 };
   levelStartScore = score;
-  panicReset(); Voice.stop(); glpi = null; rushNow = 0;
+  panicReset(); Voice.stop(); glpi = null; autoScan = null; rushNow = 0;
   Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, fibre: 0, missile: 0, clone: 0, surge: 0, arcs: [], dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
   buildBg(L.bg); resetSheets();
   try { L.script(api); } catch (err) { console.error('Erreur dans le script du niveau', L.id, err); }
@@ -2022,6 +2023,34 @@ function updateEnemies(dt) {
   }
   enemies = enemies.filter(e => !e.gone && !e.dead);
 }
+/* « Automatisation » (pickup 'auto', dropped by some levels): a deployment script sweeps the screen from bottom
+   to top; every enemy it crosses is patched (heavy damage), except the ones the automation cannot reach
+   (d.noAuto: « GPO non appliquée »). */
+let autoScan = null;
+function startAuto() { autoScan = { y: H + 20, hit: new Set(), ok: 0, ko: 0 }; tone(330, 0.9, 'sawtooth', 0.03, 900); }
+function updateAuto(dt) {
+  const a = autoScan; if (!a) return;
+  a.y -= 560 * dt;
+  for (const e of enemies) {
+    if (e.dead || a.hit.has(e) || Math.abs(e.y - a.y) > 22) continue;
+    a.hit.add(e);
+    if (e.d.noAuto) { a.ko++; if (a.ko <= 3) floater(e.x, e.y - 20, 'GPO non appliquée !', '#E03030', 12); continue; }
+    a.ok++; damageEnemy(e, 6); if (a.ok <= 4) floater(e.x, e.y - 20, 'Patché ✔', '#1E9E57', 12);
+  }
+  if (boss && !boss.dying && !a.hit.has('boss') && Math.abs(boss.y - a.y) < 40) { a.hit.add('boss'); damageBoss(8); }
+  if (a.y < -30) {
+    autoScan = null;
+    if (player && !player.dead) floater(player.x, player.y - 60, `Automatisation : ${a.ok} patché${a.ok > 1 ? 's' : ''}${a.ko ? ` · ${a.ko} en échec (GPO)` : ''}`, C.prune, 12);
+  }
+}
+function drawAuto() {
+  const a = autoScan; if (!a) return;
+  const g = ctx.createLinearGradient(0, a.y - 26, 0, a.y + 26);
+  g.addColorStop(0, 'rgba(61,220,132,0)'); g.addColorStop(0.5, 'rgba(61,220,132,.55)'); g.addColorStop(1, 'rgba(61,220,132,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, a.y - 26, W, 52);
+  ctx.fillStyle = '#E9FFF1'; ctx.fillRect(0, a.y - 1.5, W, 3);
+  txt('⚙️ DÉPLOIEMENT DU CORRECTIF…', W / 2, a.y - 14, 11, '#1E9E57', { strokeColor: '#fff', lw: 3 });
+}
 function damageEnemy(e, n) {
   if (e.dead) return;
   e.hp -= n; e.flash = 0.08;
@@ -2573,12 +2602,13 @@ function applyPickup(type, k) {
   if (type === 'bomb') p.bombs = Math.min(5, p.bombs + 1);
   if (type === 'life') p.lives = Math.min(5 + EXTRA_LIVES, p.lives + 1);
   if (type === 'glpi') startGlpi();
+  if (type === 'auto') startAuto();
   if (type === 'fibre') { p.fibre = 10; shake = Math.max(shake, 0.25); }
   if (type === 'missile') p.missile = 10;
   if (type === 'clone') p.clone = 10;
   if (type === 'surge') { p.surge = 10; shake = Math.max(shake, 0.2); }
   addPts(100);
-  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn, clone: SFX.cloneOn, surge: SFX.surgeOn })[type]();
+  ({ weapon: SFX.powerup, coffee: SFX.slurp, battery: SFX.battery, bomb: SFX.bombUp, life: SFX.yum, glpi: SFX.glpi, auto: SFX.glpi, fibre: SFX.fibreOn, missile: SFX.lockOn, clone: SFX.cloneOn, surge: SFX.surgeOn })[type]();
   floater(p.x, p.y - 46, msg, C.prune, 14);
 }
 /* =====================================================================
@@ -4108,6 +4138,7 @@ function update(dt) {
   updatePlayer(dt);
   gearUpdate(dt);
   updateGlpi(dt);
+  updateAuto(dt);
   updateBomb(dt);
   updateEnemies(dt);
   updateBoss(dt);
@@ -4888,6 +4919,7 @@ function drawPickup(k) {
   ctx.strokeStyle = C.prune; ctx.lineWidth = 2.5; ctx.stroke();
   emoji(info.em, k.x, k.y, 24 * pulse);
   if (k.type === 'glpi') txt('GLPI', k.x, k.y + 22, 9, C.prune, { strokeColor: '#fff', lw: 3 });
+  if (k.type === 'auto') txt('AUTOMATISATION', k.x, k.y + 22, 9, '#1E9E57', { strokeColor: '#fff', lw: 3 });
 }
 
 function renderPlay() {
@@ -4917,6 +4949,7 @@ function renderPlay() {
   if (!p.dead) drawSatellites(p.x, p.y, p.scale || 1, p.plane, 'front');
   if (!p.dead && (p.surge > 0 || (p.arcs && p.arcs.length))) drawSurge(p);
   drawGlpi(p);
+  drawAuto();
   if (!p.dead && p.shield > 0) drawShield(p);
   drawBlasts();
   for (const q of particles) {
@@ -6535,24 +6568,43 @@ HDS.registerLevel({
 <script>/* ---- 04-cve-patch-urgence.js ---- */
 (() => {
 'use strict';
-/* Niveau 4 — Mercredi 8 h 02 : TeamViewer vient de publier une CVE critique. Patch en urgence de TOUS les postes clients.
+/* Niveau 4 — Mercredi 8 h 02, à la blanchisserie : TeamViewer vient de publier une CVE critique. Patch en urgence de TOUS les postes
+   clients ; les GPO ne s'appliquent pas, il faut lancer les automatisations (bonus ⚙️).
    (Même rythme, même durée et même barème que l'ancien niveau 4, pour que les limites du serveur de scores restent valables.) */
 HDS.registerLevel({
   id: 4,
-  name: 'Mercredi : CVE critique, patch en urgence !',
+  name: 'Mercredi : la blanchisserie à patcher en urgence !',
   clock: { day: 'MER', from: 8 * 60 + 2, to: 12 * 60 },
   bossAt: 90,
   // panic before the boss: phones and shouting users (voices)
   panic: {
     lines: ["Il faut redémarrer MAINTENANT ?", "J'ai cliqué sur « Plus tard », c'est grave ?", "Mon PC installe des mises à jour depuis une heure !",
-      "C'est quoi, une CVE ?", "Je suis en télétravail, ça compte ?", "On m'a toujours dit de ne jamais éteindre !", "Il est à 99 % depuis 20 minutes !"],
+      "C'est quoi, une CVE ?", "Je suis en télétravail, ça compte ?", "On m'a toujours dit de ne jamais éteindre !", "Il est à 99 % depuis 20 minutes !", "La GPO ? Quelle GPO ?", "Les machines à laver aussi, il faut les patcher ?"],
     rings: ["bell", "desk", "busy", "dtmf", "notif"],
   },
   scrollSpeed: 52,
   bg: {
     line: '#E03030',
-    plan: [['soc', 'i'], ['i', 'helpdesk'], ['vides', 'i'], ['i', 'soc'], ['helpdesk', 'm'], ['i', 'vides']],
+    plan: [['machines', 'soc'], ['i', 'helpdesk'], ['vides', 'machines'], ['machines', 'i'], ['helpdesk', 'm'], ['soc', 'machines']],
     props: {
+      machines(g, x, y, h) {   // la salle des machines de la blanchisserie : lave-linge industriels (vus de dessus)
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'tile', name: 'SALLE DES MACHINES', col: h.C.prune, top: 12, h: 206 });
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 3; c++) {
+            const mx = x + 12 + c * 52, my = y + 30 + r * 96;
+            g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(mx + 3, my + 4, 48, 80, 6); g.fill();
+            g.fillStyle = '#F4F5F7'; g.strokeStyle = '#8A8F99'; g.lineWidth = 2; h.rr(mx, my, 48, 80, 6); g.fill(); g.stroke();
+            g.fillStyle = '#D9DCE1'; g.fillRect(mx + 2, my + 2, 44, 14);                                   // bandeau de commandes
+            g.fillStyle = '#FBC303'; g.fillRect(mx + 6, my + 6, 14, 5);
+            g.fillStyle = '#CC3366'; g.beginPath(); g.arc(mx + 36, my + 9, 3.5, 0, h.TAU); g.fill();
+            g.fillStyle = '#CFE8F7'; g.strokeStyle = '#7C828C'; g.lineWidth = 3;
+            g.beginPath(); g.arc(mx + 24, my + 48, 18, 0, h.TAU); g.fill(); g.stroke();                     // hublot
+            g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); g.arc(mx + 24, my + 48, 12, 3.6, 4.7); g.stroke();
+            if ((r + c) % 2 === 0) h.em('🧦', mx + 24, my + 50, 13);
+          }
+        }
+      },
       // La salle de crise sécurité : mur d'écrans rouges, table, portables ouverts
       soc(g, x, y, h) {
         g.fillStyle = '#000'; g.globalAlpha = 1;
@@ -6578,10 +6630,10 @@ HDS.registerLevel({
         h.room(x, y, { floor: 'carpet', name: 'HELPDESK', col: h.C.prune });
         g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 22, y + 26, 136, 64);
         g.fillStyle = '#F7F7F9'; g.strokeStyle = '#8A8F99'; g.lineWidth = 2; h.rr(x + 18, y + 22, 136, 64, 4); g.fill(); g.stroke();   // tableau blanc
-        h.label('POSTES PATCHÉS', x + 86, y + 34, h.C.prune, 10);
+        h.label('POSTES PATCHÉS · GPO', x + 86, y + 34, h.C.prune, 10);
         g.fillStyle = '#DDE1E6'; h.rr(x + 28, y + 46, 116, 14, 4); g.fill();
         g.fillStyle = '#3DDC84'; h.rr(x + 28, y + 46, 26, 14, 4); g.fill();
-        h.label('37 / 412', x + 86, y + 72, '#E03030', 12);
+        h.label('9 / 64 · GPO : 0', x + 86, y + 72, '#E03030', 12);
         h.desk(x + 6, y + 112, false); h.desk(x + 92, y + 112, false);
         g.fillStyle = '#000'; g.globalAlpha = 1;
         h.em('⚠️', x + 45, y + 104, 14); h.em('🔄', x + 131, y + 104, 14);
@@ -6605,7 +6657,7 @@ HDS.registerLevel({
         h.floorLabel('« en TT jusqu’à lundi »', x + 88, y + 214, '#CC3366', 9);
       },
     },
-    signs: [['CVE CRITIQUE ↑', 110, '#E03030'], ['PATCH EN COURS…', 480], ['NE PAS ÉTEINDRE', 800, '#CC3366'], ['REDÉMARRAGE REQUIS', 1130]],
+    signs: [['BLANCHISSERIE ↑', 110], ['PATCH EN COURS…', 480, '#E03030'], ['GPO : 0 APPLIQUÉE', 800, '#CC3366'], ['REDÉMARRAGE REQUIS', 1130]],
   },
   music: {   // tense, urgent: D minor, fast arpeggio and an alarm-like lead
     bpm: 142, swing: 0,
@@ -6623,6 +6675,13 @@ HDS.registerLevel({
   },
   bossMusic: 'boss',
   enemies: {
+    gpo: {
+      name: 'La GPO qui ne s’applique pas', em: '📜', hp: 4, size: 42, score: 250, col: '#3B6FD6', atk: 'gpo', cd: [1.8, 2.6],
+      noChair: true, noAuto: true, voice: 0.8,   // noAuto : l'automatisation ne l'atteint pas, il faut la régler à la main
+      say: ['« gpupdate /force ? Non. »', '« Je m’appliquerai au prochain redémarrage. Peut-être. »', '« Filtrage de sécurité : refusé. »',
+        '« Je suis liée à la mauvaise OU. »', '« Résultat : 0 poste. Tout va bien. »'],
+      kill: ['GPO appliquée (enfin)', 'gpupdate réussi', 'Stratégie à jour'],
+    },
     portable: {
       name: 'Le Portable en Télétravail', em: '💻', hp: 7, size: 50, score: 400, col: '#6FA8D6', atk: 'vpn', cd: [1.8, 2.6],
       noChair: true, voice: 0.7,
@@ -6658,6 +6717,10 @@ HDS.registerLevel({
     },
   },
   attacks: {
+    gpo(e, api) {        // la GPO renvoie ses paramètres… qui ne s'appliquent pas
+      api.fan(e.x, e.y + 12, api.aim(e.x, e.y), 3, 0.5, 140, '📜', 20);
+      api.SFX.denied();
+    },
     vpn(e, api) {        // la connexion qui coupe : trois ondes vers le bas
       api.fan(e.x, e.y + 14, Math.PI / 2, 3, 0.55, 150, '📡', 20);
       api.SFX.whoosh();
@@ -6677,34 +6740,36 @@ HDS.registerLevel({
       api.SFX.ring();
     },
   },
-  killLines: ['Patché ✔', 'Redémarré !', 'Mis à jour', 'Faille colmatée', 'Version à jour', 'Correctif appliqué', 'Un de moins sur 412'],
+  killLines: ['Patché ✔', 'Redémarré !', 'Mis à jour', 'Faille colmatée', 'Version à jour', 'Correctif appliqué', 'Un de moins sur 64', 'Automatisé ✔'],
   script(api) {
     const { at, banner, line, vform, stream, loopWave, spawn, W } = api;
-    at(0.3, () => banner('MERCREDI 8H02', 'TeamViewer vient de publier une CVE critique !'));
+    // the automations to launch (⚙️ bonus): a deployment script sweeps the screen and patches what it crosses (not the GPO)
+    for (const t of [24, 47, 68, 82]) at(t, () => api.dropPickup(W * (0.3 + Math.random() * 0.4), -20, 'auto'));
+    at(0.3, () => banner('MERCREDI 8H02 · BLANCHISSERIE', 'TeamViewer vient de publier une CVE critique !'));
     at(3,  () => line('plustard', 5, 'down', { vy: 125 }));
     at(6,  () => stream('plustard', 6, 'L', 90, 0.3, 'swoop'));
     at(9,  () => { spawn('portable', 130, -40, 'hover', { ty: 160, stay: 6 }); spawn('portable', 350, -70, 'hover', { ty: 200, stay: 6 }); });
     at(13, () => stream('cve', 5, 'R', 110, 0.5, 'swoop'));
-    at(17, () => banner('8H50 — PATCH EN URGENCE', 'Tous les postes clients. Tout de suite.'));
+    at(17, () => banner('8H50 — PATCH EN URGENCE', 'Tous les postes de la blanchisserie. Tout de suite.'));
     at(19, () => stream('plustard', 6, 'T', 0, 0.4, 'kamikaze'));
     at(22, () => { spawn('poste', 110, -40, 'hover', { ty: 150, stay: 7 }); spawn('poste', 370, -40, 'hover', { ty: 190, stay: 7, drop: 'weapon' }); });
     at(26, () => vform('plustard', 7, 'down', { vy: 115 }));
-    at(30, () => stream('cve', 5, 'L', 70, 0.5, 'swoop'));
+    at(30, () => stream('gpo', 5, 'L', 70, 0.5, 'swoop'));
     at(33, () => spawn('legacy', W / 2, -60, 'hover', { ty: 150, stay: 9, drop: 'battery' }));
     at(37, () => stream('plustard', 5, 'R', 140, 0.35, 'swoop'));
     at(40, () => { for (let i = 0; i < 4; i++) spawn('portable', 70 + i * 113, -40 - (i % 2) * 50, 'dive', { ty: 150 + (i % 2) * 40 }); });
-    at(44, () => banner('10H15', '« Redémarrer plus tard » cliqué 37 fois'));
+    at(44, () => banner('9H45 — LES GPO NE S’APPLIQUENT PAS', 'gpupdate /force… toujours rien. Lancez les automatisations !'));
     at(46, () => loopWave('poste', 4, 'L'));
-    at(49, () => loopWave('cve', 4, 'R'));
+    at(49, () => loopWave('gpo', 4, 'R'));
     at(52, () => stream('plustard', 8, 'T', 0, 0.3, 'kamikaze'));
     at(55, () => { spawn('legacy', 120, -60, 'hover', { ty: 140, stay: 8, drop: 'weapon' }); spawn('portable', 370, -60, 'hover', { ty: 180, stay: 8, drop: 'bomb' }); });
     at(59, () => line('cve', 5, 'sine', { vy: 85 }));
     at(62, () => stream('poste', 5, 'R', 100, 0.45, 'swoop'));
-    at(65, () => banner('11H20', 'Il reste les portables en télétravail…'));
+    at(65, () => banner('11H20', '« Plus tard » × 37, et les portables en télétravail…'));
     at(67, () => vform('portable', 5, 'down', { vy: 75 }));
     at(70, () => stream('plustard', 10, 'T', 0, 0.25, 'kamikaze'));
     at(73, () => { spawn('legacy', 140, -60, 'hover', { ty: 150, stay: 7 }); spawn('legacy', 340, -60, 'hover', { ty: 190, stay: 7, drop: 'life' }); });
-    at(77, () => { stream('cve', 6, 'L', 70, 0.3, 'swoop'); stream('poste', 6, 'R', 150, 0.3, 'swoop'); });
+    at(77, () => { stream('gpo', 6, 'L', 70, 0.3, 'swoop'); stream('poste', 6, 'R', 150, 0.3, 'swoop'); });
     at(81, () => { for (let i = 0; i < 5; i++) spawn('portable', 60 + i * 90, -40 - (i % 2) * 50, 'dive', { ty: 150 + (i % 2) * 40 }); });
     at(85, () => { line('plustard', 8, 'down', { vy: 150 }); spawn('poste', W / 2, -50, 'hover', { ty: 200, stay: 4, drop: 'coffee' }); });
   },
@@ -6763,9 +6828,9 @@ HDS.registerLevel({
     },
     says: ['Je suis publique depuis ce matin !', 'Tout le monde a cliqué sur « Plus tard » !', 'Le portable du directeur est en veille depuis 2019 !',
       'Patchez-moi si vous pouvez !', 'Le correctif demande un redémarrage. Hihi.', 'J’ai même un numéro : CVE-2026-0404 !',
-      'Vous avez 412 postes. J’en ai trouvé 413.', 'Sauvegarde testée ? Sûr ? Testée testée ?'],
+      'Vous avez 64 postes. J’en ai trouvé 65.', 'Vos GPO ? Elles ne s’appliquent pas. Les miennes, si.', 'Une automatisation ? Lancez-la, pour voir…', 'Sauvegarde testée ? Sûr ? Testée testée ?'],
     phaseLines: [null,
-      ['PHASE 2', '« Élévation de privilèges ! »', 'Je suis administrateur, maintenant !'],
+      ['PHASE 2', '« Élévation de privilèges ! »', 'Vos GPO ne s’appliquent pas, les miennes si !'],
       ['PHASE 3', '« EXPLOIT À DISTANCE »', 'JE PRENDS LA MAIN SUR TOUT LE PARC !']],
     phases: [
       [{ type: 'fan', em: '🐛', n: 5, spread: 0.9, speed: 160, cd: 1.6, sfx: 'whoosh' },
@@ -6803,13 +6868,13 @@ HDS.registerLevel({
        { type: 'fan', em: '⚠️', n: 11, spread: 1.6, speed: 200, size: 20, cd: 1.3 }],
     ],
     summon: { type: 'plustard', from: 2, every: [7, 5], pattern: ['down', 'kamikaze'], offsets: [-110, 110] },
-    deathSay: 'Correctif appliqué… sur les 412 postes ?! Même celui de la compta ?!',
-    clear: ['412 POSTES PATCHÉS ✔', 'Même le portable du directeur. Il a enfin redémarré.'],
+    deathSay: 'Correctif appliqué… sur les 64 postes ?! Même le PC du pilotage des machines ?!',
+    clear: ['64 POSTES PATCHÉS ✔', 'Les automatisations ont tourné. Les GPO… on en reparle lundi.'],
     bonus: 20000,
   },
   report: {
-    headline: 'Parc patché en une matinée 🛡️',
-    rows: [['Cause racine', 'CVE critique publiée à 8 h 02'], ['Solution appliquée', 'Correctif poussé sur les 412 postes'], ['Temps de résolution', '1 matinée et 37 « Plus tard »']],
+    headline: 'Blanchisserie patchée en une matinée 🛡️',
+    rows: [['Cause racine', 'CVE critique + GPO qui ne s’appliquent pas'], ['Solution appliquée', 'Automatisations lancées à la main'], ['Temps de résolution', '1 matinée et 37 « Plus tard »']],
     stars: 5,
     quote: '« La prochaine, on la patche avant le café ? »',
   },
