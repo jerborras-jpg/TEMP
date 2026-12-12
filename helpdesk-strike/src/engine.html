@@ -1105,6 +1105,7 @@ const FLOORS = {
   ciel:      { base: '#86ABCF', corridor: '#A4C2E0', edge: 'rgba(255,255,255,.45)' },
 };
 function drawFloor(g, type, R, def) {
+  if (type === 'evac') { drawEvacPlan(g, R, def); return; }
   const T = FLOORS[type] || FLOORS.moquette;
   g.fillStyle = T.base; g.fillRect(0, 0, W, BGH);
   if (type === 'moquette') {            // carpet tiles: the fibre goes one way on a tile, the other way on the next
@@ -1146,6 +1147,90 @@ function drawFloor(g, type, R, def) {
   g.fillStyle = T.edge; g.fillRect(198, 0, 3, BGH); g.fillRect(279, 0, 3, BGH);
   if (type === 'entrepot') { g.fillStyle = '#D9B21E'; g.fillRect(204, 0, 4, BGH); g.fillRect(272, 0, 4, BGH); }   // painted lane lines
   g.fillStyle = def.line || C.jaune; for (let y = 0; y < BGH; y += 40) g.fillRect(238, y, 4, 22);
+}
+/* « Plan d'évacuation » floor (bg.floorType: 'evac'): the whole site drawn like the fire evacuation plan pinned in
+   every corridor — cream paper, black outlines, green escape arrows, exits, extinguishers, assembly point and the red
+   « VOUS ÊTES ICI » on the IT department. Original drawing inspired by the real layout of the site (three long parallel
+   buildings linked by corridors, the reception at the end, the car park along the road, workshops, gardens, greenhouses,
+   woods); no real names. Loops every BGH px (the road on the left joins top and bottom). */
+function drawEvacPlan(g, R, def) {
+  const PAPER = '#E7E2D4', INK = '#2B2A2E', GREEN = '#1E9E57', RED = '#D8262C', GRASS = '#C9D6B4';
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, BGH);
+  g.strokeStyle = 'rgba(43,42,46,.06)'; g.lineWidth = 1;                                   // faint grid of the drawing
+  for (let x = 0; x <= W; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, BGH); g.stroke(); }
+  for (let y = 0; y <= BGH; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  const lab = (t, x, y, size = 9, col = INK, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.font = `800 ${size}px ${F_UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(t, 0, 0); g.restore(); };
+  const tree = (x, y, r) => { g.fillStyle = '#A9C48F'; g.strokeStyle = '#5E7F4A'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.arc(x, y, r * 0.35, 0, TAU); g.stroke(); };
+  const hatch = (x, y, w, h, col, step = 7) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.strokeStyle = col; g.lineWidth = 1; for (let k = -h; k < w; k += step) { g.beginPath(); g.moveTo(x + k, y + h); g.lineTo(x + k + h, y); g.stroke(); } g.restore(); };
+  const ext = (x, y) => { g.fillStyle = RED; g.fillRect(x - 3, y - 6, 6, 11); g.fillStyle = '#fff'; g.fillRect(x - 1, y - 3, 2, 5); };   // extinguisher symbol
+  const exitSign = (x, y, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = GREEN; g.fillRect(-15, -8, 30, 16); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-9, 0); g.lineTo(3, -5); g.lineTo(3, -2); g.lineTo(10, -2); g.lineTo(10, 2); g.lineTo(3, 2); g.lineTo(3, 5); g.closePath(); g.fill(); g.restore(); };
+  const arrow = (x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = GREEN; g.beginPath(); g.moveTo(9, 0); g.lineTo(-3, -6); g.lineTo(-3, -2.5); g.lineTo(-9, -2.5); g.lineTo(-9, 2.5); g.lineTo(-3, 2.5); g.lineTo(-3, 6); g.closePath(); g.fill(); g.restore(); };
+  const building = (x, y, w, h, rooms) => {   // plan of a building: grey fill, thick black walls, room partitions
+    g.fillStyle = '#F3F1EA'; g.fillRect(x, y, w, h);
+    g.strokeStyle = INK; g.lineWidth = 1; for (let k = 1; k < rooms; k++) { const rx = x + k * w / rooms; g.beginPath(); g.moveTo(rx, y); g.lineTo(rx, y + h * 0.38); g.moveTo(rx, y + h * 0.62); g.lineTo(rx, y + h); g.stroke(); }
+    g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x + 4, y + h / 2); g.lineTo(x + w - 4, y + h / 2); g.stroke(); g.setLineDash([]);   // central corridor
+    g.lineWidth = 3.5; g.strokeRect(x, y, w, h);
+  };
+  // ---- the road on the left (joins top and bottom of the loop) + the road across the bottom
+  g.fillStyle = '#B9B6AE'; g.fillRect(34, 0, 24, BGH);
+  g.beginPath(); g.moveTo(34, 1010); g.quadraticCurveTo(46, 980, 90, 978); g.lineTo(W, 978); g.lineTo(W, 1002); g.lineTo(96, 1002); g.quadraticCurveTo(60, 1004, 58, 1030); g.closePath(); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.setLineDash([8, 8]);
+  g.beginPath(); g.moveTo(46, 0); g.lineTo(46, BGH); g.moveTo(100, 990); g.lineTo(W, 990); g.stroke(); g.setLineDash([]);
+  // ---- north: workshops, gardens, woods, the plan's title block and legend
+  for (let i = 0; i < 3; i++) building(80 + i * 46, 40 + i * 6, 40, 70, 2);
+  lab('ATELIERS', 148, 128, 10);
+  g.fillStyle = GRASS; g.fillRect(250, 30, 200, 120);
+  for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#B7C79E' : '#9FB884'; g.fillRect(258 + i * 21, 38, 14, 104); }
+  lab('JARDINS', 350, 160, 10);
+  g.fillStyle = '#B5C99C'; g.fillRect(300, 186, 180, 250); hatch(300, 186, 180, 250, 'rgba(70,110,60,.35)', 9);
+  for (let i = 0; i < 18; i++) tree(312 + R() * 160, 196 + R() * 230, 8 + R() * 6);
+  lab('BOIS', 390, 420, 10);
+  g.fillStyle = '#fff'; g.fillRect(76, 190, 206, 238); g.strokeStyle = INK; g.lineWidth = 2.5; g.strokeRect(76, 190, 206, 238);   // title block
+  g.fillStyle = GREEN; g.fillRect(76, 190, 206, 30); lab('PLAN D’ÉVACUATION', 179, 205, 13, '#fff');
+  lab('EN CAS D’INCENDIE : garder son calme', 179, 234, 8.5, RED);
+  lab('(et sauvegarder son travail)', 179, 246, 8, INK);
+  const L = [[() => { g.fillStyle = RED; g.beginPath(); g.arc(98, 270, 6, 0, TAU); g.fill(); }, 'Vous êtes ici'], [() => arrow(98, 296, 0), 'Sens d’évacuation'],
+    [() => exitSign(98, 322), 'Sortie de secours'], [() => ext(98, 348), 'Extincteur'], [() => { g.fillStyle = RED; g.fillRect(92, 368, 12, 12); g.fillStyle = '#fff'; g.fillRect(96, 372, 4, 4); }, 'Alarme incendie'],
+    [() => { g.fillStyle = GREEN; g.fillRect(91, 392, 14, 14); g.fillStyle = '#fff'; for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { g.beginPath(); g.arc(98 + dx, 399 + dy, 1.6, 0, TAU); g.fill(); } }, 'Point de rassemblement']];
+  L.forEach(([sym, t], i) => { sym(); g.font = `700 9px ${F_UI}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = INK; g.fillText(t, 122, 270 + i * 26); });
+  // ---- the main site: three long parallel buildings linked by corridors, the reception at the end (tilted like the real ones)
+  g.save(); g.translate(240, 720); g.rotate(-0.24);
+  g.fillStyle = GRASS; g.fillRect(-250, -205, 520, 360);
+  g.strokeStyle = '#A99F83'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(-10, 60); for (let k = 0; k <= 8; k++) g.lineTo(0 + k * 18, 52 + (k % 2 ? -12 : 12)); g.stroke(); g.lineCap = 'butt';   // the zigzag path
+  const B = [[-215, -175, 'BÂT. A'], [-200, -60, 'BÂT. B'], [-185, 55, 'BÂT. C']];
+  g.fillStyle = '#F3F1EA'; g.fillRect(-60, -125, 28, 185); g.fillRect(40, -10, 24, 70); g.strokeStyle = INK; g.lineWidth = 3; g.strokeRect(-60, -125, 28, 185); g.strokeRect(40, -10, 24, 70);   // the linking corridors
+  for (const [bx, by, name] of B) { building(bx, by, 390, 50, 10); lab(name, bx + 30, by - 9, 10); }
+  g.fillStyle = '#F3F1EA'; g.beginPath(); g.moveTo(205, -100); g.lineTo(262, -92); g.lineTo(262, 20); g.lineTo(205, 26); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 3.5; g.stroke();
+  lab('ACCUEIL', 234, -38, 9, INK, Math.PI / 2);
+  // escape arrows along each building's corridor, to the exits at both ends
+  for (const [bx, by] of B) {
+    for (let k = 0; k < 4; k++) { arrow(bx + 40 + k * 40, by + 25, Math.PI); arrow(bx + 230 + k * 40, by + 25, 0); }
+    exitSign(bx - 18, by + 25, Math.PI); exitSign(bx + 408, by + 25, 0);   // exits point outwards
+    ext(bx + 120, by + 8); ext(bx + 280, by + 42);
+    g.fillStyle = RED; g.fillRect(bx + 200, by + 4, 8, 8);
+  }
+  // the IT department and « VOUS ÊTES ICI »
+  g.fillStyle = 'rgba(216,38,44,.12)'; g.fillRect(-185 + 273, 55, 117, 50);
+  lab('SERVICE INFORMATIQUE', -185 + 331, 55 + 12, 9, RED);
+  g.fillStyle = RED; g.beginPath(); g.arc(-185 + 331, 55 + 33, 8, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+  lab('VOUS ÊTES ICI', -185 + 331, 55 + 62, 10, RED);
+  g.restore();
+  // ---- south: car park along the road, assembly point, lawns with trees, field, greenhouses
+  g.strokeStyle = INK; g.lineWidth = 1.2;
+  for (let i = 0; i < 14; i++) { const x = 120 + i * 24; g.strokeRect(x, 1008, 18, 30); if (R() < 0.7) { g.fillStyle = ['#8C97A8', '#B7A7A0', '#7F8C7A', '#A8A8B5'][(R() * 4) | 0]; g.fillRect(x + 3, 1012, 12, 22); } }
+  lab('PARKING', 280, 1052, 10);
+  g.fillStyle = GREEN; g.fillRect(84, 1086, 96, 74); g.fillStyle = '#fff';
+  for (const [dx, dy] of [[-14, -12], [14, -12], [-14, 10], [14, 10]]) { g.beginPath(); g.arc(132 + dx, 1118 + dy, 5, 0, TAU); g.fill(); }
+  for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { g.save(); g.translate(132, 1118); g.rotate(a); g.fillRect(-2, -30, 4, 8); g.restore(); }
+  lab('POINT DE', 132, 1172, 9, GREEN); lab('RASSEMBLEMENT', 132, 1183, 9, GREEN);
+  arrow(132, 1068, Math.PI / 2);
+  g.fillStyle = GRASS; g.fillRect(210, 1070, 270, 120);
+  for (let i = 0; i < 10; i++) tree(220 + R() * 250, 1080 + R() * 100, 7 + R() * 5);
+  g.fillStyle = '#D8CFAE'; g.fillRect(60, 1210, 230, 220); hatch(60, 1210, 230, 220, 'rgba(120,105,60,.28)', 6); lab('CHAMP', 175, 1320, 10, '#6E6440');
+  for (let i = 0; i < 5; i++) { g.fillStyle = '#EEF1F2'; g.fillRect(310 + (i % 2) * 82, 1220 + Math.floor(i / 2) * 62, 74, 52); hatch(310 + (i % 2) * 82, 1220 + Math.floor(i / 2) * 62, 74, 52, 'rgba(90,120,140,.35)', 5); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(310 + (i % 2) * 82, 1220 + Math.floor(i / 2) * 62, 74, 52); }
+  lab('SERRES', 392, 1412, 10);
+  for (let y = 40; y < BGH; y += 120) tree(16, y + R() * 40, 9);
+  ext(70, 600); ext(70, 900);
 }
 const BG_THEME = 'beton';   // floor palette in use (preview: window.__hdsBgTheme)
 
