@@ -198,84 +198,34 @@ HDS.registerLevel({
     intro: ['LE LOGICIEL HISTORIQUE', '« Ne tourne que sur l’ancien système. »'],
     firstSay: 'Bonjour. Je suis indispensable. Et je ne migre pas.',
     hp: 460,
-    y: 150,
-    hit: { w: 140, top: 64, bottom: 78 },
-    turrets: [[-110, 72], [110, 72]],
-    mouthY: 45,
-    move(b, dt) {
-      b.mt += dt;
-      const tx = 240 + Math.sin(b.mt * 0.55) * (b.phase === 3 ? 100 : 85);
-      b.x += (tx - b.x) * Math.min(1, dt * 3);
-      b.y = b.ty + Math.sin(b.t * 1.3) * 12;
-    },
-    draw(ctx, b, api) {
-      const ph = b.phase - 1, dying = b.dying > 0, t = b.t;
-      const F = api.F_UI;
-      ctx.translate(api.clamp(b.x, 142, 338) - b.x, 0);   // reste dans l'écran quand le rayon l'aligne sur le joueur
-      // ombre
-      ctx.fillStyle = 'rgba(51,51,51,.18)';
-      ctx.beginPath(); ctx.ellipse(14, 92, 140, 18, 0, 0, api.TAU); ctx.fill();
-      // fenêtre grise « années 90 »
-      ctx.fillStyle = '#C0C0C0'; ctx.fillRect(-140, -64, 280, 142);
-      ctx.fillStyle = '#fff'; ctx.fillRect(-140, -64, 280, 2); ctx.fillRect(-140, -64, 2, 142);
-      ctx.fillStyle = '#808080'; ctx.fillRect(-140, 76, 280, 2); ctx.fillRect(138, -64, 2, 142);
-      ctx.strokeStyle = '#333'; ctx.lineWidth = 3; ctx.strokeRect(-141.5, -65.5, 283, 145);
-      // barre de titre
-      const flick = ph === 1 && Math.floor(t * 6) % 7 === 0;
-      const g = ctx.createLinearGradient(-136, 0, 136, 0);
-      if (ph === 2 || dying) { g.addColorStop(0, '#7A0A2E'); g.addColorStop(1, '#CC3366'); }
-      else { g.addColorStop(0, flick ? '#CC3366' : '#000080'); g.addColorStop(1, '#1084D0'); }
-      ctx.fillStyle = g; ctx.fillRect(-136, -60, 272, 20);
-      ctx.fillStyle = '#fff'; ctx.font = `800 9px ${F}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(dying ? 'MIGRATION.EXE — terminé' : ph === 2 ? 'ERREUR FATALE — COMPTA98.EXE' : 'COMPTA98.EXE — Ne répond pas', -130, -50);
-      for (let i = 0; i < 3; i++) {
-        const bx = 82 + i * 18;
-        ctx.fillStyle = '#C0C0C0'; ctx.fillRect(bx, -57, 16, 14);
-        ctx.fillStyle = '#fff'; ctx.fillRect(bx, -57, 16, 1); ctx.fillRect(bx, -57, 1, 14);
-        ctx.fillStyle = '#555'; ctx.fillRect(bx, -44, 16, 1); ctx.fillRect(bx + 15, -57, 1, 14);
-        ctx.fillStyle = '#222'; ctx.textAlign = 'center'; ctx.font = `800 10px ${F}`;
-        ctx.fillText(['_', '▫', '×'][i], bx + 8, -50);
-      }
-      // zone de contenu
-      ctx.fillStyle = '#E4E4E4'; ctx.fillRect(-132, -36, 264, 56);
-      ctx.fillStyle = '#808080'; ctx.fillRect(-132, -36, 264, 1); ctx.fillRect(-132, -36, 1, 56);
-      const icon = dying ? '💾' : ph === 0 ? '⌛' : ph === 1 ? '⚠️' : '💥';
-      api.emoji(icon, -106, -12, 40, ph === 0 && !dying ? Math.sin(t * 3) * 0.3 : 0);
-      ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.font = `800 11px ${F}`;
-      const l1 = dying ? 'Migration réussie ✔' : ph === 0 ? 'Chargement…' : ph === 1 ? 'Erreur 0x0000042' : 'ERREUR FATALE';
-      const l2 = dying ? 'dans une VM, en placard' : ph === 0 ? 'Compatible IE 6 uniquement' : ph === 1 ? 'Mode compatibilité…' : 'Appuyez sur une touche';
-      ctx.fillText(l1, -76, -24);
-      ctx.font = `600 9px ${F}`; ctx.fillStyle = '#444'; ctx.fillText(l2, -76, -10);
-      // barre de progression
-      ctx.fillStyle = '#fff'; ctx.fillRect(-76, 2, 150, 12);
-      ctx.strokeStyle = '#808080'; ctx.lineWidth = 1; ctx.strokeRect(-76.5, 1.5, 151, 12);
-      const n = dying ? 14 : ph === 2 ? 14 : Math.floor(((t * (ph === 0 ? 1.4 : 3)) % 15));
-      ctx.fillStyle = ph === 2 ? '#CC3366' : '#000080';
-      for (let i = 0; i < n; i++) ctx.fillRect(-74 + i * 10.6, 4, 8, 8);
-      // pastille « Compatible IE 6 »
-      ctx.save(); ctx.translate(100, 2); ctx.rotate(-0.12);
-      ctx.fillStyle = '#FBC303'; ctx.strokeStyle = '#973A73'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.rect(-26, -14, 52, 28); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#333'; ctx.textAlign = 'center'; ctx.font = `800 8px ${F}`;
-      ctx.fillText('Compatible', 0, -5); ctx.fillText('IE 6 ✔', 0, 6);
-      ctx.restore();
-      // boutons OK / Annuler
-      const pulse = Math.floor(t * 2) % 2 === 0;
-      for (const [bx, bw, lab] of [[-78, 56, 'OK'], [-14, 74, 'Annuler']]) {
-        ctx.fillStyle = '#C0C0C0'; ctx.fillRect(bx, 34 + 6, bw, 22);
-        ctx.fillStyle = '#fff'; ctx.fillRect(bx, 40, bw, 1); ctx.fillRect(bx, 40, 1, 22);
-        ctx.fillStyle = '#555'; ctx.fillRect(bx, 61, bw, 1); ctx.fillRect(bx + bw - 1, 40, 1, 22);
-        ctx.strokeStyle = lab === 'OK' && pulse ? '#CC3366' : '#222'; ctx.lineWidth = 1; ctx.strokeRect(bx - 0.5, 39.5, bw + 1, 23);
-        ctx.fillStyle = '#222'; ctx.textAlign = 'center'; ctx.font = `700 10px ${F}`; ctx.fillText(lab, bx + bw / 2, 51);
-      }
-      // disquettes = tourelles
-      for (const sd of [-1, 1]) {
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#973A73'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(sd * 110, 72, 20, 0, api.TAU); ctx.fill(); ctx.stroke();
-        api.emoji('💾', sd * 110, 72, 28);
-      }
-      // poignées de redimensionnement
-      ctx.fillStyle = '#808080'; for (let i = 0; i < 3; i++) ctx.fillRect(122 + i * 4, 70 - i * 4 + 2, 2, 2);
+    y: 168,
+    hit: { w: 90, top: 76, bottom: 72 },
+    turrets: [[-74, 50], [74, 50]],
+    draw(ctx, b, api) {   // le vieux PC beige à tube cathodique qui fait tourner « le » logiciel historique, toiles d'araignée comprises
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
+      ctx.fillStyle = 'rgba(40,30,40,.22)'; ctx.beginPath(); ctx.ellipse(4, 78, 88, 12, 0, 0, TAU); ctx.fill();
+      // l'unité centrale (lecteurs de disquettes = tourelles)
+      ctx.fillStyle = '#D6CFBE'; api.rr(-94, 34, 188, 38, 6); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(-94, 66, 188, 6);
+      for (const sd of [-1, 1]) { ctx.fillStyle = '#3B3F48'; ctx.fillRect(sd * 74 - 18, 46, 36, 8); ctx.fillStyle = ph === 2 && Math.floor(t * 10) % 2 ? '#E03030' : '#3DDC84'; ctx.fillRect(sd * 74 + 12, 57, 4, 3); }
+      api.txt('EST. 1998', 0, 52, 8, '#8A826F', { stroke: false });
+      // le moniteur à tube
+      ctx.fillStyle = '#CFC8B6'; api.rr(-76, -78, 152, 112, 12); ctx.fill();
+      ctx.fillStyle = '#B9B19C'; api.rr(-76, 20, 152, 14, 5); ctx.fill();
+      ctx.fillStyle = '#20251F'; api.rr(-64, -66, 128, 82, 10); ctx.fill();
+      // l'écran : vieille appli grise, sablier, puis plantage
+      ctx.fillStyle = dead ? '#1E9E57' : ph === 2 ? '#1F3FAF' : '#BFC3C9'; ctx.fillRect(-58, -60, 116, 70);
+      if (!dead && ph < 2) {
+        ctx.fillStyle = '#123C9C'; ctx.fillRect(-58, -60, 116, 11);
+        api.txt('GESTION_V2_FINAL.EXE', -2, -54, 7, '#fff', { stroke: false });
+        for (let i = 0; i < 4; i++) { ctx.fillStyle = '#fff'; ctx.fillRect(-50, -42 + i * 11, 70, 7); ctx.fillStyle = '#9AA0A8'; ctx.fillRect(26, -42 + i * 11, 22, 7); }
+        if (ph === 1) api.emoji('⏳', 34, -10, 20, Math.sin(t * 4) * 0.4);
+      } else if (!dead) { api.txt('ERREUR FATALE', 0, -38, 10, '#fff', { stroke: false }); api.txt('0x0000000E', 0, -22, 9, '#FBC303', { stroke: false }); api.txt('« Compatible IE6 »', 0, -6, 8, '#fff', { stroke: false }); }
+      else api.txt('VIRTUALISÉ ✔', 0, -26, 11, '#fff', { stroke: false });
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.ellipse(-30, -46, 26, 10, -0.4, 0, TAU); ctx.fill();   // reflet du tube
+      // toiles d'araignée aux coins
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1;
+      for (const [cx, cy, sx, sy] of [[-76, -78, 1, 1], [76, -78, -1, 1]]) { for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(cx, cy, i * 8, sx > 0 ? 0 : Math.PI / 2, sx > 0 ? Math.PI / 2 : Math.PI); ctx.stroke(); } for (const a of [0.2, 0.8, 1.3]) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + sx * Math.cos(a) * 26, cy + sy * Math.sin(a) * 26); ctx.stroke(); } }
+      if (ph >= 1 && !dead) for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3) % 1; ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = '#8A826F'; ctx.beginPath(); ctx.arc(-40 + i * 40, -82 - k * 24, 6 + k * 8, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }   // la poussière se soulève
     },
     says: ['Je tourne sur l’ancien système, pas le nouveau.', 'Compatible Internet Explorer 6 uniquement.',
       'Personne ne sait comment je fonctionne. Moi non plus.', 'Insérez la disquette 3 sur 14.', 'Je suis critique pour la compta. Depuis 1998.',

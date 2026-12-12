@@ -175,61 +175,34 @@ HDS.registerLevel({
     intro: ['LA MISE À JOUR 99 %', '« Préparation de Windows… » depuis 17h02'],
     firstSay: 'Préparation de Windows… Ne pas éteindre.',
     hp: 460,
-    y: 150,
-    hit: { w: 148, top: 76, bottom: 92 },
-    turrets: [[-128, 60], [128, 60]],
-    mouthY: 70,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
-      ctx.fillStyle = 'rgba(51,51,51,.18)';
-      ctx.beginPath(); ctx.ellipse(18, 100, 150, 24, 0, 0, Math.PI * 2); ctx.fill();
-      // pied
-      ctx.fillStyle = '#7A2F5C'; ctx.beginPath(); ctx.moveTo(-26, 76); ctx.lineTo(26, 76); ctx.lineTo(40, 98); ctx.lineTo(-40, 98); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#973A73'; rr(-62, 94, 124, 10, 5); ctx.fill();
-      // cadre
-      ctx.fillStyle = ph === 3 ? '#B02A5C' : '#973A73'; ctx.strokeStyle = '#FBC303'; ctx.lineWidth = 4;
-      rr(-150, -76, 300, 154, 16); ctx.fill(); ctx.stroke();
-      // écran
-      ctx.fillStyle = dying ? '#FFF4CF' : (ph === 3 ? '#1E2A55' : '#2F6FE0');
-      rr(-138, -64, 276, 124, 8); ctx.fill();
-      // valeur de la barre
-      let v;
-      if (dying) v = 100;
-      else if (ph === 1) v = 99;
-      else if (ph === 2) v = 12 + ((t * 1.1) % 5);
-      else v = 62 - ((t * 9) % 62);
-      const pct = dying ? 100 : (ph === 1 ? (Math.floor(t * 2) % 7 === 6 ? 98 : 99) : Math.round(v));
-      // spinner
-      for (let i = 0; i < 8; i++) {
-        const a = i / 8 * Math.PI * 2 + (ph === 3 ? -t * 5 : t * 5);
-        ctx.fillStyle = `rgba(255,255,255,${0.15 + 0.85 * (i / 8)})`;
-        ctx.beginPath(); ctx.arc(Math.cos(a) * 13, -38 + Math.sin(a) * 13, 3, 0, Math.PI * 2); ctx.fill();
-      }
-      const fg = dying ? '#973A73' : '#fff';
-      const titles = ['Préparation de Windows', 'Préparation de Windows (reprise)', 'Annulation des modifications'];
-      const subs = ['Ne pas éteindre votre ordinateur', 'Retour à 12 % : c’est normal', 'Ne touchez à rien. SURTOUT pas.'];
-      api.txt(dying ? 'Bienvenue !' : titles[ph - 1], 0, -14, 13, fg, { stroke: false });
-      api.txt(dying ? 'Tout est à jour. Presque.' : subs[ph - 1], 0, 2, 9, fg, { stroke: false });
-      // barre de progression
-      ctx.fillStyle = 'rgba(255,255,255,.28)'; rr(-108, 16, 216, 16, 8); ctx.fill();
-      ctx.fillStyle = ph === 3 ? '#FF5A8A' : '#FBC303'; rr(-108, 16, Math.max(10, 216 * v / 100), 16, 8); ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; rr(-108, 16, 216, 16, 8); ctx.stroke();
-      api.txt(pct + ' %', 0, 46, 15, fg, { stroke: false });
-      // sablier / tourelles
-      for (const sd of [-1, 1]) {
-        ctx.fillStyle = '#FBC303'; ctx.beginPath(); ctx.arc(sd * 128, 60, 17, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-        api.emoji(ph === 3 ? '🔄' : '⏳', sd * 128, 60, 22, ph === 3 ? -t * 3 : 0);
-      }
-      // post-it sur le cadre
-      ctx.save(); ctx.translate(112, -76); ctx.rotate(0.15);
-      ctx.fillStyle = '#FBC303'; ctx.fillRect(-26, -4, 52, 30);
-      api.txt('NE PAS', 0, 6, 8, '#333', { stroke: false }); api.txt('ÉTEINDRE', 0, 17, 8, '#333', { stroke: false });
+    y: 168,
+    hit: { w: 92, top: 72, bottom: 78 },
+    turrets: [[-76, 44], [76, 44]],
+    draw(ctx, b, api) {   // un écran géant figé sur « Préparation… 99 % » (retour à 12 %, puis il s'emballe)
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
+      ctx.fillStyle = 'rgba(40,30,40,.22)'; ctx.beginPath(); ctx.ellipse(4, 80, 84, 12, 0, 0, TAU); ctx.fill();
+      // pied et socle
+      ctx.fillStyle = '#5A5F6A'; ctx.fillRect(-10, 52, 20, 18); ctx.fillStyle = '#3B3F48'; api.rr(-46, 66, 92, 10, 5); ctx.fill();
+      // cadre de l'écran
+      ctx.fillStyle = '#23262C'; api.rr(-96, -72, 192, 128, 12); ctx.fill();
+      ctx.fillStyle = '#3B3F48'; api.rr(-96, -72, 192, 6, 3); ctx.fill();
+      const jit = ph === 2 && !dead ? (Math.random() - 0.5) * 3 : 0;
+      ctx.save(); ctx.translate(jit, 0);
+      ctx.fillStyle = dead ? '#1E9E57' : ph === 2 && Math.floor(t * 8) % 2 ? '#B3203A' : '#1F5FD1'; ctx.fillRect(-86, -62, 172, 104);
+      // les points qui tournent
+      for (let i = 0; i < 6; i++) { const a = t * (3 + ph * 3) - i * 0.45; ctx.globalAlpha = 1 - i * 0.14; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(Math.cos(a) * 14, -32 + Math.sin(a) * 14, 3, 0, TAU); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      const pct = dead ? 100 : ph === 0 ? 99 : ph === 1 ? 12 + Math.floor((t * 3) % 30) : 99;
+      api.txt(dead ? 'Bienvenue ✔' : 'Préparation…', 0, 2, 11, '#fff', { stroke: false });
+      api.txt(`${pct} %`, 0, 20, 16, ph === 2 && !dead ? '#FBC303' : '#fff', { stroke: false });
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-60, 32, 120, 6); ctx.fillStyle = '#fff'; ctx.fillRect(-60, 32, 120 * pct / 100, 6);
       ctx.restore();
-      // visage de secours dans le coin : l'emoji de l'humeur
-      api.emoji(dying ? '🥳' : (ph === 1 ? '😐' : ph === 2 ? '😬' : '😱'), -118, -48, 24);
+      api.txt('NE PAS ÉTEINDRE', 0, -50, 7.5, 'rgba(255,255,255,.8)', { stroke: false });
+      // haut-parleurs du cadre (les tourelles)
+      for (const sd of [-1, 1]) { ctx.fillStyle = ph === 2 ? C.rose : C.jaune; ctx.beginPath(); ctx.arc(sd * 76, 44, 9, 0, TAU); ctx.fill(); ctx.fillStyle = '#23262C'; ctx.beginPath(); ctx.arc(sd * 76, 44, 4, 0, TAU); ctx.fill(); }
+      if (ph >= 1 && !dead) for (let i = 0; i < 3; i++) { const k = (t * 0.9 + i / 3) % 1; ctx.globalAlpha = (1 - k) * 0.6; ctx.fillStyle = '#9AA0A8'; ctx.beginPath(); ctx.arc(70 - i * 30 + k * 10, -76 - k * 30, 7 + k * 10, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }   // il chauffe
+      if (dead) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-40, -60); ctx.lineTo(-10, -20); ctx.lineTo(-30, 10); ctx.stroke(); }
     },
-    move(b, dt) { b.mt += dt; b.tx = 240 + Math.sin(b.mt * (b.phase === 1 ? 0.5 : 0.7)) * (b.phase === 1 ? 70 : b.phase === 2 ? 80 : 88); b.x += (b.tx - b.x) * Math.min(1, dt * 2); },
     says: ['99 %. Je suis à 99 %. Laissez-moi finir.', 'Ne pas éteindre votre ordinateur !', 'Cela peut prendre plusieurs minutes. Ou heures.',
       'Je télécharge 14 mises à jour. Pardon, 15.', 'Les PC sont prêts ? Pas avant que je finisse.', 'Redémarrage requis. Dans un instant.',
       'Je suis à 99 % depuis 17h02.', 'Un petit café ? J’en ai pour un moment.'],

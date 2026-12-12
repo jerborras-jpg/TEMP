@@ -200,67 +200,34 @@ HDS.registerLevel({
     intro: ["L'OPÉRATEUR EN ATTENTE", '« Votre appel est important pour nous. »'],
     firstSay: 'Votre appel est important pour nous.',
     hp: 440,
-    y: 150,
-    sway: 0.55,
-    hit: { w: 140, top: 80, bottom: 85 },
-    turrets: [[-120, 30], [120, 30]],
-    mouthY: 60,
-    draw(ctx, b, api) {
-      const ph = b.phase - 1, t = b.t, dying = b.dying > 0;
-      const C = api.C;
-      // ombre
-      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.beginPath(); ctx.ellipse(16, 100, 170, 26, 0, 0, api.TAU); ctx.fill();
-      // cordon spiralé
-      ctx.strokeStyle = '#333'; ctx.lineWidth = 4; ctx.beginPath();
-      for (let i = 0; i <= 40; i++) { const px = -150 + i * 4 + Math.sin(i * 1.4) * 0; const py = 78 + Math.sin(i * 1.4) * 9 + 4; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-      ctx.stroke();
-      // standard : caisse
-      ctx.fillStyle = C.prune2; ctx.strokeStyle = C.jaune; ctx.lineWidth = 4;
-      api.rr(-155, -20, 310, 110, 26); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.12)'; api.rr(-143, -12, 286, 10, 5); ctx.fill();
-      // combiné qui vibre au-dessus
-      const sh = ph === 2 ? Math.sin(t * 40) * 3 : ph === 1 ? Math.sin(t * 24) * 1.5 : 0;
-      ctx.save(); ctx.translate(sh, 0);
-      ctx.strokeStyle = ph === 2 ? '#CC3366' : '#fff'; ctx.lineWidth = 30; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-120, -20); ctx.quadraticCurveTo(0, -105, 120, -20); ctx.stroke();
-      ctx.strokeStyle = C.rose; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(-120, -20); ctx.quadraticCurveTo(0, -105, 120, -20); ctx.stroke();
-      ctx.fillStyle = C.jaune; ctx.strokeStyle = C.prune; ctx.lineWidth = 3;
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 126, -14, 22, 0, api.TAU); ctx.fill(); ctx.stroke(); }
-      ctx.lineCap = 'butt';
-      ctx.restore();
-      // visage au centre : tête de standardiste
-      ctx.fillStyle = C.pale; ctx.strokeStyle = C.prune; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(0, -4, 44, 0, api.TAU); ctx.fill(); ctx.stroke();
-      api.emoji(dying ? '😵' : ['🎧', '🎧', '🤯'][ph], 0, -8, 56);
-      // clavier de touches 1-2-3 / 4-5-6 sur les côtés
-      for (const sd of [-1, 1]) for (let r = 0; r < 2; r++) for (let k = 0; k < 2; k++) {
-        const bx = sd * (88 + k * 26), by = 22 + r * 26;
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = C.prune; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(bx, by, 11, 0, api.TAU); ctx.fill(); ctx.stroke();
-        const n = r * 4 + (sd < 0 ? 1 - k : 2 + k) + 1;
-        api.txt(String(n), bx, by + 0.5, 11, C.prune, { stroke: false });
+    y: 168,
+    hit: { w: 90, top: 74, bottom: 70 },
+    turrets: [[-78, 4], [78, 4]],
+    draw(ctx, b, api) {   // le casque de centre d'appels géant, avec son afficheur « attente 47:00 » et ses notes de musique d'attente
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
+      ctx.fillStyle = 'rgba(40,30,40,.22)'; ctx.beginPath(); ctx.ellipse(4, 76, 86, 12, 0, 0, TAU); ctx.fill();
+      // l'arceau
+      ctx.strokeStyle = '#2B2D33'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 4, 78, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+      ctx.strokeStyle = '#4A4F59'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 4, 78, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+      // le boîtier-standard au centre
+      ctx.fillStyle = '#E8DCC0'; api.rr(-56, -42, 112, 104, 14); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fillRect(-56, 54, 112, 8);
+      ctx.fillStyle = '#1B2B22'; api.rr(-44, -32, 88, 26, 5); ctx.fill();
+      const mins = Math.max(0, 47 - Math.floor(t / 8) + ph * 12);
+      api.txt(dead ? 'DISPONIBLE' : `ATTENTE ${mins}:${String(59 - Math.floor(t * 3) % 60).padStart(2, '0')}`, 0, -19, 10, dead ? '#3DDC84' : '#7DFF9B', { stroke: false });
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {   // le clavier « tapez 1, 2 ou 3 »
+        const n = r * 3 + c + 1, lit = !dead && Math.floor(t * (2 + ph * 2)) % 9 === n - 1;
+        ctx.fillStyle = lit ? C.jaune : '#C9C1A8'; api.rr(-30 + c * 22, 0 + r * 16, 18, 13, 3); ctx.fill();
+        api.txt(String(n), -21 + c * 22, 6.5 + r * 16, 8, '#4A463E', { stroke: false });
       }
-      // voyants de lignes : saturés en phase 3
-      for (let i = 0; i < 6; i++) {
-        const on = ph === 2 ? Math.floor(t * 8 + i) % 2 === 0 : (Math.floor(t * 3 + i * 1.7) % 3 !== 0);
-        ctx.fillStyle = ph === 2 ? '#FF2255' : on ? C.jaune : '#6E2754';
-        ctx.beginPath(); ctx.arc(-50 + i * 20, 70, 5, 0, api.TAU); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+      // les écouteurs (tourelles) et le micro-perche
+      for (const sd of [-1, 1]) {
+        ctx.fillStyle = '#2B2D33'; api.rr(sd * 78 - 16, -20, 32, 48, 14); ctx.fill();
+        ctx.fillStyle = ph === 2 ? C.rose : C.prune; ctx.beginPath(); ctx.arc(sd * 78, 4, 11 + Math.sin(t * 8 + sd) * (ph ? 1.5 : 0.5), 0, TAU); ctx.fill();
       }
-      // afficheur
-      ctx.fillStyle = '#333'; api.rr(-62, 36, 124, 24, 5); ctx.fill();
-      const mins = Math.max(1, Math.round(47 + (b.maxHp - b.hp) * 0.4));
-      const scr = dying ? 'LIGNE LIBRE' : ph === 0 ? 'ATTENTE 47 MIN' : ph === 1 ? 'ATTENTE ' + (47 + Math.floor(t * 3) % 60) + ' MIN' : 'LIGNES SATURÉES';
-      ctx.fillStyle = ph === 2 ? '#2F6FE0' : '#B8F2C0'; ctx.fillRect(-58, 39, 116, 18);
-      ctx.fillStyle = ph === 2 ? '#fff' : '#1F5A2A'; ctx.font = `800 8.5px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(scr, 0, 48.5);
-      // notes de musique qui s'échappent
-      const nt = ['🎵', '🎶'];
-      for (let i = 0; i < 4; i++) {
-        const k = (t * 0.6 + i * 0.25) % 1;
-        api.emoji(nt[i % 2], (i % 2 ? 1 : -1) * (140 + Math.sin(k * 9 + i) * 10), 20 - k * 90, 20);
-      }
-      if (b.dying > 0) api.emoji('📵', 0, -40, 40);
+      ctx.strokeStyle = '#2B2D33'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-74, 26); ctx.quadraticCurveTo(-60, 70, -18, 66); ctx.stroke();
+      ctx.fillStyle = '#3B3F48'; api.rr(-24, 60, 16, 12, 5); ctx.fill();
+      // la musique d'attente qui s'échappe
+      if (!dead) for (let i = 0; i < 3 + ph; i++) { const k = (t * 0.6 + i / (3 + ph)) % 1, sd = i % 2 ? 1 : -1; api.emoji(i % 3 ? '🎵' : '🎶', sd * (60 + k * 30), -40 - k * 40, 16, Math.sin(t * 3 + i) * 0.3, 1 - k); }
     },
     says: ['Votre appel est important pour nous.', 'Temps d\'attente estimé : 47 minutes.', 'Avez-vous essayé de débrancher la box ?',
       'Tapez 1 pour… rester en attente.', 'Tapez 2 pour réécouter le menu.', 'Un conseiller va vous répondre. Bientôt.',

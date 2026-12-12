@@ -227,65 +227,33 @@ HDS.registerLevel({
     intro: ['LE SVI', '« Bienvenue. Votre appel est important pour nous. »'],
     firstSay: 'Bienvenue ! Pour parler à un humain, tapez 0.',
     hp: 480,
-    y: 140,
-    hit: { w: 150, top: 80, bottom: 80 },
-    turrets: [[-125, 30], [125, 30]],
+    y: 168,
+    hit: { w: 90, top: 76, bottom: 72 },
+    turrets: [[-76, 18], [76, 18]],
     mouthY: 40,
-    draw(ctx, b, api) {
-      const ph = b.phase - 1, t = api.time, TAU = api.TAU, C = api.C;
-      const dead = b.dying > 0;
-      ctx.fillStyle = 'rgba(51,51,51,.18)';
-      ctx.beginPath(); ctx.ellipse(18, 84, 150, 28, 0, 0, TAU); ctx.fill();
-      // antenne
-      ctx.strokeStyle = C.prune; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(-90, -70); ctx.lineTo(-110, -112); ctx.stroke();
-      ctx.fillStyle = (Math.floor(t * 3) % 2 && !dead) ? C.rose : C.jaune;
-      ctx.beginPath(); ctx.arc(-110, -114, 8, 0, TAU); ctx.fill();
-      // châssis
-      ctx.fillStyle = ph === 2 ? '#4A1F43' : C.prune2; ctx.strokeStyle = C.jaune; ctx.lineWidth = 4;
-      api.rr(-150, -72, 300, 150, 24); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.12)'; api.rr(-138, -64, 276, 12, 6); ctx.fill();
-      // haut-parleurs / tourelles
+    draw(ctx, b, api) {   // le serveur vocal interactif : une borne-robot à clavier qui débite « tapez 1… tapez 2… »
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
+      ctx.fillStyle = 'rgba(40,30,40,.22)'; ctx.beginPath(); ctx.ellipse(4, 78, 86, 12, 0, 0, TAU); ctx.fill();
+      // les deux combinés posés sur leurs supports (tourelles)
       for (const sd of [-1, 1]) {
-        ctx.fillStyle = C.rose; ctx.beginPath(); ctx.arc(sd * 125, 30, 24, 0, TAU); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = '#fff';
-        for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(sd * 125, 22 + k * 8, 2.5, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = '#3B3F48'; api.rr(sd * 76 - 12, -6, 24, 50, 6); ctx.fill();
+        ctx.save(); ctx.translate(sd * 76, 18); ctx.rotate(sd * (ph >= 1 ? Math.sin(t * 20) * 0.15 : 0));
+        ctx.fillStyle = ph === 2 ? C.rose : C.prune; api.rr(-8, -26, 16, 52, 8); ctx.fill(); ctx.restore();
       }
-      // fenêtre cassette (deux bobines)
-      ctx.fillStyle = '#2a1530'; api.rr(-98, -52, 120, 60, 10); ctx.fill();
-      for (const cx of [-66, -10]) {
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, -22, 17, 0, TAU); ctx.fill();
-        ctx.save(); ctx.translate(cx, -22); ctx.rotate(t * (ph + 1) * 2.2 * (dead ? 0 : 1));
-        ctx.strokeStyle = C.prune; ctx.lineWidth = 3;
-        for (let k = 0; k < 3; k++) { ctx.rotate(TAU / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 12); ctx.stroke(); }
-        ctx.restore();
-      }
-      // tête : casque de standardiste
-      ctx.fillStyle = C.rose; ctx.strokeStyle = C.prune; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(75, -22, 40, 0, TAU); ctx.fill(); ctx.stroke();
-      api.emoji(dead ? '😵' : ['🤖', '🤖', '👾'][ph], 75, -24, 52);
-      api.emoji('🎧', 75, -52, 34);
-      // écran LCD
-      const scr = dead ? '✔ RACCROCHÉ' : ['TAPEZ 1…', 'TAPEZ 2… 3… 4…', 'LIGNES OCCUPÉES'][ph];
-      ctx.fillStyle = '#333'; api.rr(-98, 14, 130, 28, 6); ctx.fill();
-      ctx.fillStyle = ph === 2 ? '#E0345F' : '#CFF5D8';
-      ctx.fillRect(-94, 18, 122, 20);
-      ctx.fillStyle = ph === 2 ? '#fff' : '#1b4d2b'; ctx.font = '800 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(scr, -33, 29);
-      // clavier 3x4
+      // le corps de la borne
+      ctx.fillStyle = '#E4E6EA'; api.rr(-62, -76, 124, 150, 18); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(-62, 64, 124, 10);
+      // les « yeux » : deux voyants
+      for (const sd of [-1, 1]) { ctx.fillStyle = dead ? '#3DDC84' : ph === 2 ? '#E03030' : '#2F6FE0'; ctx.beginPath(); ctx.arc(sd * 22, -58, 6, 0, TAU); ctx.fill(); }
+      // l'afficheur
+      ctx.fillStyle = '#1B2B22'; api.rr(-48, -46, 96, 20, 4); ctx.fill();
+      const menu = dead ? 'UN CONSEILLER ✔' : ['TAPEZ 1', 'TAPEZ 2', 'TAPEZ #', 'RETOUR MENU'][Math.floor(t * (0.8 + ph)) % 4];
+      api.txt(menu, 0, -36, 9.5, dead ? '#3DDC84' : '#7DFF9B', { stroke: false });
+      // la bouche : grille de haut-parleur qui « parle »
+      for (let i = 0; i < 9; i++) { const h = dead ? 2 : 3 + Math.abs(Math.sin(t * (8 + ph * 5) + i * 0.9)) * (6 + ph * 3); ctx.fillStyle = '#4A4F59'; ctx.fillRect(-36 + i * 8, -12 - h / 2, 5, h); }
+      // le clavier 3 × 4
       const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
-      for (let i = 0; i < 12; i++) {
-        const kx = 56 + (i % 3) * 22, ky = 14 + Math.floor(i / 3) * 14;
-        const lit = !dead && Math.floor(t * 5) % 12 === i;
-        ctx.fillStyle = lit ? C.jaune : '#fff'; api.rr(kx - 9, ky, 18, 11, 3); ctx.fill();
-        ctx.fillStyle = C.prune; ctx.font = '800 8px sans-serif'; ctx.fillText(keys[i], kx, ky + 6);
-      }
-      // grille de voyants
-      for (let k = 0; k < 6; k++) {
-        ctx.fillStyle = (Math.floor(t * 4 + k) % 3 === 0 && !dead) ? C.jaune : '#bbb';
-        ctx.beginPath(); ctx.arc(-92 + k * 12, 56, 3.5, 0, TAU); ctx.fill();
-      }
+      keys.forEach((k, i) => { const c = i % 3, r = Math.floor(i / 3), lit = !dead && Math.floor(t * (3 + ph * 3)) % 12 === i; ctx.fillStyle = lit ? C.jaune : '#C9CCD2'; api.rr(-30 + c * 21, 4 + r * 14, 18, 11, 3); ctx.fill(); api.txt(k, -21 + c * 21, 9.5 + r * 14, 7.5, '#3B3F48', { stroke: false }); });
+      if (ph >= 1 && !dead) { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 12); api.txt('« Votre appel est important »', 0, -86, 8, C.rose, { strokeColor: '#fff', lw: 3 }); ctx.globalAlpha = 1; }
     },
     says: ['Pour parler à un humain, tapez 0… Cette option n\'existe pas.', 'Votre demande n\'a pas été comprise.', 'Tapez dièse.',
       'Vous allez être mis en relation. Ou pas.', 'Pour recommencer, tapez étoile. Puis dièse.', 'Votre appel est important pour nous.',

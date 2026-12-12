@@ -184,13 +184,38 @@ HDS.registerLevel({
     intro: ['LE FORMATEUR EXTERNE', 'Son Mac : USB-C. Son PowerPoint : 240 slides.'],
     firstSay: 'Bonjour ! Vous voyez mon écran ? Moi pas.',
     hp: 460,
-    y: 150,
-    look: {
-      body: '#2B2B3A', trim: '#FBC303', seat: '#973A73', seatLine: '#CC3366',
-      turret: '💻', turretBg: '#CC3366', props: ['📊', '🖍️'], tie: '#CC3366',
-      heads: ['🧑‍🏫', '😅', '🤯'], dead: '😵',
-      screen: ['SLIDE 1 / 240', 'SLIDE 119 / 240', 'MIRRORING…'],
-      screenBg: ['#fff', '#fff', '#2F6FE0'], screenFg: ['#CC3366', '#CC3366', '#fff'],
+    y: 168,
+    hit: { w: 86, top: 78, bottom: 74 },
+    turrets: [[-74, 2], [64, 10]],
+    draw(ctx, b, api) {   // le formateur externe, derrière son chariot de vidéoprojecteur, avec son paperboard
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
+      ctx.fillStyle = 'rgba(40,30,40,.22)'; ctx.beginPath(); ctx.ellipse(4, 78, 88, 12, 0, 0, TAU); ctx.fill();
+      // paperboard (à gauche) : « SLIDE x / 240 »
+      ctx.strokeStyle = '#6B5A48'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-74, 20); ctx.lineTo(-92, 74); ctx.moveTo(-74, 20); ctx.lineTo(-56, 74); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#9AA0A8'; ctx.lineWidth = 2; api.rr(-98, -40, 50, 62, 3); ctx.fill(); ctx.stroke();
+      const slide = dead ? 240 : Math.min(240, 1 + Math.floor(t * (2 + ph * 6)) % 240);
+      api.txt('SLIDE', -73, -30, 7, C.prune, { stroke: false }); api.txt(`${slide}/240`, -73, -18, 10, '#E03030', { stroke: false });
+      ctx.strokeStyle = '#2F6FE0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-90, -4); ctx.lineTo(-80, 4); ctx.lineTo(-68, -8); ctx.lineTo(-56, 2); ctx.stroke();
+      api.emoji('🖊️', -74, 2, 14);
+      // le formateur
+      ctx.fillStyle = '#5B7FC7'; api.rr(-26, -30, 52, 50, 14); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillRect(-6, -30, 12, 14);
+      api.emoji(dead ? '😴' : ['🧑‍🏫', '😅', '😱'][ph], 0, -50, 46);
+      const arm = Math.sin(t * (3 + ph * 3)) * 0.5;   // il gesticule avec sa télécommande
+      ctx.save(); ctx.translate(24, -18); ctx.rotate(-0.8 + arm); ctx.fillStyle = '#5B7FC7'; api.rr(0, -5, 30, 10, 5); ctx.fill(); ctx.fillStyle = '#222'; ctx.fillRect(28, -4, 10, 8); ctx.restore();
+      // le chariot et le vidéoprojecteur
+      ctx.fillStyle = '#8A8F99'; api.rr(-40, 18, 92, 10, 3); ctx.fill(); ctx.fillRect(-36, 28, 6, 40); ctx.fillRect(42, 28, 6, 40);
+      ctx.fillStyle = '#6B707A'; api.rr(-40, 58, 92, 8, 3); ctx.fill();
+      ctx.fillStyle = '#16171B'; for (const x of [-34, 46]) { ctx.beginPath(); ctx.arc(x, 72, 5, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#E4E6EA'; api.rr(10, -2, 66, 22, 6); ctx.fill();
+      ctx.fillStyle = ph === 2 ? '#E03030' : '#FBC303'; ctx.beginPath(); ctx.arc(64, 10, 8, 0, TAU); ctx.fill();   // l'objectif
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(62, 8, 3, 0, TAU); ctx.fill();
+      if (ph >= 1) { ctx.fillStyle = `rgba(255,240,170,${0.25 + 0.15 * Math.sin(t * 20)})`; ctx.beginPath(); ctx.moveTo(72, 4); ctx.lineTo(98, -16); ctx.lineTo(98, 34); ctx.lineTo(72, 16); ctx.closePath(); ctx.fill(); }
+      // les adaptateurs qui pendent (aucun n'est le bon)
+      ctx.strokeStyle = '#2B2D33'; ctx.lineWidth = 2.5;
+      for (let i = 0; i < 3; i++) { const sx = 18 + i * 14, sway = Math.sin(t * 2 + i) * 4; ctx.beginPath(); ctx.moveTo(sx, 20); ctx.quadraticCurveTo(sx + sway, 40, sx + sway * 1.5, 52); ctx.stroke(); ctx.fillStyle = ['#fff', '#C9CCD2', '#FBC303'][i]; ctx.fillRect(sx + sway * 1.5 - 4, 50, 8, 6); }
+      ctx.fillStyle = '#222'; api.rr(-30, 6, 34, 14, 3); ctx.fill(); ctx.fillStyle = '#9AA0A8'; ctx.fillRect(-27, 8, 28, 9);   // son ordinateur
+      if (dead) api.txt('PAUSE CAFÉ', 4, 40, 10, '#3DDC84', { stroke: false });
     },
     says: ['Vous voyez mon écran ?', "Mon Mac n'a que de l'USB-C.", "J'ai 240 slides, on va accélérer.", 'Je peux avoir un autre câble ?',
       'Quel est le mot de passe Wi-Fi ?', 'Mon micro, vous m’entendez ?', "Petit exercice : ouvrez Excel. Ah, il n'y a pas…", 'Attendez, je duplique l’écran.'],

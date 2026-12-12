@@ -200,75 +200,36 @@ HDS.registerLevel({
     intro: ['LE CARTON « DIVERS »', 'Le mythique. Personne ne sait ce qu\'il y a dedans.'],
     firstSay: 'Bip. Je contiens… des choses. Beaucoup de choses.',
     hp: 460,
-    y: 150,
-    hit: { w: 120, top: 70, bottom: 62 },
-    turrets: [[-85, 30], [85, 30]],
+    y: 168,
+    hit: { w: 86, top: 70, bottom: 70 },
+    turrets: [[-62, 34], [62, 34]],
     mouthY: 40,
-    sway: 0.9,
-    draw(ctx, b, api) {
-      const ph = b.phase - 1, t = b.t;
-      const dead = b.dying > 0;
-      // ouverture du rabat : pic juste après chaque vidage
+    draw(ctx, b, api) {   // le carton « DIVERS » : scotch qui se décolle, rabats qui s'ouvrent à chaque vidage, objets qui dépassent
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
       const since = t - (b.mem.ejectT == null ? -9 : b.mem.ejectT);
-      let open = Math.max(0, 1 - since * 1.6);
-      open = Math.max(open, [0.12, 0.3, 0.55][ph]) + (dead ? 0.5 : 0);
-      const wob = Math.sin(t * 9) * 0.02 * open;
-      // ombre
-      ctx.fillStyle = 'rgba(51,51,51,.18)';
-      ctx.beginPath(); ctx.ellipse(18, 66, 125, 22, 0, 0, api.TAU); ctx.fill();
-      // intérieur sombre + yeux dans l'ouverture
-      ctx.fillStyle = '#4A3320';
-      api.rr(-104, -62, 208, 30, 6); ctx.fill();
-      if (!dead) {
-        api.emoji('👀', 0, -48 + Math.sin(t * 2) * 2, 26 + open * 8);
-      }
-      // rabats gauche et droit (articulés en haut)
-      for (const sd of [-1, 1]) {
-        ctx.save();
-        ctx.translate(sd * 104, -50);
-        ctx.rotate(sd * (0.1 + open * 1.35) + wob);
-        ctx.fillStyle = '#E8C794'; ctx.strokeStyle = '#A9824F'; ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(0, 0); ctx.lineTo(-sd * 104, 0); ctx.lineTo(-sd * 94, -34); ctx.lineTo(sd * 8, -34); ctx.closePath();
-        ctx.fill(); ctx.stroke();
-        ctx.restore();
-      }
-      // corps du carton
-      ctx.fillStyle = ['#D9AE75', '#CF9E62', '#C28F55'][ph];
-      ctx.strokeStyle = '#8D6A38'; ctx.lineWidth = 5;
-      api.rr(-110, -40, 220, 104, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.12)';
-      ctx.fillRect(-104, -34, 208, 8);
-      // scotch marron central (qui se décolle en phase 3)
-      ctx.fillStyle = '#B07A3A';
-      ctx.fillRect(-14, -40, 28, 104);
-      if (ph >= 2) {
-        ctx.fillStyle = '#8A5A22';
-        ctx.beginPath(); ctx.moveTo(-14, 50); ctx.lineTo(14, 50); ctx.lineTo(24 + Math.sin(t * 6) * 4, 82); ctx.lineTo(-4, 70); ctx.closePath(); ctx.fill();
-      }
-      // étiquette DIVERS
-      ctx.save();
-      ctx.translate(-56, 12); ctx.rotate(-0.06);
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#8D6A38'; ctx.lineWidth = 2;
-      api.rr(-42, -24, 84, 48, 4); ctx.fill(); ctx.stroke();
-      api.txt('DIVERS', 0, -4, 17, '#CC3366', { align: 'center' });
-      api.txt(ph === 2 ? '(TOUT)' : '(feutre)', 0, 14, 9, '#973A73', { align: 'center' });
-      ctx.restore();
-      // autres inscriptions
-      api.txt('FRAGILE', 66, -14, 12, '#CC3366', { align: 'center' });
-      api.emoji('🥂', 66, 12, 20);
-      api.emoji('⬆️', 90, 42, 16);
-      // bouche / bandeau d'état
-      ctx.fillStyle = '#333'; api.rr(-48, 70, 96, 22, 5); ctx.fill();
-      ctx.fillStyle = ['#fff', '#fff', '#FBC303'][ph];
-      ctx.font = `800 9px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(dead ? 'VIDE ✔' : ['CONTENU : ???', 'CONTENU : TOUT', 'TROP PLEIN !'][ph], 0, 81);
-      // petites choses qui dépassent
-      if (!dead) {
-        api.emoji('🔌', -80, -64 - open * 14, 20, -0.4 + Math.sin(t * 3) * 0.1);
-        if (ph >= 1) api.emoji('🖱️', 78, -66 - open * 12, 20, 0.4);
-        if (ph >= 2) api.emoji('🧦', 8, -72 - open * 16, 22, Math.sin(t * 5) * 0.4);
-      }
+      let open = Math.max(0, 1 - since * 1.6); open = Math.min(1, Math.max(open, [0.1, 0.3, 0.55][ph]) + (dead ? 0.5 : 0));
+      const bulge = ph === 2 && !dead ? Math.sin(t * 14) * 2 : 0;
+      ctx.fillStyle = 'rgba(40,30,40,.22)'; ctx.beginPath(); ctx.ellipse(4, 74, 86, 12, 0, 0, TAU); ctx.fill();
+      // les objets qui dépassent quand ça s'ouvre
+      if (open > 0.2) ['🔌', '🖱️', '⌨️', '☕'].forEach((e, i) => api.emoji(e, -45 + i * 30, -42 - open * (14 + (i % 2) * 10), 22, Math.sin(t * 3 + i) * 0.3));
+      // les rabats (derrière, puis devant)
+      ctx.fillStyle = '#B4824E';
+      for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * 84, -44); ctx.rotate(sd * (-0.15 - open * 1.1)); ctx.fillRect(sd > 0 ? -84 : 0, -26, 84, 26); ctx.restore(); }
+      // le carton
+      ctx.fillStyle = '#C8955E'; ctx.fillRect(-84 - bulge, -46, 168 + bulge * 2, 116);
+      ctx.fillStyle = '#B4824E'; ctx.fillRect(-84 - bulge, -46, 168 + bulge * 2, 8);
+      ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(40, -38, 44 + bulge, 108);
+      // le scotch, qui se décolle avec les phases
+      ctx.fillStyle = 'rgba(214,200,160,.9)'; ctx.fillRect(-12, -46, 24, 116);
+      if (ph >= 1) { ctx.save(); ctx.translate(-12, -46); ctx.rotate(-0.5 - ph * 0.2 + Math.sin(t * 5) * 0.05); ctx.fillStyle = 'rgba(214,200,160,.9)'; ctx.fillRect(0, 0, 24, 22); ctx.restore(); }
+      // l'étiquette au marqueur
+      ctx.fillStyle = '#fff'; ctx.save(); ctx.rotate(-0.06); api.rr(-52, -12, 104, 36, 3); ctx.fill();
+      api.txt('DIVERS', 0, 0, 20, '#1B1B1B', { stroke: false }); api.txt('contenu : tout', 0, 16, 8, '#555', { stroke: false }); ctx.restore();
+      ctx.fillStyle = '#E03030'; ctx.fillRect(-80, 46, 40, 14); api.txt('FRAGILE', -60, 53, 7, '#fff', { stroke: false });
+      // les trous sur les côtés d'où sortent les câbles (tourelles)
+      for (const sd of [-1, 1]) { ctx.fillStyle = '#3B2A1A'; ctx.beginPath(); ctx.ellipse(sd * 62, 34, 9, 6, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = sd > 0 ? '#2F6FE0' : '#FBC303'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sd * 62, 34); ctx.quadraticCurveTo(sd * (74 + Math.sin(t * 2) * 6), 52, sd * 88, 64); ctx.stroke(); }
+      if (ph === 2 && !dead) { ctx.strokeStyle = 'rgba(80,50,20,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(30, -46); ctx.lineTo(40, -20); ctx.lineTo(32, 0); ctx.stroke(); }
+      if (dead) api.txt('ÉTIQUETÉ ✔', 0, 38, 12, '#1E9E57', { strokeColor: '#fff', lw: 3 });
     },
     says: ['Je suis « Divers ». Je contiens tout.', 'Là-dedans : une souris, 3 câbles et un mystère.',
       'Ne me posez pas à l\'envers !', 'Qui a mis un grille-pain dans le carton ?',

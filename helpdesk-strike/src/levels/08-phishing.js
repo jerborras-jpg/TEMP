@@ -184,63 +184,32 @@ HDS.registerLevel({
     intro: ['LE GRAND PHISHEUR', '« Aujourd\'hui, la pêche est ouverte. »'],
     firstSay: 'Bonjour cher ami, j\'ai une offre… confidentielle.',
     hp: 460,
-    y: 150,
-    hit: { w: 125, top: 70, bottom: 70 },
-    turrets: [[-85, 20], [85, 20]],
-    mouthY: 30,
-    move(b, dt) {
-      b.mt += dt;
-      b.tx = 240 + Math.sin(b.mt * 0.5) * (b.phase === 3 ? 92 : 80);
-      b.x += (b.tx - b.x) * Math.min(1, dt * 2);
-      b.y = b.ty + Math.sin(b.t * 1.5) * 12;
-    },
-    draw(ctx, b, api) {
-      const t = b.t, ph = b.phase - 1, C = api.C, TAU = Math.PI * 2;
-      const dead = b.dying > 0;
-      const rock = Math.sin(t * 1.5) * 0.04;
-      // ombre / eau
-      ctx.fillStyle = 'rgba(140,195,227,.45)'; ctx.beginPath(); ctx.ellipse(0, 62, 140, 22, 0, 0, TAU); ctx.fill();
-      ctx.save(); ctx.rotate(rock);
-      // canne à pêche (derrière)
-      const rx = 112, ry = -66;
-      ctx.strokeStyle = '#6E4B2A'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(60, 12); ctx.quadraticCurveTo(95, -34, rx, ry); ctx.stroke();
-      ctx.strokeStyle = '#FBC303'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(78, 2); ctx.lineTo(88, -6); ctx.stroke();
-      // fil + hameçon qui balance
-      const len = 70 + ph * 12 + Math.sin(t * 2) * 10;
-      const hx = rx + Math.sin(t * 2.2) * 22, hy = ry + len;
-      ctx.strokeStyle = 'rgba(51,51,51,.7)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + Math.sin(t * 2.2) * 30, ry + len * 0.55, hx, hy); ctx.stroke();
-      ctx.strokeStyle = '#999'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx, hy + 10); ctx.arc(hx - 6, hy + 10, 6, 0, Math.PI * 0.95); ctx.stroke();
-      api.emoji(dead ? '🐟' : '💰', hx - 6, hy + 24, 18);
-      // coque
-      ctx.fillStyle = '#973A73'; ctx.strokeStyle = C.jaune; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(-135, 4); ctx.lineTo(135, 4); ctx.lineTo(112, 50); ctx.quadraticCurveTo(0, 70, -112, 50); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = C.rose; ctx.fillRect(-124, 14, 248, 7);
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; api.rr(-118, 24, 236, 8, 4); ctx.fill();
-      // hublots 🐟 / pourcentages
-      for (let i = -2; i <= 2; i++) { ctx.fillStyle = '#E9F3FA'; ctx.strokeStyle = C.jaune; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(i * 40, 38, 9, 0, TAU); ctx.fill(); ctx.stroke(); }
-      api.txt('PHISH & CO', 0, 20, 10, '#fff', { stroke: false });
-      // cabine + pilote
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = C.prune; ctx.lineWidth = 3;
-      api.rr(-70, -40, 76, 46, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#E9F3FA'; ctx.fillRect(-60, -32, 56, 20);
-      api.emoji(dead ? '😵' : ['😎', '🤑', '🥸'][ph], -32, -22, 36);
-      // pavillon
-      ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-34, -40); ctx.lineTo(-34, -68); ctx.stroke();
-      ctx.fillStyle = '#333'; ctx.beginPath(); ctx.moveTo(-34, -68); ctx.lineTo(-8, -62); ctx.lineTo(-34, -55); ctx.fill();
-      api.emoji('☠️', -22, -62, 11);
-      // tourelles latérales : boîtes mails
-      for (const sd of [-1, 1]) {
-        ctx.fillStyle = C.rose; ctx.beginPath(); ctx.arc(sd * 100, 28, 18, 0, TAU); ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); api.emoji('📧', sd * 100, 28, 22);
-      }
-      // écran / pancarte
-      ctx.fillStyle = '#333'; api.rr(-52, 54, 104, 24, 6); ctx.fill();
-      ctx.fillStyle = ph === 2 ? '#CC3366' : '#FFF4CF'; ctx.fillRect(-48, 57, 96, 18);
-      api.txt(dead ? 'BON… RETOUR' : ['PÊCHE MIRACLE', 'URGENT !!!', 'DERNIER AVIS'][ph], 0, 66.5, 9, ph === 2 ? '#fff' : C.prune, { stroke: false });
+    y: 168,
+    hit: { w: 88, top: 72, bottom: 66 },
+    turrets: [[-62, 30], [78, -18]],
+    draw(ctx, b, api) {   // le pirate à capuche dans sa barque, canne à pêche à la main, un e-mail en guise d'appât
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
+      ctx.fillStyle = 'rgba(30,60,110,.25)'; ctx.beginPath(); ctx.ellipse(0, 72, 92, 12, 0, 0, TAU); ctx.fill();
+      // l'eau et la barque
+      ctx.strokeStyle = 'rgba(120,180,230,.8)'; ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); for (let x = -92; x <= 92; x += 6) ctx.lineTo(x, 66 + i * 5 + Math.sin(x * 0.12 + t * 3 + i) * 2); ctx.stroke(); }
+      ctx.save(); ctx.rotate(Math.sin(t * 1.6) * 0.06);
+      ctx.fillStyle = '#7A4E2D'; ctx.beginPath(); ctx.moveTo(-86, 24); ctx.lineTo(86, 24); ctx.quadraticCurveTo(70, 66, 0, 66); ctx.quadraticCurveTo(-70, 66, -86, 24); ctx.fill();
+      ctx.fillStyle = '#9C6A42'; ctx.fillRect(-86, 22, 172, 6); ctx.fillStyle = 'rgba(0,0,0,.18)'; for (let i = -60; i <= 60; i += 30) ctx.fillRect(i, 30, 3, 30);
+      // le pirate à capuche
+      ctx.fillStyle = '#2A2D36'; ctx.beginPath(); ctx.moveTo(-34, 24); ctx.quadraticCurveTo(-36, -40, 0, -56); ctx.quadraticCurveTo(36, -40, 34, 24); ctx.fill();
+      ctx.fillStyle = '#16181E'; ctx.beginPath(); ctx.ellipse(0, -26, 20, 24, 0, 0, TAU); ctx.fill();
+      api.emoji(dead ? '😵' : ['😏', '🤑', '😠'][ph], 0, -26, 30);
+      // son portable qui brille (tourelle 1)
+      ctx.fillStyle = '#3B3F48'; api.rr(-74, 12, 26, 18, 3); ctx.fill(); ctx.fillStyle = ph === 2 ? '#E03030' : '#7DFF9B'; ctx.fillRect(-71, 15, 20, 11);
+      // la canne à pêche et l'e-mail-appât (tourelle 2)
+      ctx.strokeStyle = '#4A3326'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(24, 6); ctx.quadraticCurveTo(60, -50, 86, -64); ctx.stroke();
+      const sw = Math.sin(t * (2 + ph)) * 10;
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(86, -64); ctx.lineTo(78 + sw, -26); ctx.stroke();
+      api.emoji('📧', 78 + sw, -18, 20, Math.sin(t * 3) * 0.3);
       ctx.restore();
+      if (ph >= 1 && !dead) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 10); api.txt('URGENT !!!', -40, -62, 9, '#E03030', { strokeColor: '#fff', lw: 3 }); ctx.globalAlpha = 1; }
+      if (dead) api.txt('BLOQUÉ ✔', 0, 44, 12, '#3DDC84', { stroke: false });
     },
     says: ['Cher ami, j\'ai une opportunité unique.', 'C\'est URGENT et CONFIDENTIEL. Ne le dites à personne.',
       'Un prince vous a légué 4 millions. Je suis son notaire.', 'Cliquez ici pour réinitialiser votre mot de passe.',
