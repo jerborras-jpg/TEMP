@@ -210,6 +210,47 @@ HDS.registerLevel({
     intro: ['LE NUMÉRO DE SUIVI', 'FR-0000-??? · statut : quelque part'],
     firstSay: 'Bonjour ! Votre colis est en route. Depuis 2019.',
     hp: 480,
+    y: 170,
+    hit: { w: 88, top: 82, bottom: 74 },
+    turrets: [[-66, 52], [66, 52]],
+    mouthY: 40,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, TAU = api.TAU, rr = api.rr, C = api.C;
+      const T = (s, x, y, sz, col, w = 800) => { ctx.font = `${w} ${sz}px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+      const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; ctx.fillStyle = `rgba(80,80,92,${0.38 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * 12 * k, y - k * 50, 6 + k * 13, 0, TAU); ctx.fill(); } };
+      const eyes = (x, y, r, col) => { const ex = Math.max(-r * 0.4, Math.min(r * 0.4, (api.player.x - b.x) / 60)); for (const sd of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.25, y, r, r * 1.1, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,20,40,.6)'; ctx.lineWidth = 2; ctx.stroke(); if (dying) { T('×', x + sd * r * 1.25, y + 1, r * 1.5, '#333'); continue; } ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.52, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.26, 0, TAU); ctx.fill(); if (ph === 3) { ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + sd * r * 2.1, y - r * 1.3); ctx.lineTo(x + sd * r * 0.5, y - r * 0.8); ctx.stroke(); } } };
+      ctx.fillStyle = 'rgba(30,20,30,.2)'; ctx.beginPath(); ctx.ellipse(6, 96, 86, 12, 0, 0, TAU); ctx.fill();
+      // un colis géant, son étiquette et son code-barres ; il se cabosse au fil des phases
+      const bob = Math.sin(t * 2.4) * 3, tilt = Math.sin(t * 1.6) * (ph === 3 ? 0.08 : 0.04);
+      ctx.save(); ctx.translate(0, bob); ctx.rotate(tilt);
+      const card = dying ? '#9A8C78' : ph === 3 ? '#B07A52' : '#C9A06A', cardD = dying ? '#7C705F' : ph === 3 ? '#8E5C3A' : '#A57D4B';
+      ctx.fillStyle = cardD; ctx.beginPath(); ctx.moveTo(-84, -56); ctx.lineTo(-64, -80); ctx.lineTo(90, -80); ctx.lineTo(84, -56); ctx.closePath(); ctx.fill();   // dessus
+      ctx.fillStyle = card; rr(-84, -56, 168, 126, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(80,50,20,.45)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#E3CFA4'; ctx.fillRect(-10, -80, 20, 150);                                   // ruban adhésif
+      if (ph >= 2 && !dying) { ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.moveTo(40, -56); ctx.lineTo(84, -30); ctx.lineTo(84, -56); ctx.fill(); }   // coin enfoncé
+      // l'étiquette
+      ctx.save(); ctx.translate(-44, 14); ctx.rotate(ph >= 2 ? -0.06 : 0);
+      ctx.fillStyle = '#fff'; rr(-34, -36, 68, 60, 4); ctx.fill(); ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.stroke();
+      T('FR-0000-???', 0, -26, 8, '#333');
+      ctx.fillStyle = '#222'; for (let i = 0; i < 22; i++) { const w = (i * 7) % 3 + 1; ctx.fillRect(-28 + i * 2.6, -16, w, 22); }   // code-barres
+      T(dying ? 'LIVRÉ ✔' : ['EN TRANSIT', 'AU DÉPÔT', 'PERDU ?'][ph - 1], 0, 14, 8, dying ? '#1E9E57' : ph === 3 ? C.rose : '#7A5A30');
+      if (ph >= 2 && !dying) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(18, 24); ctx.lineTo(34, 8); ctx.lineTo(34, 24); ctx.fill(); }   // déchirure
+      ctx.restore();
+      // tampon FRAGILE / RETOUR EXPÉDITEUR
+      ctx.save(); ctx.translate(46, 44); ctx.rotate(-0.25);
+      ctx.strokeStyle = '#D23B3B'; ctx.lineWidth = 2.5; rr(-34, -10, 68, 20, 3); ctx.stroke();
+      T(ph === 1 ? 'FRAGILE' : 'RETOUR', 0, 0, 10, '#D23B3B'); ctx.restore();
+      eyes(44, -20, 10, ph === 3 ? '#E03030' : '#7A5A30');
+      // bouche : la fente du carton
+      ctx.strokeStyle = '#5A3A18'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(30, 8); ctx.quadraticCurveTo(44, ph === 3 ? 0 : 16, 58, 8); ctx.stroke();
+      // les deux rabats-canons
+      for (const sd of [-1, 1]) { ctx.fillStyle = cardD; rr(sd * 66 - 13, 42, 26, 22, 3); ctx.fill(); api.emoji('📦', sd * 66, 53, 18); }
+      api.emoji('📍', -70, -66 + Math.sin(t * 5) * 3, 18);
+      if (dying) api.emoji('📭', 0, -10, 46);
+      ctx.restore();
+      if (ph === 3 && !dying) smoke(70, -84, 4);
+    },
     look: { body: '#A88554', trim: '#FBC303', seat: '#D9B98A', seatLine: '#7A5A30', turret: '📦', turretBg: '#C49A62', props: ['🚚', '📍'], tie: null,
       heads: ['🔎', '🤔', '😤'], dead: '📭',
       screen: ['EN TRANSIT', 'AU DÉPÔT', 'PERDU ?'], screenBg: ['#fff', '#FFF4CF', '#CC3366'], screenFg: ['#7A5A30', '#7A5A30', '#fff'] },

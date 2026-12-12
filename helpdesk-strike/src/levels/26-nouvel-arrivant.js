@@ -210,6 +210,48 @@ HDS.registerLevel({
     intro: ['LE TÉLÉPHONE DE PRÊT', 'Modèle à clapet · antenne · 12 sonneries'],
     firstSay: 'Clac ! Bonjour, je suis votre téléphone provisoire.',
     hp: 520,
+    y: 175,
+    hit: { w: 62, top: 84, bottom: 80 },
+    turrets: [[-40, 64], [40, 64]],
+    mouthY: 20,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, TAU = api.TAU, rr = api.rr, C = api.C;
+      const T = (s, x, y, sz, col, w = 800) => { ctx.font = `${w} ${sz}px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+      const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; ctx.fillStyle = `rgba(80,80,92,${0.38 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * 12 * k, y - k * 50, 6 + k * 13, 0, TAU); ctx.fill(); } };
+      const eyes = (x, y, r, col) => { const ex = Math.max(-r * 0.4, Math.min(r * 0.4, (api.player.x - b.x) / 60)); for (const sd of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.25, y, r, r * 1.1, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,20,40,.6)'; ctx.lineWidth = 2; ctx.stroke(); if (dying) { T('×', x + sd * r * 1.25, y + 1, r * 1.5, '#333'); continue; } ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.52, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.26, 0, TAU); ctx.fill(); if (ph === 3) { ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + sd * r * 2.1, y - r * 1.3); ctx.lineTo(x + sd * r * 0.5, y - r * 0.8); ctx.stroke(); } } };
+      ctx.fillStyle = 'rgba(30,20,30,.2)'; ctx.beginPath(); ctx.ellipse(6, 96, 86, 12, 0, 0, TAU); ctx.fill();
+      // un vieux téléphone à clapet, ouvert, qui vibre et sonne
+      const ring = ph >= 2 && !dying && Math.floor(t * 2) % 2 === 0, vib = ring ? Math.sin(t * 70) * 2.5 : 0;
+      ctx.save(); ctx.translate(vib, Math.sin(t * 2.4) * 2);
+      const shell = dying ? '#6E727A' : ph === 3 ? '#7A3A4A' : '#4A4F5C';
+      // antenne
+      ctx.fillStyle = '#2C2F38'; rr(34, -96, 8, 22, 3); ctx.fill(); ctx.beginPath(); ctx.arc(38, -97, 5, 0, TAU); ctx.fill();
+      // moitié haute : l'écran
+      ctx.fillStyle = shell; rr(-48, -80, 96, 78, 12); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#2C2F38'; rr(-14, -74, 28, 4, 2); ctx.fill();                                         // écouteur
+      const scr = dying ? '#1A1A1A' : ph === 3 ? '#E9B0B0' : '#A9D18E';
+      ctx.fillStyle = scr; rr(-38, -64, 76, 54, 4); ctx.fill();
+      if (!dying) {
+        for (let i = 0; i < 4; i++) { ctx.fillStyle = '#2E4A20'; ctx.fillRect(-32 + i * 5, -58 - i * 2 + 6, 3, 2 + i * 2); }   // réseau
+        ctx.strokeStyle = '#2E4A20'; ctx.lineWidth = 1.5; ctx.strokeRect(18, -58, 14, 7); ctx.fillStyle = '#2E4A20'; ctx.fillRect(20, -56, ph === 3 ? 3 : 9, 3);   // batterie
+        eyes(0, -34, 7, '#2E4A20');
+        T(ph === 1 ? 'Bienvenue !' : ph === 2 ? '3 appels manqués' : 'Batterie faible', 0, -16, 7, '#2E4A20');
+        if (ph === 3) { ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-30, -60); ctx.lineTo(-8, -40); ctx.lineTo(-20, -20); ctx.moveTo(-8, -40); ctx.lineTo(10, -48); ctx.stroke(); }
+      }
+      // la charnière
+      ctx.fillStyle = '#2C2F38'; rr(-40, -4, 80, 10, 5); ctx.fill();
+      // moitié basse : le clavier
+      ctx.fillStyle = shell; rr(-46, 6, 92, 80, 12); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke();
+      ctx.fillStyle = C.jaune; rr(-14, 12, 28, 10, 4); ctx.fill();                                             // bouton central
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+      keys.forEach((k, i) => { const kx = -28 + (i % 3) * 28, ky = 30 + Math.floor(i / 3) * 13, lit = ring && (i + Math.floor(t * 8)) % 5 === 0;
+        ctx.fillStyle = lit ? '#FBC303' : '#C9CDD4'; rr(kx - 10, ky - 5, 20, 10, 3); ctx.fill(); T(k, kx, ky, 7, '#333'); });
+      // les deux haut-parleurs (canons)
+      for (const sd of [-1, 1]) { ctx.fillStyle = '#2C2F38'; ctx.beginPath(); ctx.arc(sd * 40, 64, 7, 0, TAU); ctx.fill(); ctx.fillStyle = C.rose; ctx.beginPath(); ctx.arc(sd * 40, 64, 3, 0, TAU); ctx.fill(); }
+      if (ring) for (const sd of [-1, 1]) { ctx.strokeStyle = C.jaune; ctx.lineWidth = 2.5; for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.arc(sd * 50, -40, 10 + k * 8, sd < 0 ? Math.PI * 0.7 : -Math.PI * 0.3, sd < 0 ? Math.PI * 1.3 : Math.PI * 0.3); ctx.stroke(); } api.emoji('🎵', sd * 66, -66 + Math.sin(t * 6) * 4, 16); }
+      ctx.restore();
+      if (ph === 3 && !dying) smoke(40, -98, 3);
+    },
     look: { body: '#4A4F5C', trim: '#FBC303', seat: '#9C8FA8', seatLine: '#2C2F38', turret: '📱', turretBg: '#2F6FE0', props: ['📶', '🔋'], tie: null,
       heads: ['📞', '😏', '🤪'], dead: '📴',
       screen: ['1 BARRE', 'SMS : 47', 'SONNERIE 12'], screenBg: ['#B8E0A8', '#B8E0A8', '#CC3366'], screenFg: ['#1F3A16', '#1F3A16', '#fff'] },

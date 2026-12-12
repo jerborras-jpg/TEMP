@@ -214,6 +214,44 @@ HDS.registerLevel({
     intro: ['LE CARNET DE PRÊTS', '214 prêts · 3 retours · 1 crayon'],
     firstSay: 'Signez ici. Et ici. Et rendez-le, surtout.',
     hp: 520,
+    y: 170,
+    hit: { w: 84, top: 82, bottom: 76 },
+    turrets: [[-54, 70], [54, 70]],
+    mouthY: 40,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, TAU = api.TAU, rr = api.rr, C = api.C;
+      const T = (s, x, y, sz, col, w = 800) => { ctx.font = `${w} ${sz}px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+      const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; ctx.fillStyle = `rgba(80,80,92,${0.38 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * 12 * k, y - k * 50, 6 + k * 13, 0, TAU); ctx.fill(); } };
+      const eyes = (x, y, r, col) => { const ex = Math.max(-r * 0.4, Math.min(r * 0.4, (api.player.x - b.x) / 60)); for (const sd of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.25, y, r, r * 1.1, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,20,40,.6)'; ctx.lineWidth = 2; ctx.stroke(); if (dying) { T('×', x + sd * r * 1.25, y + 1, r * 1.5, '#333'); continue; } ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.52, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.26, 0, TAU); ctx.fill(); if (ph === 3) { ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + sd * r * 2.1, y - r * 1.3); ctx.lineTo(x + sd * r * 0.5, y - r * 0.8); ctx.stroke(); } } };
+      ctx.fillStyle = 'rgba(30,20,30,.2)'; ctx.beginPath(); ctx.ellipse(6, 96, 86, 12, 0, 0, TAU); ctx.fill();
+      // un carnet à spirale plein d'emprunts jamais rendus
+      ctx.save(); ctx.translate(0, Math.sin(t * 2) * 2); ctx.rotate(Math.sin(t * 1.3) * 0.03);
+      const cover = dying ? '#8A8494' : ph === 3 ? '#8A2E4A' : '#6E6278';
+      ctx.fillStyle = cover; rr(-84, -66, 168, 138, 6); ctx.fill();
+      ctx.fillStyle = '#FFFDF4'; rr(-78, -60, 156, 126, 4); ctx.fill();
+      // coin de page qui se soulève (phases 2-3)
+      if (ph >= 2 && !dying) { const f = Math.abs(Math.sin(t * (ph === 3 ? 6 : 3))); ctx.fillStyle = '#EDE7D6'; ctx.beginPath(); ctx.moveTo(78, 66); ctx.lineTo(78 - 30 * f, 66); ctx.lineTo(78, 66 - 30 * f); ctx.closePath(); ctx.fill(); }
+      // lignes + marge
+      ctx.strokeStyle = 'rgba(80,130,200,.35)'; ctx.lineWidth = 1; for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.moveTo(-74, -30 + i * 13); ctx.lineTo(74, -30 + i * 13); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(220,60,60,.5)'; ctx.beginPath(); ctx.moveTo(-54, -58); ctx.lineTo(-54, 64); ctx.stroke();
+      // la spirale
+      for (let i = 0; i < 10; i++) { ctx.strokeStyle = '#8A8F99'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(-68 + i * 15, -66, 4, 8, 0, Math.PI, TAU * 1.05); ctx.stroke(); }
+      T('PRÊTS DU SERVICE', 6, -44, 9, cover);
+      eyes(30, -14, 8, ph === 3 ? '#E03030' : '#4A4256');
+      ctx.strokeStyle = '#4A4256'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(18, 6); ctx.quadraticCurveTo(30, ph === 3 ? -2 : 12, 42, 6); ctx.stroke();
+      const rows = [['Projo', '❌'], ['Rallonge', '?'], ['Adaptateur', '❌']];
+      rows.forEach(([w, s], i) => { const y = -18 + i * 13 + (i ? 13 : 0); ctx.font = `700 8px ${api.F_FUN}`; ctx.textAlign = 'left'; ctx.fillStyle = '#2B3A6B'; ctx.fillText(w, -50, y + 6); ctx.textAlign = 'center'; T(dying ? '✔' : s, -6, y + 6, 9, dying ? '#1E9E57' : '#D23B3B'); });
+      T(dying ? 'TOUT RENDU ✔' : 'Rendu le : jamais', 6, 52, 9, dying ? '#1E9E57' : '#D23B3B', 700);
+      // le stylo attaché, qui gribouille
+      const px = 64 + Math.sin(t * 7) * 4, py = 20 + Math.cos(t * 5) * 6;
+      ctx.strokeStyle = '#999'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(78, -50); ctx.quadraticCurveTo(92, -10, px, py); ctx.stroke();
+      ctx.save(); ctx.translate(px, py); ctx.rotate(0.6); ctx.fillStyle = '#2F6FE0'; rr(-3, -22, 6, 24, 2); ctx.fill(); ctx.fillStyle = '#333'; ctx.beginPath(); ctx.moveTo(-3, 2); ctx.lineTo(3, 2); ctx.lineTo(0, 7); ctx.fill(); ctx.restore();
+      // les deux marque-pages (canons)
+      for (const sd of [-1, 1]) { ctx.fillStyle = sd < 0 ? C.rose : C.jaune; ctx.beginPath(); ctx.moveTo(sd * 54 - 6, 64); ctx.lineTo(sd * 54 + 6, 64); ctx.lineTo(sd * 54 + 6, 80); ctx.lineTo(sd * 54, 74); ctx.lineTo(sd * 54 - 6, 80); ctx.fill(); }
+      // pages qui s'envolent (phase 3)
+      if (ph === 3 && !dying) for (let i = 0; i < 3; i++) { const k = (t * 0.8 + i / 3) % 1; ctx.save(); ctx.translate(-60 + i * 50 + k * 30, -70 - k * 40); ctx.rotate(k * 6 + i); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#FFFDF4'; ctx.fillRect(-8, -10, 16, 20); ctx.restore(); }
+      ctx.restore();
+    },
     look: { body: '#6E6278', trim: '#FBC303', seat: '#B9AEC5', seatLine: '#4A4256', turret: '📒', turretBg: '#FBC303', props: ['📽️', '🔌'], tie: null,
       heads: ['📒', '😒', '😤'], dead: '📗',
       screen: ['PRÊTS : 214', 'RETOURS : 3', 'EN RETARD'], screenBg: ['#fff', '#FFF4CF', '#CC3366'], screenFg: ['#4A4256', '#4A4256', '#fff'] },

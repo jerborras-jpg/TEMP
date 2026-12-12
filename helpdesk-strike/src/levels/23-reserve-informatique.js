@@ -218,6 +218,48 @@ HDS.registerLevel({
     intro: ['LE TIROIR À CÂBLES', 'Contient : tout · Trouvable : rien'],
     firstSay: 'Vous cherchez un câble ? J’en ai 400.',
     hp: 500,
+    y: 170,
+    hit: { w: 86, top: 80, bottom: 76 },
+    turrets: [[-78, 18], [78, 18]],
+    mouthY: 30,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, TAU = api.TAU, rr = api.rr, C = api.C;
+      const T = (s, x, y, sz, col, w = 800) => { ctx.font = `${w} ${sz}px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+      const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; ctx.fillStyle = `rgba(80,80,92,${0.38 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * 12 * k, y - k * 50, 6 + k * 13, 0, TAU); ctx.fill(); } };
+      const eyes = (x, y, r, col) => { const ex = Math.max(-r * 0.4, Math.min(r * 0.4, (api.player.x - b.x) / 60)); for (const sd of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.25, y, r, r * 1.1, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,20,40,.6)'; ctx.lineWidth = 2; ctx.stroke(); if (dying) { T('×', x + sd * r * 1.25, y + 1, r * 1.5, '#333'); continue; } ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.52, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.26, 0, TAU); ctx.fill(); if (ph === 3) { ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + sd * r * 2.1, y - r * 1.3); ctx.lineTo(x + sd * r * 0.5, y - r * 0.8); ctx.stroke(); } } };
+      ctx.fillStyle = 'rgba(30,20,30,.2)'; ctx.beginPath(); ctx.ellipse(6, 96, 86, 12, 0, 0, TAU); ctx.fill();
+      // un caisson de bureau dont le tiroir du haut déborde de câbles emmêlés
+      const shake = ph === 3 && !dying ? Math.sin(t * 38) * 2 : 0;
+      ctx.save(); ctx.translate(shake, Math.sin(t * 2) * 2);
+      const metal = dying ? '#8E949C' : ph === 3 ? '#8E6E7E' : '#A4AAB3';
+      // câbles qui sortent (derrière le tiroir)
+      const cols = ['#2F6FE0', '#FBC303', '#E03030', '#3DDC84', '#CC3366', '#333', '#F2F2F2'];
+      const nC = dying ? 3 : 5 + ph * 2;
+      for (let i = 0; i < nC; i++) {
+        const sd = i % 2 ? 1 : -1, a = t * (dying ? 0.5 : 2 + ph) + i * 1.7, len = 40 + (i % 3) * 16;
+        ctx.strokeStyle = cols[i % cols.length]; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+        const x0 = -50 + i * (100 / Math.max(1, nC - 1)), y0 = -54;
+        const x2 = x0 + sd * (30 + Math.sin(a) * 20), y2 = y0 - len + (dying ? len * 0.8 : 0);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(x0 + sd * 40, y0 - 30 + Math.cos(a) * 14, x2 - sd * 40, y2 + 20, x2, y2); ctx.stroke();
+        ctx.fillStyle = '#ddd'; ctx.fillRect(x2 - 3, y2 - 4, 6, 8);                                        // la prise au bout
+      }
+      ctx.lineCap = 'butt';
+      // le caisson
+      ctx.fillStyle = metal; rr(-70, -40, 140, 116, 6); ctx.fill(); ctx.strokeStyle = 'rgba(40,40,50,.45)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-66, -36, 132, 4);
+      for (let k = 0; k < 2; k++) { ctx.strokeStyle = 'rgba(40,40,50,.35)'; ctx.strokeRect(-62, 6 + k * 34, 124, 30); ctx.fillStyle = '#5E646C'; rr(-14, 18 + k * 34, 28, 5, 2); ctx.fill(); }
+      // le tiroir ouvert (vu de face, tiré vers nous)
+      ctx.fillStyle = dying ? '#9AA0A8' : '#B9BEC6'; rr(-78, -62, 156, 26, 4); ctx.fill(); ctx.strokeStyle = 'rgba(40,40,50,.5)'; ctx.stroke();
+      ctx.fillStyle = '#fff'; rr(-30, -56, 60, 13, 2); ctx.fill(); T(dying ? 'RANGÉ ✔' : 'CÂBLES (DIVERS)', 0, -49, 7, dying ? '#1E9E57' : '#555');
+      // visage : deux ports réseau pour les yeux, la poignée pour la bouche
+      eyes(0, -16, 9, ph === 3 ? '#E03030' : '#2F6FE0');
+      ctx.fillStyle = '#5E646C'; rr(-18, 2 + (ph === 3 ? 2 : 0), 36, 6, 3); ctx.fill();
+      // les deux prises qui pendent (canons)
+      for (const sd of [-1, 1]) { ctx.strokeStyle = '#333'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sd * 66, -30); ctx.quadraticCurveTo(sd * 84, -10, sd * 78, 10); ctx.stroke(); ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.arc(sd * 78, 18, 10, 0, TAU); ctx.fill(); api.emoji('🔌', sd * 78, 18, 14); }
+      if (ph >= 2 && !dying && Math.floor(t * 8) % 3 === 0) api.emoji('⚡', 40 * Math.sin(t * 3), -70, 16);
+      ctx.restore();
+      if (ph === 3 && !dying) smoke(-50, -70, 4);
+    },
     look: { body: '#9C8FA8', trim: '#FBC303', seat: '#C9C3B5', seatLine: '#6E6278', turret: '🔌', turretBg: '#2F6FE0', props: ['➰', '🖱️'], tie: null,
       heads: ['🗄️', '😬', '🤯'], dead: '📭',
       screen: ['RANGÉ (NON)', 'EMMÊLÉ', 'NŒUD GORDIEN'], screenBg: ['#fff', '#FFF4CF', '#973A73'], screenFg: ['#6E6278', '#6E6278', '#fff'] },
