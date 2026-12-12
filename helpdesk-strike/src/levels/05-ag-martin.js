@@ -224,68 +224,40 @@ HDS.registerLevel({
     intro: ['LE GRAND LARSEN', 'Une table de mixage. Tous les curseurs en haut.'],
     firstSay: 'Tchhh… Un, deux… SSSSIIIIFFFFFFF !',
     hp: 480,
-    y: 182,
-    hit: { w: 150, top: 70, bottom: 70 },
-    turrets: [[-120, 30], [120, 30]],
-    mouthY: 40,
-    draw(ctx, b, api) {
-      const ph = b.phase, t = b.t, C = api.C;
-      const pulse = Math.sin(t * (ph === 3 ? 14 : 8)) * 0.5 + 0.5;
-      // ondes concentriques derrière
-      ctx.save();
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 3; i++) {
-        const k = ((t * 0.7 + i / 3) % 1);
-        ctx.strokeStyle = api.hexA(ph === 3 ? '#2F6FE0' : C.rose, (1 - k) * 0.35);
-        ctx.beginPath(); ctx.ellipse(0, 0, 150 + k * 70, 66 + k * 40, 0, 0, api.TAU); ctx.stroke();
-      }
-      ctx.restore();
-      ctx.fillStyle = 'rgba(51,51,51,.18)';
-      ctx.beginPath(); ctx.ellipse(18, 66, 150, 22, 0, 0, api.TAU); ctx.fill();
-      // table de mixage trapèze
-      const body = ph === 1 ? '#4A2540' : ph === 2 ? '#6E2754' : '#2B2B3A';
-      ctx.fillStyle = body; ctx.strokeStyle = C.jaune; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(-100, -34); ctx.lineTo(100, -34); ctx.lineTo(150, 62); ctx.lineTo(-150, 62); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(-92, -30, 184, 6);
-      // vu-mètres
-      for (let i = 0; i < 14; i++) {
-        const lvl = 0.35 + 0.65 * Math.abs(Math.sin(t * (2 + i * 0.37) + i));
-        const hh = lvl * 22;
-        ctx.fillStyle = i > 10 ? '#CC3366' : i > 7 ? '#FBC303' : '#7BD389';
-        ctx.fillRect(-84 + i * 12.5, -24 + 22 - hh, 9, hh);
-      }
-      // curseurs mobiles
-      for (let i = 0; i < 12; i++) {
-        const sx = -112 + i * 20.5 + (i > 5 ? 0 : 0);
-        const wid = 24 + (i * 4);
-        const px = sx * 0.96 + (i - 5.5) * 0.0;
-        ctx.fillStyle = '#FAF5F7'; ctx.fillRect(px - 2, 2, 4, 44);
-        const pos = ph === 3 ? Math.abs(Math.sin(t * (3 + i * 0.5))) : ph === 2 ? 0.5 + 0.5 * Math.sin(t * 1.6 + i) : 0.85 + 0.1 * Math.sin(t + i);
-        const ky = 4 + (1 - pos) * 34;
-        ctx.fillStyle = i % 3 === 0 ? C.jaune : C.rose; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
-        api.rr(px - 7, ky, 14, 9, 2); ctx.fill(); ctx.stroke();
-      }
-      // haut-parleurs (tourelles)
+    y: 176,
+    hit: { w: 92, top: 74, bottom: 62 },
+    turrets: [[-80, -6], [80, -6]],
+    draw(ctx, b, api) {   // la table de mixage de l'AG : curseurs qui montent tout seuls, VU-mètres, micro qui siffle, retours de scène
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
+      ctx.fillStyle = 'rgba(40,30,40,.22)'; ctx.beginPath(); ctx.ellipse(4, 68, 90, 12, 0, 0, TAU); ctx.fill();
+      // le micro sur pied, au centre, avec ses ondes de larsen
+      ctx.strokeStyle = '#2B2D33'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, -52); ctx.stroke();
+      ctx.fillStyle = '#3B3F48'; api.rr(-7, -70, 14, 22, 7); ctx.fill(); ctx.fillStyle = '#9AA0A8'; ctx.beginPath(); ctx.arc(0, -66, 7, 0, TAU); ctx.fill();
+      if (!dead) for (let i = 0; i < 2 + ph; i++) { const k = (t * (1.2 + ph * 0.8) + i / (2 + ph)) % 1; ctx.strokeStyle = `rgba(204,51,102,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -64, 12 + k * 30, -2.6, -0.5); ctx.stroke(); }
+      // les deux retours de scène (les tourelles)
       for (const sd of [-1, 1]) {
-        const cx = sd * 120, cy = 30, r = 26 + pulse * (ph === 3 ? 6 : 3);
-        ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(cx, cy, 30, 0, api.TAU); ctx.fill();
-        ctx.strokeStyle = C.jaune; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = C.prune; ctx.beginPath(); ctx.arc(cx, cy, r * 0.75, 0, api.TAU); ctx.fill();
-        ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(cx, cy, 8 + pulse * 3, 0, api.TAU); ctx.fill();
+        const pulse = 1 + Math.sin(t * (10 + ph * 8) + sd) * 0.08;
+        ctx.fillStyle = '#23262C'; api.rr(sd * 80 - 16, -28, 32, 44, 5); ctx.fill();
+        ctx.fillStyle = '#4A4F59'; ctx.beginPath(); ctx.arc(sd * 80, -6, 11 * pulse, 0, TAU); ctx.fill();
+        ctx.fillStyle = ph === 2 ? C.rose : C.jaune; ctx.beginPath(); ctx.arc(sd * 80, -6, 4.5 * pulse, 0, TAU); ctx.fill();
       }
-      // nuage sonore / visage
-      ctx.fillStyle = ph === 3 ? '#E8EEFF' : '#fff'; ctx.strokeStyle = C.prune; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(-50, -48, 30, Math.PI * 0.9, Math.PI * 1.9); ctx.arc(0, -66, 38, Math.PI * 1.1, Math.PI * 1.95);
-      ctx.arc(52, -48, 30, Math.PI * 1.2, Math.PI * 2.15); ctx.lineTo(60, -30); ctx.lineTo(-60, -30); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      const heads = ['🔊', '📢', '🔇'];
-      api.emoji(heads[ph - 1], 0, -46 + Math.sin(t * 3) * 2, 40);
-      // bouche / écran
-      ctx.fillStyle = '#111'; api.rr(-62, 4, 124, 22, 6); ctx.fill();
-      const txt = ph === 1 ? 'GAIN : 11/10' : ph === 2 ? 'LARSEN !!!' : 'EN SOURDINE';
-      api.txt(txt, 0, 16, 13, ph === 3 ? '#8FB3FF' : '#FBC303', { align: 'center' });
-      if (b.dying > 0) api.emoji('😵', 0, -46, 40);
+      // la console (trapèze), curseurs et boutons
+      ctx.fillStyle = '#2E3340'; ctx.beginPath(); ctx.moveTo(-70, -2); ctx.lineTo(70, -2); ctx.lineTo(92, 58); ctx.lineTo(-92, 58); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3E4452'; ctx.beginPath(); ctx.moveTo(-66, 2); ctx.lineTo(66, 2); ctx.lineTo(84, 52); ctx.lineTo(-84, 52); ctx.closePath(); ctx.fill();
+      for (let i = 0; i < 8; i++) {
+        const x = -63 + i * 18;
+        for (let k = 0; k < 2; k++) { ctx.fillStyle = ['#FBC303', '#CC3366', '#3DDC84', '#5B9BE8'][(i + k) % 4]; ctx.beginPath(); ctx.arc(x, 8 + k * 7, 2.6, 0, TAU); ctx.fill(); }
+        ctx.fillStyle = '#1A1C22'; ctx.fillRect(x - 1.5, 22, 3, 26);
+        const lvl = dead ? 0.1 : ph === 2 ? 1 : 0.35 + 0.35 * Math.abs(Math.sin(t * (1 + i * 0.3) + i)) + ph * 0.2;
+        ctx.fillStyle = '#E4E6EA'; ctx.fillRect(x - 5, 44 - Math.min(1, lvl) * 22, 10, 5);
+      }
+      // VU-mètres
+      for (const sd of [-1, 1]) for (let s = 0; s < 6; s++) {
+        const v = dead ? 0 : Math.abs(Math.sin(t * 9 + sd * 2)) * (0.5 + ph * 0.25) * 6;
+        ctx.fillStyle = s < v ? (s > 3 ? '#E03030' : s > 2 ? '#FBC303' : '#3DDC84') : '#1A1C22';
+        ctx.fillRect(sd * 48 - 3 + (sd > 0 ? 0 : 0), -42 + (5 - s) * 6, 6, 4);
+      }
+      if (dead) api.txt('…CHHHT', 0, 32, 12, '#3DDC84', { stroke: false });
     },
     says: ['Tchhhh… Un, deux, un, deux !', 'SSSSSSIIIIIFFFF !', 'Je suis le retour de façade !', 'Quelqu\'un a approché le micro de l\'enceinte ?',
       'Mon gain ? Au maximum, évidemment.', 'Je vais couvrir tous vos discours.', 'Le public applaudit ? Je suis le public !', 'Réglez-moi ça avec un curseur… si vous osez.'],

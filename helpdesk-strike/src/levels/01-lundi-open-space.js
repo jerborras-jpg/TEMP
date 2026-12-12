@@ -75,7 +75,43 @@ HDS.registerLevel({
     intro: ['LE DIRECTEUR', '« Vous avez gagné un iPhone » — il a cliqué.'],
     firstSay: "Bonjour, c'est le Directeur. J'ai juste cliqué sur un lien…",
     hp: 420,
-    look: { heads: ['😤', '😡', '🤯'], screen: ['🎁 iPHONE GRATUIT !', '🎁 iPHONE GRATUIT !', ':(  ÉCRAN BLEU'] },
+    y: 170,
+    hit: { w: 82, top: 80, bottom: 78 },
+    turrets: [[-78, 6], [78, 6]],
+    draw(ctx, b, api) {   // le Directeur dans son fauteuil de direction à roulettes, l'ordinateur portable sur les genoux
+      const C = api.C, TAU = api.TAU, ph = b.phase - 1, t = b.t, dead = b.dying > 0;
+      ctx.fillStyle = 'rgba(40,30,40,.22)'; ctx.beginPath(); ctx.ellipse(6, 80, 84, 13, 0, 0, TAU); ctx.fill();
+      ctx.save(); ctx.rotate(Math.sin(t * (1.2 + ph * 0.8)) * (0.04 + ph * 0.02) + (dead ? 0.12 : 0));
+      // piètement 5 branches + roulettes qui tournent
+      ctx.strokeStyle = '#2B2D33'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      for (const a of [-1, -0.45, 0, 0.45, 1]) { ctx.beginPath(); ctx.moveTo(0, 58); ctx.lineTo(a * 54, 72 - Math.abs(a) * 4); ctx.stroke(); }
+      ctx.fillStyle = '#16171B'; for (const a of [-1, -0.45, 0, 0.45, 1]) { ctx.beginPath(); ctx.arc(a * 54, 74 - Math.abs(a) * 4, 5.5, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = '#6E727C'; ctx.fillRect(-5, 40, 10, 20);   // vérin
+      // grand dossier capitonné
+      ctx.fillStyle = C.prune2 || '#6E2754'; api.rr(-58, -82, 116, 120, 30); ctx.fill();
+      ctx.fillStyle = C.prune; api.rr(-52, -76, 104, 108, 26); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { ctx.beginPath(); ctx.arc(-30 + c * 30, -58 + r * 26, 3, 0, TAU); ctx.fill(); }
+      // accoudoirs avec le téléphone et la pile de dossiers URGENT (les tourelles)
+      ctx.fillStyle = '#2B2D33'; api.rr(-92, -6, 34, 16, 6); ctx.fill(); api.rr(58, -6, 34, 16, 6); ctx.fill();
+      ctx.fillStyle = '#E03030'; api.rr(-92, -14, 30, 14, 5); ctx.fill();
+      api.emoji('☎️', -78, -14, 22, Math.sin(t * 30) * (ph >= 1 ? 0.25 : 0.05));
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#FBC303', '#F49AC0', '#FFFFFF'][i]; ctx.fillRect(62 + i * 2, -22 + i * 5, 28, 6); }
+      api.txt('URGENT', 77, -26, 8, '#E03030', { stroke: false });
+      // le Directeur : costume, chemise, cravate qui flotte
+      ctx.fillStyle = '#2E3550'; api.rr(-40, -14, 80, 58, 16); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-12, -14); ctx.lineTo(12, -14); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill();
+      const sw = Math.sin(t * 6) * (3 + ph * 2);
+      ctx.fillStyle = '#E03030'; ctx.beginPath(); ctx.moveTo(-5, -12); ctx.lineTo(5, -12); ctx.lineTo(7 + sw, 12); ctx.lineTo(0 + sw, 22); ctx.lineTo(-7 + sw, 12); ctx.closePath(); ctx.fill();
+      api.emoji(dead ? '😵' : ['😤', '😡', '🤯'][ph], 0, -40, 50);
+      if (ph >= 1 && !dead) for (let i = 0; i < 2 + ph; i++) { const k = (t * 1.6 + i / (2 + ph)) % 1; ctx.globalAlpha = 1 - k; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc((i % 2 ? 16 : -16) + k * (i % 2 ? 14 : -14), -66 - k * 26, 5 + k * 6, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }   // il fume
+      // l'ordinateur portable sur les genoux
+      ctx.fillStyle = '#3A3D45'; api.rr(-44, 14, 88, 34, 5); ctx.fill();
+      const scr = dead ? '#3DDC84' : ph === 2 ? '#2F6FE0' : (Math.floor(t * 4) % 2 ? '#FFE9F1' : '#fff');
+      ctx.fillStyle = scr; ctx.fillRect(-39, 18, 78, 25);
+      api.txt(dead ? '✔ RÉSOLU' : ph === 2 ? ':(  ÉCRAN BLEU' : '🎁 iPHONE GRATUIT', 0, 30, 8.5, ph === 2 || dead ? '#fff' : '#E03030', { stroke: false });
+      ctx.fillStyle = '#C9CCD2'; ctx.fillRect(-46, 46, 92, 5);
+      ctx.restore();
+    },
     says: ["C'est URGENT, j'ai un COMEX dans 5 minutes !", "J'ai juste cliqué sur « Réclamez votre iPhone » !",
       'Mon mot de passe ? Le prénom de mon chat. Avec 123.', "Pourquoi je n'ai plus accès à RIEN ?",
       "J'ai transféré la pièce jointe à toute l'entreprise.", 'Vous pouvez passer ? Là. Maintenant.',
