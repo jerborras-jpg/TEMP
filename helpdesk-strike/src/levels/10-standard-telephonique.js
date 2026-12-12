@@ -107,16 +107,25 @@ HDS.registerLevel({
     },
     signs: [['STANDARD →', 130], ['APPUYEZ SUR 1 ↑', 560, '#CC3366'], ['« DIÈSE ! »', 1010], ['LIGNES OCCUPÉES', 1300, '#CC3366']],
   },
-  music: {
-    bpm: 132, swing: 0,
-    lead: HDS.api.N(`E5 G5 E5 G5 . . . . E5 G5 E5 G5 . . A5 .
-                     D5 F5 D5 F5 . . . . D5 F5 D5 F5 . . G5 .
-                     C5 E5 C5 E5 . . . . C5 E5 C5 E5 . . F5 .
-                     B4 D5 B4 D5 . . E5 . G5 . E5 . D5 . B4 .`),
-    bass: HDS.api.riff(['A2', 'F2', 'C3', 'G2'], [0, 0, 12, 0, 0, 12, 0, 12]),
-    arp: HDS.api.riff(['A4', 'F4', 'C5', 'G4'], [0, 7, 12, 7]).map((n, i) => i % 4 === 2 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h k k . h . s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // bossa nova d'attente en ré majeur : accords à septième, basse chaloupée, clave aux rimshots
+    lead: HDS.api.N(`F#5 . . . . . E5 . F#5 . . . A5 . . . G5 . . . . . F#5 . E5 . . . . . . .
+                     E5 . . . G5 . . . C#5 . . . E5 . . . D5 . . . . . . . . . . . . . . .
+                     B5 . . . . . A5 . F#5 . . . D5 . . . Bb5 . . . . . G5 . E5 . . . . . . .
+                     F#5 . . . E5 . . . D5 . . . C#5 . . . D5 . . . . . . . A4 . . . . . . .`),
+    bass: HDS.api.N(`D2 . . . . . A2 . D2 . . . . . A2 . E2 . . . . . B2 . E2 . . . . . B2 .
+                     A1 . . . . . E2 . A1 . . . . . E2 . D2 . . . . . A2 . D2 . . . . . A2 .
+                     G1 . . . . . D2 . G1 . . . . . D2 . G1 . . . . . D2 . G1 . . . . . D2 .
+                     E2 . . . . . B2 . E2 . . . . . B2 . D2 . . . . . A2 . D2 . . . . . A2 .`),
+    chords: HDS.api.Ch(`D4+F#4+A4+C#5 . . . . . . . . . . . . . . .
+                      E4+G4+B4+D5 . . . . . . . . . . . . . . .
+                      A3+C#4+E4+G4 . . . . . . . . . . . . . . .
+                      D4+F#4+A4+C#5 . . . . . . . . . . . . . . .
+                      G3+B3+D4+F#4 . . . . . . . . . . . . . . .
+                      G3+Bb3+D4+E4 . . . . . . . . . . . . . . .
+                      E4+G4+B4+D5 . . . . . . . . . . . . . . .
+                      D4+F#4+A4+C#5 . . . . . . . . . . . . . . .`),
+    drums: HDS.api.Dr(`kr . h r h . rh . kh . rh . rh . h .`),
+    bpm: 128, swing: 0.12, leadType: 'sine', leadVol: 0.156, bassType: 'triangle', bassVol: 0.288, bassGate: 0.8, padType: 'sine', padVol: 0.0132,
   },
   bossMusic: {
     bpm: 164, swing: 0,

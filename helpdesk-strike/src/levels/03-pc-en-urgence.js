@@ -85,18 +85,30 @@ HDS.registerLevel({
       },
     },
   },
-  music: {
-    bpm: 152, swing: 0,
-    lead: HDS.api.N(`E5 . . G5 . B5 . G5 . E5 . . D5 . E5 .
-                     C5 . . E5 . G5 . E5 . C5 . . B4 . C5 .
-                     D5 . . F#5 . A5 . F#5 . D5 . . C5 . D5 .
-                     B4 . . D5 . F#5 . D5 . B4 . . A4 . B4 .`),
-    bass: HDS.api.riff(['E2', 'C2', 'D2', 'B1'], [0, 0, 12, 0, 0, 12, 0, 0, 0, 0, 12, 0, 0, 12, 7, 0]),
-    arp: HDS.api.riff(['E4', 'G4', 'A4', 'F#4'], [0, 7, 12, 7]).map((n, i) => i % 4 === 1 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h k k . h . s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.03,
+  music: {   // surf rock rapide en mi mineur : guitare en tremolo (doubles croches), toms en fin de phrase
+    lead: HDS.api.N(`E5 E5 E5 E5 E5 E5 E5 E5 G5 G5 G5 G5 F#5 F#5 F#5 F#5 E5 E5 E5 E5 D5 D5 D5 D5 B4 B4 B4 B4 D5 D5 D5 D5
+                     E5 E5 E5 E5 E5 E5 E5 E5 A5 A5 A5 A5 G5 G5 G5 G5 F#5 F#5 F#5 F#5 E5 E5 E5 E5 D#5 D#5 D#5 D#5 B4 B4 B4 B4
+                     C5 C5 C5 C5 C5 C5 C5 C5 E5 E5 E5 E5 D5 D5 D5 D5 C5 C5 C5 C5 B4 B4 B4 B4 G4 G4 G4 G4 B4 B4 B4 B4
+                     A4 A4 A4 A4 C5 C5 C5 C5 E5 E5 E5 E5 D#5 D#5 D#5 D#5 E5 E5 E5 E5 E5 E5 E5 E5 B4 B4 B4 B4 . . . .`),
+    bass: HDS.api.N(`E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 . E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 .
+                     E2 . E2 . E3 . E2 . E2 . E2 . E3 . B2 . B1 . B1 . B2 . B1 . B1 . B1 . B2 . F#2 .
+                     C2 . C2 . C3 . C2 . C2 . C2 . C3 . G2 . C2 . C2 . C3 . C2 . C2 . C2 . C3 . G2 .
+                     A1 . A1 . A2 . A1 . A1 . A1 . A2 . E2 . B1 . B1 . B2 . B1 . B1 . B1 . B2 . F#2 .`),
+    drums: HDS.api.Dr(`k . h . s . h k k . h . s . h h k . h . s . h k k . h . s t t t`),
+    bpm: 168, swing: 0, leadType: 'sawtooth', leadVol: 0.0504, leadGate: 0.45, bassType: 'square', bassVol: 0.102, bassGate: 0.6,
   },
-  bossMusic: 'boss',
+  bossMusic: {   // surf rock du boss, gamme orientale (mi phrygien dominant), à fond
+    lead: HDS.api.N(`E5 E5 E5 E5 F5 F5 F5 F5 G#5 G#5 G#5 G#5 A5 A5 A5 A5 G#5 G#5 G#5 G#5 F5 F5 F5 F5 E5 E5 E5 E5 . . . .
+                     E5 E5 E5 E5 F5 F5 F5 F5 G#5 G#5 G#5 G#5 B5 B5 B5 B5 A5 A5 A5 A5 G#5 G#5 G#5 G#5 F5 F5 F5 F5 E5 E5 E5 E5
+                     D5 D5 D5 D5 E5 E5 E5 E5 F5 F5 F5 F5 G#5 G#5 G#5 G#5 F5 F5 F5 F5 E5 E5 E5 E5 D5 D5 D5 D5 C5 C5 C5 C5
+                     B4 B4 B4 B4 C5 C5 C5 C5 D5 D5 D5 D5 E5 E5 E5 E5 F5 F5 F5 F5 E5 E5 E5 E5 . . . . . . . .`),
+    bass: HDS.api.N(`E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 F2 F2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 F2 F2 E3 E2
+                     D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 Eb2 Eb2 D3 D2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 F2 F2 E3 E2
+                     D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 Eb2 Eb2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 Eb2 Eb2 D3 D2
+                     C2 C2 C3 C2 C2 C2 C3 C2 C2 C2 C3 C2 C#2 C#2 C3 C2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 F2 F2 E3 E2`),
+    drums: HDS.api.Dr(`k h s h k k s h k h s h k k s s`),
+    bpm: 192, swing: 0, leadType: 'sawtooth', leadVol: 0.044, leadGate: 0.4, bassType: 'square', bassVol: 0.088, bassGate: 0.5,
+  },
   enemies: {
     carton: {
       name: 'Le Carton Double Cannelure', em: '📦', hp: 14, size: 52, score: 700, col: '#E3C79B', tough: true, noChair: true, voice: 0.6,

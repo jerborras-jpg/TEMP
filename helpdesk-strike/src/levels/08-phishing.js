@@ -98,17 +98,34 @@ HDS.registerLevel({
     },
     signs: [['VÉRIFIE AVANT DE CLIQUER', 100], ['↑ HELPDESK : ON EST LÀ', 560, '#CC3366'], ['NE CLIQUE PAS', 1020]],
   },
-  music: {
-    bpm: 152, swing: 0,
-    lead: HDS.api.N(`E5 . . G5 . E5 B5 . A5 . G5 . E5 . F#5 .   E5 . . G5 . E5 C6 . B5 . A5 . G5 . F#5 .
-                     D5 . . F#5 . D5 A5 . G5 . F#5 . D5 . E5 .   B4 . D5 . E5 . G5 . F#5 . E5 . D5 . B4 .`),
-    bass: HDS.api.N(`E2 . E3 . E2 . E3 . E2 . E3 . E2 . D2 .   C2 . C3 . C2 . C3 . C2 . C3 . C2 . B1 .
-                     D2 . D3 . D2 . D3 . D2 . D3 . D2 . E2 .   B1 . B2 . B1 . B2 . B1 . B2 . A1 . B1 .`),
-    arp: HDS.api.riff(['E4', 'C4', 'D4', 'B3'], [0, 7, 12, 7]).map((n, i) => i % 4 === 2 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h k . k h . s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // thème d'espion en la mineur : basse chromatique en dents de scie, rimshots, accord mineur à septième majeure
+    lead: HDS.api.N(`. . . . E5 . F5 . E5 . . . . . . . . . C5 . B4 . C5 . Eb5 . . . . . . .
+                     . . . . A5 . G#5 . A5 . . . E5 . . . F5 . E5 . D#5 . E5 . C5 . . . . . . .
+                     . . . . B5 . A5 . G#5 . . . F5 . . . E5 . D5 . C5 . B4 . D5 . . . F5 . . .
+                     E5 . . . A4 . C5 . E5 . G#5 . A5 . . . Eb5 . . . . . . . E5 . . . . . . .`),
+    bass: HDS.api.N(`A1 . . A1 C2 . A1 . Bb1 . A1 . G1 . G#1 . A1 . . A1 C2 . A1 . Bb1 . A1 . G1 . G#1 .
+                     D2 . . D2 F2 . D2 . Eb2 . D2 . C2 . C#2 . A1 . . A1 C2 . A1 . Bb1 . A1 . G1 . G#1 .
+                     E2 . . E2 G2 . E2 . F2 . E2 . D2 . D#2 . D2 . . D2 F2 . D2 . Eb2 . D2 . C2 . C#2 .
+                     A1 . . A1 C2 . A1 . Bb1 . A1 . G1 . G#1 . A1 . . A1 C2 . A1 . Bb1 . A1 . G1 . G#1 .`),
+    chords: HDS.api.Ch(`A3+C4+E4+G#4 . . . . . . . . . . . . . . .
+                      A3+C4+E4+G#4 . . . . . . . . . . . . . . .
+                      D4+F4+A4 . . . . . . . . . . . . . . .
+                      A3+C4+E4+G#4 . . . . . . . . . . . . . . .
+                      E3+G#3+B3+D4 . . . . . . . . . . . . . . .
+                      D4+F4+A4 . . . . . . . . . . . . . . .
+                      A3+C4+E4+G#4 . . . . . . . . . . . . . . .
+                      A3+C4+E4+G#4 . . . . . . . . . . . . . . .`),
+    drums: HDS.api.Dr(`k . r . h r . h k . r h . r r h`),
+    bpm: 120, swing: 0.08, leadType: 'triangle', leadVol: 0.144, leadGate: 0.6, bassType: 'sawtooth', bassVol: 0.09, bassGate: 0.55, padType: 'sine', padVol: 0.0108,
   },
-  bossMusic: 'boss',
+  bossMusic: {   // poursuite d'espion du boss, chromatique et rapide
+    lead: HDS.api.N(`A5 . G#5 . A5 . E5 . F5 . E5 . D#5 . E5 . C6 . B5 . C6 . G5 . Ab5 . . . E5 . . .
+                     A5 . G#5 . A5 . E5 . F5 . E5 . D#5 . E5 . B5 . A5 . G#5 . F5 . E5 . . . . . . .`),
+    bass: HDS.api.N(`A1 A1 A2 A1 Bb1 A1 A2 Bb1 A1 A1 A2 A1 Bb1 A1 A2 Bb1 A1 A1 A2 A1 Bb1 A1 A2 Bb1 A1 A1 A2 A1 Bb1 A1 A2 Bb1
+                     F1 F1 F2 F1 F#1 F1 F2 F#1 F1 F1 F2 F1 F#1 F1 F2 F#1 E1 E1 E2 E1 F1 E1 E2 F1 E1 E1 E2 E1 F1 E1 E2 F1`),
+    drums: HDS.api.Dr(`kr h r kh s r h r kr h r kh s r s s`),
+    bpm: 158, swing: 0, leadType: 'sawtooth', leadVol: 0.0495, leadGate: 0.6, bassType: 'sawtooth', bassVol: 0.0825, bassGate: 0.5,
+  },
 
   enemies: {
     colis: { name: 'Le Faux Colis', em: '📦', hp: 3, size: 42, score: 250, col: '#C9A66B', atk: 'camion', cd: [2.0, 3.2], voice: 1.0, prop: '🚚',

@@ -90,15 +90,41 @@ HDS.registerLevel({
     },
     signs: [['SALLE B ↓', 130], ['WI-FI : ???', 600, '#CC3366'], ['DÉBUT À 9H00 PILE', 1090]],
   },
-  music: {
-    bpm: 132, swing: 0,
-    lead: HDS.api.N(`E5 . G5 . A5 . G5 E5 . D5 . E5 . . .  C5 . E5 . G5 . E5 C5 . B4 . C5 . . .  D5 . F5 . A5 . F5 D5 . C5 . D5 . . .  E5 . D5 . C5 . B4 . A4 . . . . . . .`),
-    bass: HDS.api.N(`A2 . A3 . A2 . A3 . A2 . A3 . A2 . A3 .  C3 . C4 . C3 . C4 . C3 . C4 . C3 . C4 .  D3 . D4 . D3 . D4 . D3 . D4 . D3 . D4 .  E3 . E4 . E3 . E4 . E3 . E4 . E3 . E4 .`),
-    arp: null,
-    drums: HDS.api.Dr(`k . h . s . h k k . h . s . h h`),
-    leadType: 'square', leadVol: 0.06, bassType: 'triangle', bassVol: 0.3,
+  music: {   // marche de fanfare scolaire en si bémol : cuivres, contre-chant à la tierce, roulements de caisse claire
+    lead: HDS.api.N(`Bb4 . D5 . F5 . . . F5 . G5 . F5 . . . Eb5 . D5 . C5 . . . D5 . Eb5 . C5 . . .
+                     D5 . F5 . Bb5 . . . A5 . G5 . F5 . . . G5 . F5 . Eb5 . C5 . Bb4 . . . . . . .
+                     F5 . F5 . G5 . A5 . Bb5 . . . F5 . . . G5 . Eb5 . C5 . Eb5 . D5 . . . . . . .
+                     Eb5 . G5 . F5 . D5 . C5 . A4 . F4 . . . Bb4 . F4 . D4 . F4 . Bb4 . . . . . . .`),
+    lead2: HDS.api.N(`G4 . Bb4 . D5 . . . D5 . Eb5 . D5 . . . C5 . Bb4 . A4 . . . Bb4 . C5 . A4 . . .
+                     Bb4 . D5 . G5 . . . F5 . Eb5 . D5 . . . Eb5 . D5 . C5 . A4 . G4 . . . . . . .
+                     D5 . D5 . Eb5 . F5 . G5 . . . D5 . . . Eb5 . C5 . A4 . C5 . Bb4 . . . . . . .
+                     C5 . Eb5 . D5 . Bb4 . A4 . F4 . D4 . . . G4 . D4 . Bb3 . D4 . G4 . . . . . . .`),
+    bass: HDS.api.N(`Bb2 . . . F3 . . . Bb2 . . . F3 . Eb3 . F2 . . . C3 . . . F2 . . . C3 . Bb2 .
+                     Bb2 . . . F3 . . . Bb2 . . . F3 . Eb3 . Eb2 . . . Bb2 . . . Eb2 . . . Bb2 . G#2 .
+                     F2 . . . C3 . . . F2 . . . C3 . Bb2 . Eb2 . . . Bb2 . . . Eb2 . . . Bb2 . G#2 .
+                     F2 . . . C3 . . . F2 . . . C3 . Bb2 . Bb2 . . . F3 . . . Bb2 . . . F3 . Eb3 .`),
+    chords: HDS.api.Ch(`Bb3+D4+F4 . . . . . . . . . . . . . . .
+                      F3+A3+Eb4 . . . . . . . . . . . . . . .
+                      Bb3+D4+F4 . . . . . . . . . . . . . . .
+                      Eb4+G4+Bb4 . . . . . . . . . . . . . . .
+                      F3+A3+C4 . . . . . . . . . . . . . . .
+                      Eb4+G4+Bb4 . . . . . . . . . . . . . . .
+                      F3+A3+Eb4 . . . . . . . . . . . . . . .
+                      Bb3+D4+F4 . . . . . . . . . . . . . . .`),
+    drums: HDS.api.Dr(`k . h . s . h . k . h . s . h . k . h . s . h . k . h . s . s s
+                      k . h . s . h . k . h . s . h . k . s s s s s s k . s s s s s s`),
+    bpm: 116, swing: 0, leadType: 'square', leadVol: 0.06, leadGate: 0.7, lead2Type: 'triangle', lead2Vol: 0.07, bassType: 'triangle', bassVol: 0.32, bassGate: 0.6, padType: 'triangle', padVol: 0.0144,
   },
-  bossMusic: 'boss',
+  bossMusic: {   // marche martiale du boss, en sol mineur
+    lead: HDS.api.N(`G4 . G4 G4 Bb4 . D5 . G5 . . . F#5 . G5 . A5 . G5 . F5 . Eb5 . D5 . . . . . . .
+                     Eb5 . Eb5 Eb5 G5 . Bb5 . A5 . . . G5 . F#5 . G5 . D5 . Bb4 . A4 . G4 . . . . . . .`),
+    lead2: HDS.api.N(`G3 . G3 G3 Bb3 . D4 . G4 . . . F#4 . G4 . A4 . G4 . F4 . Eb4 . D4 . . . . . . .
+                     Eb4 . Eb4 Eb4 G4 . Bb4 . A4 . . . G4 . F#4 . G4 . D4 . Bb3 . A3 . G3 . . . . . . .`),
+    bass: HDS.api.N(`G2 . G2 . D3 . G2 . G2 . G2 . D3 . C3 . D2 . D2 . A2 . D2 . D2 . D2 . A2 . G2 .
+                     C2 . C2 . G2 . C2 . C2 . C2 . G2 . F2 . G2 . G2 . D3 . G2 . G2 . G2 . D3 . C3 .`),
+    drums: HDS.api.Dr(`k . s s k . s s k . s s s s s s k s s s k s s s k . s s s s s s`),
+    bpm: 152, swing: 0, leadType: 'square', leadVol: 0.055, leadGate: 0.65, lead2Type: 'sawtooth', lead2Vol: 0.0275, bassType: 'square', bassVol: 0.099, bassGate: 0.55,
+  },
   killLines: ['Branché ✔', 'Ça capte !', 'Rallonge trouvée', 'Mot de passe Wi-Fi : trouvé', 'Salle prête !', 'Câble assez long ✔'],
   enemies: {
     projecteur: {

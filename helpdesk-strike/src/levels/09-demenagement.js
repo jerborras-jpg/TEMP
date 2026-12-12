@@ -98,17 +98,38 @@ HDS.registerLevel({
     },
     signs: [['MONTE-CHARGE →', 100], ['↑ 2e ÉTAGE', 380, '#CC3366'], ['CARTONS : À GAUCHE', 700], ['PASSAGE LIBRE (non)', 960, '#CC3366'], ['SALLE 204 ?', 1230]],
   },
-  music: {
-    bpm: 150, swing: 0,
-    lead: HDS.api.N(`A4 . C5 . E5 . C5 . A4 . C5 . G5 . E5 .   F4 . A4 . C5 . A4 . F5 . E5 . D5 . C5 .
-                     G4 . B4 . D5 . B4 . G5 . F5 . E5 . D5 .   E5 . . C5 . A4 . E5 . . D5 . C5 . B4 .`),
-    bass: HDS.api.N(`A2 . A2 . A3 . A2 . A2 . A2 . A3 . E2 .   F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 .
-                     G2 . G2 . G3 . G2 . G2 . G2 . G3 . D3 .   E2 . E2 . E3 . E2 . E2 . G2 . A2 . B2 .`),
-    arp: HDS.api.riff(['A4', 'F4', 'G4', 'E4'], [0, 7, 12, 7]).map((n, i) => i % 4 === 2 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h k k . h . s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // polka de guinguette en do : accordéon (deux voix « carrées » à la tierce), basse oom-pah
+    lead: HDS.api.N(`G4 . C5 . E5 . G5 . E5 . C5 . E5 . . . D5 . F5 . D5 . B4 . G4 . . . . . . .
+                     G4 . B4 . D5 . F5 . E5 . D5 . C5 . . . E5 . G5 . E5 . C5 . C5 . . . . . . .
+                     A4 . C5 . F5 . A5 . G5 . F5 . E5 . . . D5 . E5 . F5 . D5 . B4 . . . G4 . . .
+                     C5 . E5 . G5 . C6 . B5 . G5 . F5 . D5 . C5 . . . G4 . . . C5 . . . . . . .`),
+    lead2: HDS.api.N(`E4 . A4 . C5 . E5 . C5 . A4 . C5 . . . B4 . D5 . B4 . G4 . E4 . . . . . . .
+                     E4 . G4 . B4 . D5 . C5 . B4 . A4 . . . C5 . E5 . C5 . A4 . A4 . . . . . . .
+                     F4 . A4 . D5 . F5 . E5 . D5 . C5 . . . B4 . C5 . D5 . B4 . G4 . . . E4 . . .
+                     A4 . C5 . E5 . A5 . G5 . E5 . D5 . B4 . A4 . . . E4 . . . A4 . . . . . . .`),
+    bass: HDS.api.N(`C2 . . . . . . . G2 . . . . . . . G1 . . . . . . . D2 . . . . . . .
+                     G1 . . . . . . . D2 . . . . . . . C2 . . . . . . . G2 . . . . . . .
+                     F2 . . . . . . . C3 . . . . . . . G1 . . . . . . . D2 . . . . . . .
+                     C2 . . . . . . . G2 . . . . . . . C2 . . . . . . . G2 . . . . . . .`),
+    arp: HDS.api.N(`. . . . E4 . . . . . . . E4 . . . . . . . F4 . . . . . . . F4 . . .
+                     . . . . F4 . . . . . . . F4 . . . . . . . E4 . . . . . . . E4 . . .
+                     . . . . A4 . . . . . . . A4 . . . . . . . F4 . . . . . . . F4 . . .
+                     . . . . E4 . . . . . . . E4 . . . . . . . E4 . . . . . . . E4 . . .`),
+    drums: HDS.api.Dr(`k . . . s . . . k . . . s . s .`),
+    bpm: 132, swing: 0, leadType: 'square', leadVol: 0.054, lead2Type: 'square', lead2Vol: 0.036, bassType: 'triangle', bassVol: 0.32, bassGate: 0.6, arpType: 'square', arpVol: 0.036,
   },
-  bossMusic: 'boss',
+  bossMusic: {   // polka endiablée du boss, en la mineur
+    lead: HDS.api.N(`E5 F5 E5 . A5 . E5 . C5 . E5 . A4 . . . D5 E5 D5 . G5 . D5 . B4 . D5 . G4 . . .
+                     C5 . E5 . A5 . C6 . B5 . A5 . G#5 . B5 . A5 . . . E5 . . . A4 . . . . . . .`),
+    lead2: HDS.api.N(`C5 D5 C5 . F5 . C5 . A4 . C5 . F4 . . . B4 C5 B4 . E5 . B4 . G#4 . B4 . E4 . . .
+                     A4 . C5 . F5 . A5 . G#5 . F5 . E5 . G#5 . F5 . . . C5 . . . F4 . . . . . . .`),
+    bass: HDS.api.N(`A1 . . . E2 . . . A1 . . . E2 . . . G1 . . . D2 . . . G1 . . . D2 . . .
+                     A1 . . . E2 . . . A1 . . . E2 . . . E1 . . . B1 . . . E1 . . . B1 . . .`),
+    arp: HDS.api.N(`. . C4 . . . C4 . . . C4 . . . C4 . . . B3 . . . B3 . . . B3 . . . B3 .
+                     . . C4 . . . C4 . . . C4 . . . C4 . . . B3 . . . B3 . . . B3 . . . B3 .`),
+    drums: HDS.api.Dr(`k . s . k . s . k . s . k s s s`),
+    bpm: 176, swing: 0, leadType: 'square', leadVol: 0.0495, lead2Type: 'square', lead2Vol: 0.0308, bassType: 'triangle', bassVol: 0.308, bassGate: 0.5, arpType: 'square', arpVol: 0.0308,
+  },
   enemies: {
     carton: { name: 'Le Carton sans étiquette', em: '📦', hp: 14, size: 54, score: 700, col: '#D9AE75', tough: true, noChair: true,
       atk: 'ruban', cd: [2, 2.8], voice: 0.7, prop: '❓',

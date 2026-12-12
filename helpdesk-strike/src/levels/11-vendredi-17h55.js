@@ -108,15 +108,21 @@ HDS.registerLevel({
     },
     signs: [['WEEK-END →', 140, '#CC3366'], ['ENCORE 5 MIN', 560], ['NE PARTEZ PAS !', 980, '#CC3366']],
   },
-  music: {
-    bpm: 152, swing: 0,
-    lead: HDS.api.N(`G5 . . E5 . G5 C6 . B5 . G5 . E5 . D5 .   A5 . . F5 . A5 D6 . C6 . A5 . F5 . E5 .
-             G5 . . E5 . G5 C6 . D6 . E6 . D6 . C6 .   B5 . G5 . D5 . G5 . B5 . D6 . C6 . . .`),
-    bass: HDS.api.N(`C3 . C4 . C3 . C4 . C3 . C4 . C3 . G2 .   F2 . F3 . F2 . F3 . F2 . F3 . F2 . E2 .
-             C3 . C4 . C3 . C4 . E3 . E4 . E3 . G3 .   G2 . G3 . G2 . G3 . G2 . B2 . D3 . G2 .`),
-    arp: HDS.api.riff(['C5', 'E5', 'G5', 'E5'], [0, 7, 12, 7]).map((n, i) => i % 4 === 2 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h k k . h k s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // boogie rock'n'roll en la : blues de 12 mesures, basse boogie, claps sur 2 et 4
+    lead: HDS.api.N(`E5 . E5 . A5 . . . G5 . E5 . C5 . A4 . C5 . C#5 . E5 . . . . . . . A4 . . .
+                     E5 . G5 . A5 . G5 . E5 . C5 . C#5 . E5 . A5 . . . . . . . G5 . . . E5 . . .
+                     F#5 . F#5 . A5 . . . C6 . A5 . F#5 . D5 . F5 . F#5 . A5 . . . . . . . D5 . . .
+                     E5 . E5 . A5 . . . G5 . E5 . C#5 . . . A4 . . . C5 . C#5 . E5 . . . . . . .
+                     B5 . B5 . G#5 . . . E5 . D5 . B4 . . . A5 . A5 . F#5 . . . D5 . C5 . A4 . . .
+                     E5 . G5 . A5 . E5 . C5 . C#5 . A4 . . . B4 . D5 . E5 . G#5 . B5 . . . . . . .`),
+    bass: HDS.api.N(`A2 . C#3 . E3 . F#3 . G3 . F#3 . E3 . C#3 . A2 . C#3 . E3 . F#3 . G3 . F#3 . E3 . C#3 .
+                     A2 . C#3 . E3 . F#3 . G3 . F#3 . E3 . C#3 . A2 . C#3 . E3 . F#3 . G3 . F#3 . E3 . C#3 .
+                     D3 . F#3 . A3 . B3 . C4 . B3 . A3 . F#3 . D3 . F#3 . A3 . B3 . C4 . B3 . A3 . F#3 .
+                     A2 . C#3 . E3 . F#3 . G3 . F#3 . E3 . C#3 . A2 . C#3 . E3 . F#3 . G3 . F#3 . E3 . C#3 .
+                     E3 . G#3 . B3 . C#4 . D4 . C#4 . B3 . G#3 . D3 . F#3 . A3 . B3 . C4 . B3 . A3 . F#3 .
+                     A2 . C#3 . E3 . F#3 . G3 . F#3 . E3 . C#3 . E3 . G#3 . B3 . C#4 . D4 . C#4 . B3 . G#3 .`),
+    drums: HDS.api.Dr(`k . h . sc . h . k . h k sc . h .`),
+    bpm: 150, swing: 0.25, leadType: 'square', leadVol: 0.06, leadGate: 0.75, bassType: 'triangle', bassVol: 0.32, bassGate: 0.75,
   },
   bossMusic: {
     bpm: 176, swing: 0,
