@@ -24,6 +24,11 @@ function redemarrage(b, api) {
   });
   return 3.0;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 16,
   name: "L'atelier de déploiement : mises à jour forcées",
@@ -40,10 +45,8 @@ HDS.registerLevel({
     plan: [['portables', 'imagerie'], ['usbs', 'portables'], ['chariot', 'pasEteindre'], ['portables', 'boucle'], ['imagerie', 'usbs'], ['pasEteindre', 'chariot']],
     props: {
       portables(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        h.label('POSTES EN COURS', x + 88, y + 26, h.C.prune, 10);
+        h.room(x, y, { floor: 'vinyl', name: 'POSTES EN COURS', col: h.C.prune });
+        for (let r = 0; r < 3; r++) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 11, y + 41 + r * 54, 158, 46); g.fillStyle = '#C9A27A'; g.fillRect(x + 8, y + 38 + r * 54, 158, 46); }   // workbenches
         for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
           const px = x + 14 + c * 82, py = y + 42 + r * 54;
           g.fillStyle = '#2B2F3A'; h.rr(px, py, 66, 34, 4); g.fill();
@@ -55,56 +58,57 @@ HDS.registerLevel({
         }
       },
       imagerie(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#EFEFF5'; h.rr(x + 18, y + 44, 140, 90, 8); g.fill();
-        g.strokeStyle = '#B9B9CC'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'vinyl', name: 'STATION DE CLONAGE', col: h.C.rose });
+        h.chair(x + 88, y + 146, 0); h.cabinet(x + 14, y + 178, 46, 22); h.plant(x + 154, y + 190, 0.9);
+        g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(x + 21, y + 47, 140, 90, 6); g.fill();
+        g.fillStyle = '#C9A27A'; h.rr(x + 18, y + 44, 140, 90, 6); g.fill();   // workbench
+        g.strokeStyle = '#9C7652'; g.lineWidth = 2; g.stroke();
         h.em('🖥️', x + 56, y + 90, 40); h.em('➡️', x + 88, y + 90, 22); h.em('💻', x + 122, y + 90, 36);
         g.fillStyle = '#C9D3E8'; h.rr(x + 28, y + 118, 120, 8, 4); g.fill();
         g.fillStyle = h.C.rose; h.rr(x + 28, y + 118, 78, 8, 4); g.fill();
-        h.label('STATION DE CLONAGE', x + 88, y + 28, h.C.rose, 10);
-        h.label('image du jeudi : v248', x + 88, y + 160, h.C.texte, 9);
-        h.label('(la v247 est périmée)', x + 88, y + 174, h.C.prune, 8);
+        floorLabel(h, 'image du jeudi : v248', x + 88, y + 166, h.C.texte, 9);
+        floorLabel(h, '(la v247 est périmée)', x + 98, y + 180, h.C.prune, 8);
       },
       usbs(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#F6E3A0'; h.rr(x + 14, y + 40, 148, 50, 6); g.fill();
-        g.strokeStyle = '#D9B84A'; g.stroke();
+        h.room(x, y, { floor: 'carpet', name: 'CLÉS DE DÉPLOIEMENT', col: h.C.prune });
+        h.chair(x + 88, y + 106, Math.PI);
+        g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(x + 17, y + 43, 148, 50, 4); g.fill();
+        g.fillStyle = '#C9A27A'; h.rr(x + 14, y + 40, 148, 50, 4); g.fill();   // the desk, covered in keys
+        g.strokeStyle = '#9C7652'; g.lineWidth = 1.5; g.stroke();
         for (let i = 0; i < 5; i++) h.em('🔌', x + 30 + i * 30, y + 66, 20);
-        h.em('💾', x + 40, y + 130, 26); h.em('💿', x + 88, y + 132, 26); h.em('💾', x + 136, y + 130, 26);
-        h.label('CLÉS DE DÉPLOIEMENT', x + 88, y + 28, h.C.prune, 10);
-        h.label('« la bleue, pas la bleue »', x + 88, y + 178, h.C.rose, 8);
+        g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(x + 21, y + 117, 140, 40, 4); g.fill(); g.fillStyle = '#E2DED6'; h.rr(x + 18, y + 114, 140, 40, 4); g.fill();   // a second table
+        h.em('💾', x + 40, y + 134, 24); h.em('💿', x + 88, y + 134, 24); h.em('💾', x + 136, y + 134, 24);
+        floorLabel(h, '« la bleue, pas la bleue »', x + 88, y + 178, h.C.rose, 8);
       },
       chariot(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'vinyl', name: 'CHARIOT : 24 PORTABLES', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(x + 22, y + 36, 136, 110, 6); g.fill();   // the cart (seen from above)
         g.fillStyle = '#C9D3E8'; h.rr(x + 22, y + 56, 132, 12, 3); g.fill(); h.rr(x + 22, y + 92, 132, 12, 3); g.fill(); h.rr(x + 22, y + 128, 132, 12, 3); g.fill();
         for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { g.fillStyle = '#2B2F3A'; h.rr(x + 28 + c * 31, y + 40 + r * 36, 26, 17, 2); g.fill(); }
         g.fillStyle = '#7A7F90'; g.fillRect(x + 28, y + 140, 5, 40); g.fillRect(x + 143, y + 140, 5, 40);
         h.em('⚙️', x + 30, y + 190, 16); h.em('⚙️', x + 146, y + 190, 16);
-        h.label('CHARIOT : 24 PORTABLES', x + 88, y + 28, h.C.prune, 10);
-        h.label('à déployer avant lundi', x + 88, y + 200, h.C.rose, 8);
+        floorLabel(h, 'à déployer avant lundi', x + 88, y + 200, h.C.rose, 8);
       },
       pasEteindre(g, x, y, h) {
-        g.fillStyle = '#12306B'; h.rr(x, y + 10, 176, 200, 10); g.fill();
+        h.room(x, y, { floor: 'carpet', name: 'SALLE DE DÉPLOIEMENT', col: '#2F6FE0' });
+        h.table(x + 88, y + 190, 120, 22, 'rect'); h.chair(x + 60, y + 168, Math.PI); h.chair(x + 116, y + 168, Math.PI);
+        g.fillStyle = '#12306B'; h.rr(x + 10, y + 24, 156, 132, 6); g.fill();   // the big wall screen, stuck on « ne pas éteindre »
         g.strokeStyle = '#2F6FE0'; g.lineWidth = 3; g.stroke();
-        h.label('Mise à jour 87 sur 248', x + 88, y + 60, '#fff', 11);
-        h.label('Ne pas éteindre', x + 88, y + 100, '#fff', 14);
-        h.label('votre ordinateur', x + 88, y + 120, '#fff', 14);
-        g.fillStyle = '#2C4F96'; h.rr(x + 22, y + 146, 132, 10, 5); g.fill();
-        g.fillStyle = '#fff'; h.rr(x + 22, y + 146, 126, 10, 5); g.fill();
-        h.label('99 % (depuis 11 h)', x + 88, y + 176, '#9FC1FF', 9);
+        h.label('Mise à jour 87 sur 248', x + 88, y + 44, '#fff', 11);
+        h.label('Ne pas éteindre', x + 88, y + 74, '#fff', 14);
+        h.label('votre ordinateur', x + 88, y + 92, '#fff', 14);
+        g.fillStyle = '#2C4F96'; h.rr(x + 22, y + 110, 132, 10, 5); g.fill();
+        g.fillStyle = '#fff'; h.rr(x + 22, y + 110, 126, 10, 5); g.fill();
+        h.label('99 % (depuis 11 h)', x + 88, y + 138, '#9FC1FF', 9);
       },
       boucle(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'vinyl', name: 'BOUCLE DE REDÉMARRAGE', col: h.C.rose });
+        h.table(x + 88, y + 106, 104, 104, 'oval', '#D7D2C8'); h.chair(x + 88, y + 158, 0); h.plant(x + 24, y + 36, 0.9);
         g.strokeStyle = h.C.rose; g.lineWidth = 8; g.lineCap = 'round';
         g.beginPath(); g.arc(x + 88, y + 106, 40, 0.3, 4.6); g.stroke(); g.lineCap = 'butt';
         h.em('💻', x + 88, y + 106, 30);
-        h.label('BOUCLE DE REDÉMARRAGE', x + 88, y + 28, h.C.rose, 10);
-        h.label('démarrage… redémarrage…', x + 88, y + 170, h.C.texte, 9);
-        h.label('démarrage… redémarrage…', x + 88, y + 184, h.C.prune, 9);
+        floorLabel(h, 'démarrage… redémarrage…', x + 88, y + 180, h.C.texte, 9);
+        floorLabel(h, 'démarrage… redémarrage…', x + 88, y + 194, h.C.prune, 9);
       },
     },
     signs: [['DÉPLOIEMENT →', 120, '#2F6FE0'], ['NE PAS ÉTEINDRE', 560, '#CC3366'], ['99 %', 1000], ['REDÉMARRAGE REQUIS', 1280, '#CC3366']],

@@ -23,6 +23,11 @@ function noeud(b, api) {
   api.SFX.whoosh(); api.bossSay('Je vous fais un petit nœud !');
   return 2.4;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 14,
   name: 'La baie de brassage : le sac de nœuds',
@@ -40,33 +45,31 @@ HDS.registerLevel({
     plan: [['baie', 'panneau'], ['spaghetti', 'switchs'], ['etiquette', 'baie'], ['wifi', 'spaghetti'], ['panneau', 'etiquette'], ['switchs', 'wifi']],
     props: {
       baie(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 8); g.fill();
-        g.fillStyle = '#3B3F4A'; h.rr(x + 20, y + 10, 136, 204, 6); g.fill();
+        h.room(x, y, { floor: 'tech', name: 'BAIE 01', col: h.C.prune, windows: false });
+        g.fillStyle = 'rgba(0,0,0,.25)'; h.rr(x + 27, y + 29, 128, 176, 4); g.fill();
+        g.fillStyle = '#3B3F4A'; h.rr(x + 24, y + 26, 128, 176, 4); g.fill();   // the rack, doors open
         g.strokeStyle = '#1F2229'; g.lineWidth = 3; g.stroke();
         const cols = ['#3DDC84', '#FBC303', '#3DDC84', '#2F6FE0', '#FF5A5A'];
         for (let r = 0; r < 7; r++) {
-          g.fillStyle = '#555B68'; h.rr(x + 28, y + 20 + r * 28, 120, 22, 3); g.fill();
-          for (let i = 0; i < 10; i++) { g.fillStyle = h.R() > 0.3 ? cols[(i + r) % 5] : '#2A2D35'; g.fillRect(x + 36 + i * 10, y + 28 + r * 28, 5, 6); }
+          g.fillStyle = '#555B68'; h.rr(x + 30, y + 31 + r * 24, 116, 19, 3); g.fill();
+          for (let i = 0; i < 10; i++) { g.fillStyle = h.R() > 0.3 ? cols[(i + r) % 5] : '#2A2D35'; g.fillRect(x + 37 + i * 10, y + 37 + r * 24, 5, 6); }
         }
-        h.label('BAIE 01', x + 88, y + 4, h.C.prune, 9);
       },
       panneau(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#B9C4D6'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'tech', name: 'PANNEAU DE BRASSAGE', col: h.C.prune, windows: false });
         const cc = ['#2F6FE0', '#FBC303', '#CC3366', '#3DDC84', '#FF8A3D', '#973A73'];
         for (let r = 0; r < 3; r++) {
-          g.fillStyle = '#C9D1DE'; h.rr(x + 10, y + 26 + r * 56, 156, 24, 3); g.fill();
+          g.fillStyle = '#C9D1DE'; h.rr(x + 10, y + 28 + r * 56, 156, 24, 3); g.fill();
           for (let i = 0; i < 12; i++) { g.fillStyle = '#2A2D35'; g.fillRect(x + 15 + i * 12.5, y + 31 + r * 56, 9, 9); }
           for (let i = 0; i < 12; i++) {
             g.strokeStyle = cc[(i + r * 2) % 6]; g.lineWidth = 2.5;
             g.beginPath(); g.moveTo(x + 19 + i * 12.5, y + 41 + r * 56); g.quadraticCurveTo(x + 19 + i * 12.5 + (h.R() - 0.5) * 30, y + 66 + r * 56, x + 19 + i * 12.5, y + 74 + r * 56); g.stroke();
           }
         }
-        h.label('PANNEAU DE BRASSAGE', x + 88, y + 20, h.C.prune, 8);
       },
       spaghetti(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#B9C4D6'; g.lineWidth = 2; g.stroke();
+        h.roomFloor(x + 2, y + 10, 172, 200, 'tech');
+        h.rack(x + 22, y + 14, 132, 18); h.rack(x + 22, y + 192, 132, 16);   // two patch panels, and between them…
         const cc = ['#2F6FE0', '#FBC303', '#CC3366', '#3DDC84', '#FF8A3D', '#973A73', '#333'];
         g.lineWidth = 4; g.lineCap = 'round';
         for (let i = 0; i < 14; i++) {
@@ -77,22 +80,20 @@ HDS.registerLevel({
         }
         g.lineCap = 'butt';
         h.em('🔌', x + 88, y + 110, 28);
-        h.label('LE SAC DE NŒUDS', x + 88, y + 26, h.C.rose, 10);
+        floorLabel(h, 'LE SAC DE NŒUDS', x + 88, y + 26, h.C.rose, 10);
       },
       switchs(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#B9C4D6'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'tech', name: 'SWITCHS', col: h.C.prune, windows: false });
         for (let r = 0; r < 4; r++) {
           g.fillStyle = '#2F6FE0'; h.rr(x + 12, y + 34 + r * 42, 152, 32, 5); g.fill();
           g.strokeStyle = '#1B3F8F'; g.lineWidth = 2; g.stroke();
           for (let i = 0; i < 16; i++) { g.fillStyle = '#EEF3FF'; g.fillRect(x + 18 + i * 9, y + 42 + r * 42, 6, 6); g.fillStyle = h.R() > 0.5 ? '#3DDC84' : '#FBC303'; g.fillRect(x + 19 + i * 9, y + 52 + r * 42, 4, 3); }
         }
-        h.label('SWITCHS', x + 88, y + 24, h.C.prune, 10);
-        h.label('(tout clignote, c\'est normal)', x + 88, y + 204, h.C.rose, 7);
+        floorLabel(h, '(tout clignote, c\'est normal)', x + 88, y + 200, h.C.rose, 8);
       },
       etiquette(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#B9C4D6'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'tech', name: 'ÉTIQUETAGE', col: h.C.prune, windows: false });
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 8, y + 22, 8, 180); g.fillRect(x + 160, y + 22, 8, 180);   // cable ladders on the walls
         const tags = ['câble ?', 'ne pas débrancher', 'C.4 (ou 5)', 'inconnu', 'très important', '???'];
         tags.forEach((t, i) => {
           g.strokeStyle = ['#2F6FE0', '#CC3366', '#FBC303'][i % 3]; g.lineWidth = 4;
@@ -100,17 +101,16 @@ HDS.registerLevel({
           g.fillStyle = '#FFF4CF'; h.rr(x + 40 + (i % 2) * 40, y + 28 + i * 28, 62, 16, 3); g.fill(); g.strokeStyle = '#D9B84A'; g.lineWidth = 1; g.stroke();
           h.label(t, x + 71 + (i % 2) * 40, y + 36 + i * 28, h.C.texte, 7);
         });
-        h.label('ÉTIQUETAGE', x + 88, y + 22, h.C.prune, 10);
       },
       wifi(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#B9C4D6'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'carpet', name: 'BORNE WI-FI', col: h.C.prune });
+        h.chair(x + 30, y + 160, 0.4); h.chair(x + 148, y + 150, -0.6); h.plant(x + 22, y + 34, 1); h.plant(x + 154, y + 196, 0.9);
+        g.fillStyle = '#F4F4F6'; g.beginPath(); g.arc(x + 88, y + 118, 12, 0, h.TAU); g.fill();   // the access point on the ceiling
         g.strokeStyle = '#2F6FE0'; g.lineWidth = 3; g.lineCap = 'round';
         for (let r = 1; r <= 3; r++) { g.beginPath(); g.arc(x + 88, y + 118, 22 * r, -2.4, -0.74); g.stroke(); }
         g.lineCap = 'butt';
         h.em('📡', x + 88, y + 130, 30);
-        h.label('BORNE WI-FI', x + 88, y + 28, h.C.prune, 11);
-        h.label('(seule, au plafond, 1 barre)', x + 88, y + 190, h.C.rose, 8);
+        floorLabel(h, '(seule, au plafond, 1 barre)', x + 88, y + 190, h.C.rose, 8);
       },
     },
     signs: [['PAS DE RÉSEAU', 140, '#CC3366'], ['DÉBRANCHER ? NON.', 560], ['QUEL CÂBLE ?', 980, '#CC3366']],

@@ -18,6 +18,11 @@ function pluieDossiers(b, api) {
   api.SFX.whoosh(); api.bossSay('Espace plein : ' + Math.floor(api.rand(96, 100)) + ' %');
   return 2.0;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 17,
   name: 'Dans le cloud : la synchro infinie',
@@ -38,8 +43,7 @@ HDS.registerLevel({
         g.fillStyle = 'rgba(51,51,51,.08)'; h.rr(x + 4, y + 20, 176, 190, 12); g.fill();
         g.fillStyle = '#fff'; for (const c of [[40, 160, 38], [88, 150, 50], [138, 160, 38], [64, 176, 34], [116, 176, 34]]) { g.beginPath(); g.arc(x + c[0], y + c[1], c[2], 0, h.TAU); g.fill(); }
         g.strokeStyle = '#C6DAF5'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#E6EAF2'; h.rr(x + 40, y + 50, 96, 90, 6); g.fill(); g.strokeStyle = '#9AA3B5'; g.lineWidth = 2; g.stroke();
-        for (let i = 0; i < 4; i++) { g.fillStyle = '#C9D3E8'; g.fillRect(x + 48, y + 58 + i * 20, 80, 14); g.fillStyle = i === 2 ? h.C.rose : '#3DDC84'; g.fillRect(x + 52, y + 63 + i * 20, 5, 5); }
+        h.rack(x + 46, y + 54, 40, 92); h.rack(x + 92, y + 54, 40, 92); h.plant(x + 30, y + 150, 0.9); h.chair(x + 146, y + 150, -0.5);
         h.label('ÎLOT DE DONNÉES', x + 88, y + 30, h.C.prune, 10);
       },
       nuage(g, x, y, h) {
@@ -51,26 +55,25 @@ HDS.registerLevel({
         h.label('MON DRIVE (privé)', x + 88, y + 180, h.C.prune, 9);
       },
       jauge(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 12); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        h.label('ESPACE DE STOCKAGE', x + 88, y + 28, h.C.prune, 10);
+        h.room(x, y, { floor: 'carpet', name: 'ESPACE DE STOCKAGE', col: h.C.prune });
+        g.fillStyle = '#F4F4F6'; h.rr(x + 12, y + 50, 152, 80, 4); g.fill();   // whiteboard with the gauges
+        h.desk(x + 49, y + 140, false);
         g.fillStyle = '#E8EEF8'; h.rr(x + 18, y + 60, 140, 22, 8); g.fill();
         g.fillStyle = h.C.rose; h.rr(x + 18, y + 60, 138, 22, 8); g.fill();
         h.label('99,9 % utilisé', x + 88, y + 71, '#fff', 10);
         g.fillStyle = '#E8EEF8'; h.rr(x + 18, y + 98, 140, 22, 8); g.fill();
         g.fillStyle = '#FBC303'; h.rr(x + 18, y + 98, 120, 22, 8); g.fill();
         h.label('corbeille : 85 %', x + 88, y + 109, h.C.texte, 10);
-        h.em('⚠️', x + 88, y + 150, 26);
-        h.label('« Espace plein »', x + 88, y + 184, h.C.rose, 11);
+        h.em('⚠️', x + 150, y + 150, 22);
+        floorLabel(h, '« Espace plein »', x + 88, y + 38, h.C.rose, 11);
       },
       sync(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 12); g.fill();
-        g.strokeStyle = '#9FC1FF'; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'carpet', name: 'SYNCHRONISATION…', col: h.C.prune, door: x < 200 ? 'r' : 'l' });
+        h.table(x + 40, y + 110, 60, 56, 'rect'); h.chair(x + 40, y + 150, 0); h.plant(x + 150, y + 190, 0.9);
         h.em('💻', x + 36, y + 110, 34); h.em('☁️', x + 140, y + 110, 38);
         h.em('🔄', x + 88, y + 80, 24); h.em('🔃', x + 88, y + 130, 24);
-        h.label('SYNCHRONISATION…', x + 88, y + 30, h.C.prune, 10);
-        h.label('1 fichier sur 14 872', x + 88, y + 176, h.C.texte, 9);
-        h.label('(copie 47)', x + 88, y + 192, h.C.rose, 9);
+        floorLabel(h, '1 fichier sur 14 872', x + 88, y + 176, h.C.texte, 9);
+        floorLabel(h, '(copie 47)', x + 88, y + 192, h.C.rose, 9);
       },
     },
     signs: [['SYNCHRO EN COURS…', 130, '#2F6FE0'], ['CONFLIT DE FICHIERS', 540, '#CC3366'], ['ESPACE PLEIN', 960], ['(copie 47)', 1260, '#CC3366']],

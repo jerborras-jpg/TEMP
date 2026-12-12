@@ -33,6 +33,11 @@ function sauvegarde(b, api) {
   api.SFX.coin();
   return 1.8;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 19,
   name: 'La cellule de crise : rançongiciel',
@@ -51,22 +56,22 @@ HDS.registerLevel({
     plan: [['ecrans', 'frise'], ['sauve', 'cafe'], ['frise', 'ecrans'], ['cafe', 'sauve'], ['ecrans', 'cadenas'], ['sauve', 'frise']],
     props: {
       ecrans(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.12)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#2B2530'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.rose; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'dark', name: 'ÉCRANS D’ALERTE', col: h.C.rose, windows: false });
+        g.fillStyle = '#2B2530'; h.rr(x + 8, y + 32, 160, 142, 4); g.fill();   // the wall of screens
+        h.table(x + 88, y + 194, 130, 16, 'rect'); for (let i = 0; i < 3; i++) h.chair(x + 48 + i * 40, y + 182, Math.PI, '#2A2D33');
+        
         for (let i = 0; i < 4; i++) {
-          const bx = x + 12 + (i % 2) * 80, by = y + 40 + Math.floor(i / 2) * 72;
+          const bx = x + 12 + (i % 2) * 80, by = y + 38 + Math.floor(i / 2) * 68;
           g.fillStyle = i === 3 ? '#1F6B3F' : '#8F1D3A'; h.rr(bx, by, 72, 60, 5); g.fill();
           g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
           h.em(i === 3 ? '✅' : '🔒', bx + 36, by + 26, 22);
           h.label(i === 3 ? 'RESTAURÉ' : 'ALERTE', bx + 36, by + 50, '#fff', 8);
         }
-        h.label('ÉCRANS D\'ALERTE', x + 88, y + 26, '#FFD6E2', 10);
       },
       frise(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 8); g.fill();
-        g.strokeStyle = '#B7A9C4'; g.lineWidth = 3; g.stroke();
-        h.label('FRISE DE L\'INCIDENT', x + 88, y + 28, h.C.prune, 10);
+        h.room(x, y, { floor: 'carpet', name: 'FRISE DE L’INCIDENT', col: h.C.prune });
+        g.fillStyle = '#F4F4F6'; h.rr(x + 10, y + 50, 156, 110, 4); g.fill();   // the whiteboard
+        h.chair(x + 40, y + 176, Math.PI); h.chair(x + 80, y + 180, Math.PI + 0.3);
         g.strokeStyle = h.C.texte; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 16, y + 110); g.lineTo(x + 160, y + 110); g.stroke();
         const ev = [['01h58', 'Alerte', '#CC3366'], ['02h10', 'Isolement', '#FBC303'], ['02h40', 'Analyse', '#2F6FE0'], ['03h30', 'Restau.', '#3DDC84']];
         ev.forEach((e, i) => {
@@ -76,38 +81,37 @@ HDS.registerLevel({
           h.label(e[0], px, y + (i % 2 ? 130 : 74), h.C.prune, 7); h.label(e[1], px, y + (i % 2 ? 142 : 86), h.C.texte, 7);
         });
         h.em('📌', x + 150, y + 190, 16);
-        h.label('(le feutre est sec)', x + 78, y + 192, h.C.rose, 8);
+        floorLabel(h, '(le feutre est sec)', x + 78, y + 192, h.C.rose, 8);
       },
       sauve(g, x, y, h) {
-        g.fillStyle = '#EAF7EF'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#3DDC84'; g.lineWidth = 3; g.stroke();
-        h.label('SAUVEGARDES', x + 88, y + 28, '#1F6B3F', 11);
+        h.room(x, y, { floor: 'tech', name: 'SAUVEGARDES', col: '#1F6B3F', windows: false });
+        h.rack(x + 14, y + 30, 34, 80); h.rack(x + 128, y + 30, 34, 80);
+        
         h.em('🗄️', x + 88, y + 82, 40);
-        g.fillStyle = '#fff'; h.rr(x + 24, y + 120, 128, 16, 6); g.fill();
+        g.fillStyle = '#F4F4F6'; h.rr(x + 24, y + 120, 128, 16, 6); g.fill();
         g.fillStyle = '#3DDC84'; h.rr(x + 24, y + 120, 128 * 0.78, 16, 6); g.fill();
         h.label('restauration 78 %', x + 88, y + 128, '#1F6B3F', 8);
         h.em('💾', x + 40, y + 164, 22); h.em('💾', x + 88, y + 164, 22); h.em('💾', x + 136, y + 164, 22);
-        h.label('« les sauvegardes, c\'est la vie »', x + 88, y + 196, h.C.prune, 8);
+        floorLabel(h, '« les sauvegardes, c\'est la vie »', x + 88, y + 196, h.C.prune, 8);
       },
       cafe(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#E9DCC8'; h.rr(x + 20, y + 100, 136, 14, 4); g.fill();
-        h.em('☕', x + 50, y + 90, 30); h.em('☕', x + 100, y + 92, 26); h.em('🍩', x + 138, y + 94, 20);
+        h.room(x, y, { floor: 'tile', name: 'COIN CAFÉ — 3H12', col: h.C.prune });
+        h.table(x + 88, y + 98, 140, 30, 'rect', '#D7D2C8'); h.chair(x + 50, y + 124, 0); h.chair(x + 126, y + 124, 0); h.plant(x + 150, y + 190, 0.9);
+        h.em('☕', x + 50, y + 96, 24); h.em('☕', x + 96, y + 98, 22); h.em('🍩', x + 132, y + 98, 18);
         h.em('🌙', x + 140, y + 50, 24); h.em('🧠', x + 40, y + 160, 22);
-        h.label('COIN CAFÉ — 3H12', x + 88, y + 28, h.C.prune, 10);
-        h.label('(le café est froid depuis minuit)', x + 88, y + 146, h.C.rose, 8);
-        h.label('Mais il est toujours bu.', x + 88, y + 190, h.C.texte, 8);
+        floorLabel(h, '(le café est froid depuis minuit)', x + 88, y + 154, h.C.rose, 8);
+        floorLabel(h, 'Mais il est toujours bu.', x + 88, y + 190, h.C.texte, 8);
       },
       cadenas(g, x, y, h) {
-        g.fillStyle = '#2B2530'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.rose; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#8F1D3A'; h.rr(x + 14, y + 34, 148, 120, 6); g.fill();
-        h.em('🔐', x + 88, y + 82, 44);
-        h.label('VOS FICHIERS SONT', x + 88, y + 122, '#fff', 10);
-        h.label('(TRÈS) OCCUPÉS', x + 88, y + 138, '#FFD6E2', 10);
-        h.label('02:00:00 restantes', x + 88, y + 174, '#FBC303', 11);
-        h.label('(on ne paiera pas)', x + 88, y + 196, '#fff', 8);
+        h.room(x, y, { floor: 'dark', name: 'POSTE VERROUILLÉ', col: h.C.rose });
+        h.desk(x + 49, y + 150, false);
+        
+        g.fillStyle = '#8F1D3A'; h.rr(x + 14, y + 26, 148, 120, 6); g.fill();   // the big wall screen
+        h.em('🔐', x + 88, y + 66, 36);
+        h.label('VOS FICHIERS SONT', x + 88, y + 100, '#fff', 10);
+        h.label('(TRÈS) OCCUPÉS', x + 88, y + 114, '#FFD6E2', 10);
+        h.label('02:00:00 restantes', x + 88, y + 134, '#FBC303', 11);
+        floorLabel(h, '(on ne paiera pas)', x + 88, y + 160, h.C.rose, 8);
       },
     },
     signs: [['SALLE DE CRISE', 110], ['ISOLER ✔', 400, '#CC3366'], ['SAUVEGARDES →', 720], ['PAS DE PANIQUE', 1000, '#CC3366'], ['02:00:00', 1280]],

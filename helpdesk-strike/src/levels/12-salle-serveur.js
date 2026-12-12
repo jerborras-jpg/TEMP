@@ -17,6 +17,11 @@ function fuite(b, api) {
   }
   api.SFX.blocked(); return 2.2;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 12,
   name: 'La salle serveur : la clim a lâché',
@@ -34,48 +39,50 @@ HDS.registerLevel({
     plan: [['baie', 'baie'], ['thermo', 'chemin'], ['baie', 'clim'], ['chemin', 'baie'], ['clim', 'thermo'], ['baie', 'chemin']],
     props: {
       baie(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 8); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 8); g.fill();
-        g.strokeStyle = '#6B7C8F'; g.lineWidth = 3; g.stroke();
+        // a rack room: two rows of racks, a cold aisle in the middle, the door at the end of the aisle
+        h.room(x, y, { floor: 'tech', door: 'b', windows: false, name: 'BAIE B-' + (1 + Math.floor(h.R() * 9)), col: '#6B7C8F' });
         for (let k = 0; k < 2; k++) {
-          const bx = x + 12 + k * 82;
-          g.fillStyle = '#39424E'; h.rr(bx, y + 22, 70, 176, 4); g.fill();
+          const bx = x + 14 + k * 92;
+          g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(bx + 3, y + 27, 56, 158, 3); g.fill();
+          g.fillStyle = '#39424E'; h.rr(bx, y + 24, 56, 158, 3); g.fill();
           for (let i = 0; i < 9; i++) {
-            g.fillStyle = '#56606D'; g.fillRect(bx + 4, y + 28 + i * 19, 62, 15);
+            g.fillStyle = '#56606D'; g.fillRect(bx + 4, y + 29 + i * 17, 48, 13);
             const c = ['#3DDC84', '#FBC303', '#FF5A5A', '#3DDC84', '#2F6FE0'];
-            for (let j = 0; j < 3; j++) { g.fillStyle = c[Math.floor(h.R() * c.length)]; g.fillRect(bx + 8 + j * 7, y + 32 + i * 19, 4, 4); }
-            g.fillStyle = '#2B323B'; g.fillRect(bx + 36, y + 33 + i * 19, 26, 5);
+            for (let j = 0; j < 3; j++) { g.fillStyle = c[Math.floor(h.R() * c.length)]; g.fillRect(bx + 7 + j * 6, y + 33 + i * 17, 3.5, 3.5); }
+            g.fillStyle = '#2B323B'; g.fillRect(bx + 28, y + 34 + i * 17, 20, 4);
           }
         }
-        h.label('BAIE B-' + (1 + Math.floor(h.R() * 9)), x + 88, y + 16, '#6B7C8F', 8);
+        g.fillStyle = 'rgba(80,160,255,.18)'; g.fillRect(x + 72, y + 24, 32, 160);   // cold aisle
+        h.em('❄️', x + 88, y + 60, 12);
       },
       thermo(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'tech', windows: false, name: 'SALLE SERVEUR', col: h.C.prune });
+        h.cabinet(x + 72, y + 174, 52, 22, '#7C8794');   // the spare-parts cupboard
+        g.fillStyle = '#F4F4F6'; h.rr(x + 22, y + 28, 50, 168, 6); g.fill();               // big wall thermometer on its board
         g.fillStyle = '#ddd'; h.rr(x + 30, y + 34, 22, 140, 11); g.fill();
         g.fillStyle = '#FF5A5A'; h.rr(x + 34, y + 54, 14, 120, 7); g.fill();
         g.beginPath(); g.arc(x + 41, y + 178, 17, 0, h.TAU); g.fill();
         g.strokeStyle = '#999'; g.lineWidth = 1.5;
         for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(x + 56, y + 44 + i * 16); g.lineTo(x + 64, y + 44 + i * 16); g.stroke(); }
-        h.label('38 °C', x + 118, y + 70, '#FF5A5A', 22);
-        h.label('(consigne : 21)', x + 118, y + 96, h.C.prune, 9);
-        h.em('🥵', x + 118, y + 132, 26); h.em('🔥', x + 150, y + 160, 18);
-        h.label('SALLE SERVEUR', x + 88, y + 26, h.C.prune, 10);
+        floorLabel(h, '38 °C', x + 118, y + 70, '#FF5A5A', 22);
+        floorLabel(h, '(consigne : 21)', x + 118, y + 96, h.C.prune, 9);
+        h.em('🥵', x + 112, y + 132, 26); h.em('🔥', x + 150, y + 150, 18);
       },
       chemin(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        // open technical area: a cable tray between two racks, over the raised floor
+        h.roomFloor(x + 2, y + 10, 172, 200, 'tech');
+        h.rack(x + 4, y + 58, 26, 70); h.rack(x + 146, y + 58, 26, 70);
         g.fillStyle = '#B9C3CE'; g.fillRect(x + 8, y + 70, 160, 46);
         g.strokeStyle = '#7C8896'; g.lineWidth = 2; g.strokeRect(x + 8, y + 70, 160, 46);
         const cs = ['#FF5A5A', '#2F6FE0', '#FBC303', '#3DDC84', '#CC3366', '#333'];
         for (let i = 0; i < 14; i++) { g.strokeStyle = cs[i % 6]; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 10, y + 76 + (i % 7) * 6); g.bezierCurveTo(x + 60, y + 60 + (i * 5) % 30, x + 110, y + 130 - (i * 7) % 30, x + 166, y + 76 + (i % 5) * 8); g.stroke(); }
-        h.label('CHEMIN DE CÂBLES', x + 88, y + 36, h.C.prune, 10);
-        h.label('(ne pas tirer sur le bleu)', x + 88, y + 150, h.C.rose, 8);
+        floorLabel(h, 'CHEMIN DE CÂBLES', x + 88, y + 36, h.C.prune, 10);
+        floorLabel(h, '(ne pas tirer sur le bleu)', x + 88, y + 150, h.C.rose, 8);
         h.em('🔌', x + 40, y + 180, 20); h.em('🧶', x + 140, y + 182, 20);
       },
       clim(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'tech', windows: false, name: 'CLIMATISATION', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(x + 24, y + 44, 136, 120, 8); g.fill();   // the air-conditioning unit (seen from above)
         g.fillStyle = '#DCE6F0'; h.rr(x + 20, y + 40, 136, 120, 8); g.fill();
         g.strokeStyle = '#7C8896'; g.lineWidth = 3; g.stroke();
         g.fillStyle = '#2B2B2B'; g.beginPath(); g.arc(x + 88, y + 100, 42, 0, h.TAU); g.fill();
@@ -84,7 +91,7 @@ HDS.registerLevel({
         h.em('❄️', x + 30, y + 52, 14);
         g.fillStyle = '#FBC303'; h.rr(x + 30, y + 168, 116, 24, 4); g.fill();
         h.label('EN PANNE · NE PAS OUVRIR', x + 88, y + 180, h.C.texte, 8);
-        h.label('CLIMATISATION', x + 88, y + 26, h.C.prune, 10);
+        h.em('🧯', x + 152, y + 30, 14);
       },
     },
     signs: [['ÉTEIGNEZ LES LUMIÈRES', 120], ['38 °C', 520, '#FF5A5A'], ['PORTE FERMÉE SVP', 900], ['CLIM : EN PANNE', 1250, '#CC3366']],

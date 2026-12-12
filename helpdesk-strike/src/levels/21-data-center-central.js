@@ -43,6 +43,11 @@ function ecranBleu(b, api) {
   api.after(2.5, () => { if (api.boss) for (let k = 0; k < 8; k++) api.eShot(api.rand(20, 460), -20 - api.rand(0, 120), Math.PI / 2, 150, '🟦', 22); });
   return d + 0.6;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 21,
   name: 'Le data center central : le Bug Originel',
@@ -63,80 +68,75 @@ HDS.registerLevel({
     plan: [['rack', 'fibre'], ['compteur', 'rack'], ['froid', 'noc'], ['rack', 'onduleur'], ['fibre', 'compteur'], ['noc', 'froid']],
     props: {
       rack(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.12)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'tech', name: 'ALLÉE B · BAIES 12 À 14', col: h.C.prune, windows: false, door: 'b' });
         for (let c = 0; c < 3; c++) {
           const cx = x + 12 + c * 54;
-          g.fillStyle = '#22263F'; h.rr(cx, y + 34, 48, 150, 4); g.fill();
+          g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(cx + 3, y + 33, 48, 150, 3); g.fill(); g.fillStyle = '#22263F'; h.rr(cx, y + 30, 48, 150, 3); g.fill();
           for (let r = 0; r < 9; r++) {
-            const ry = y + 40 + r * 16;
+            const ry = y + 36 + r * 16;
             g.fillStyle = '#383D63'; g.fillRect(cx + 4, ry, 40, 12);
             const k = (r * 5 + c * 3) % 7;
             g.fillStyle = k === 0 ? '#FF5A5A' : k < 4 ? '#3DDC84' : '#00B7D5'; g.beginPath(); g.arc(cx + 38, ry + 6, 2.5, 0, h.TAU); g.fill();
             g.fillStyle = '#5A6090'; g.fillRect(cx + 8, ry + 4, 18, 2);
           }
         }
-        h.label('ALLÉE B · BAIES 12 À 14', x + 88, y + 24, h.C.prune, 9);
-        h.label('uptime : 99,98 %', x + 88, y + 200, h.C.rose, 8);
+        floorLabel(h, 'uptime : 99,98 %', x + 40, y + 194, h.C.rose, 8);
       },
       fibre(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.12)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#1B2140'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#00B7D5'; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'dark', name: 'FIBRE OPTIQUE', col: '#00B7D5', windows: false });
+        h.rack(x + 10, y + 22, 156, 14); h.rack(x + 10, y + 182, 156, 14);   // the two fibre distribution frames
+        
         const cols = ['#00E5FF', '#FF4FD8', '#FBC303', '#3DDC84', '#7C6BFF'];
         g.lineCap = 'round';
         for (let i = 0; i < 10; i++) {
           g.strokeStyle = cols[i % 5]; g.lineWidth = 3; g.globalAlpha = 0.9;
-          g.beginPath(); g.moveTo(x + 14 + i * 16, y + 34);
-          g.bezierCurveTo(x + 14 + i * 16 + (i % 2 ? 40 : -40), y + 90, x + 150 - i * 12, y + 130, x + 20 + i * 14, y + 186); g.stroke();
-          g.fillStyle = cols[i % 5]; g.beginPath(); g.arc(x + 20 + i * 14, y + 186, 4, 0, h.TAU); g.fill();
+          g.beginPath(); g.moveTo(x + 14 + i * 16, y + 38);
+          g.bezierCurveTo(x + 14 + i * 16 + (i % 2 ? 40 : -40), y + 90, x + 150 - i * 12, y + 130, x + 20 + i * 14, y + 178); g.stroke();
+          g.fillStyle = cols[i % 5]; g.beginPath(); g.arc(x + 20 + i * 14, y + 178, 4, 0, h.TAU); g.fill();
         }
         g.globalAlpha = 1; g.lineCap = 'butt';
-        h.label('FIBRE OPTIQUE', x + 88, y + 24, '#7FE9FF', 10);
-        h.label('(ne pas plier)', x + 88, y + 202, '#FF8AE6', 8);
+        floorLabel(h, '(ne pas plier)', x + 88, y + 160, '#FF8AE6', 9);
       },
       compteur(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.12)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#12162B'; h.rr(x + 8, y + 32, 160, 130, 8); g.fill();
+        h.room(x, y, { floor: 'carpet', name: 'COMPTEUR GÉANT', col: h.C.prune });
+        h.chair(x + 50, y + 172, Math.PI); h.chair(x + 126, y + 172, Math.PI);
+        g.fillStyle = '#12162B'; h.rr(x + 8, y + 26, 160, 130, 6); g.fill();   // the giant wall display
         h.label('TICKETS DE L\'ANNÉE', x + 88, y + 46, '#7FE9FF', 9);
         h.label('412 873', x + 88, y + 84, '#FBC303', 26);
         for (let i = 0; i < 10; i++) { g.fillStyle = i % 3 === 0 ? '#FF5A5A' : '#3DDC84'; g.fillRect(x + 18 + i * 14, y + 150 - (i * 37 % 40) - 12, 10, (i * 37 % 40) + 12); }
         h.label('clos : 412 872', x + 88, y + 108, '#fff', 9);
-        h.label('COMPTEUR GÉANT', x + 88, y + 24, h.C.prune, 10);
-        h.label('« le dernier est en cours »', x + 88, y + 184, h.C.rose, 8);
+        floorLabel(h, '« le dernier est en cours »', x + 88, y + 196, h.C.rose, 8);
       },
       froid(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.12)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#EAF7FF'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#5BA7D6'; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'tech', name: 'ALLÉE FROIDE', col: '#2F6FE0', windows: false });
+        g.fillStyle = 'rgba(120,190,255,.22)'; g.fillRect(x + 6, y + 16, 164, 188);   // the cold air
+        
         for (const cx of [x + 52, x + 124]) {
           g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, y + 90, 32, 0, h.TAU); g.fill(); g.strokeStyle = '#5BA7D6'; g.lineWidth = 3; g.stroke();
           g.fillStyle = '#9ED4F2'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(cx, y + 90); g.arc(cx, y + 90, 26, i * 1.256, i * 1.256 + 0.7); g.fill(); }
         }
         h.em('❄️', x + 30, y + 150, 24); h.em('❄️', x + 146, y + 150, 24); h.em('🌬️', x + 88, y + 150, 24);
-        h.label('ALLÉE FROIDE', x + 88, y + 28, '#2F6FE0', 11);
-        h.label('18 °C · pull obligatoire', x + 88, y + 196, h.C.rose, 8);
+        floorLabel(h, '18 °C · pull obligatoire', x + 88, y + 190, h.C.rose, 9);
       },
       noc(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.12)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = h.C.jaune; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'carpet', name: 'SALLE DE SUPERVISION', col: h.C.prune });
+        h.table(x + 88, y + 160, 150, 30, 'rect'); for (let i = 0; i < 3; i++) h.chair(x + 40 + i * 48, y + 186, 0);
         for (let i = 0; i < 6; i++) {
-          const mx = x + 12 + (i % 3) * 54, my = y + 36 + Math.floor(i / 3) * 52;
+          const mx = x + 12 + (i % 3) * 54, my = y + 28 + Math.floor(i / 3) * 50;
           g.fillStyle = '#22263F'; h.rr(mx, my, 48, 40, 4); g.fill();
           g.strokeStyle = i % 4 === 1 ? '#FF5A5A' : '#3DDC84'; g.lineWidth = 1.5; g.beginPath();
           for (let k = 0; k < 8; k++) { const px = mx + 4 + k * 5.5, py = my + 22 + Math.sin(i * 2 + k * 1.3) * 10; k ? g.lineTo(px, py) : g.moveTo(px, py); }
           g.stroke();
         }
-        h.em('☕', x + 40, y + 160, 22); h.em('🎧', x + 88, y + 160, 22); h.em('🍕', x + 136, y + 160, 22);
-        h.label('SALLE DE SUPERVISION', x + 88, y + 24, h.C.prune, 9);
-        h.label('astreinte : toute l\'équipe', x + 88, y + 198, h.C.rose, 8);
+        h.em('☕', x + 40, y + 160, 18); h.em('🎧', x + 88, y + 160, 18); h.em('🍕', x + 136, y + 160, 18);
+        floorLabel(h, 'astreinte : toute l\'équipe', x + 88, y + 136, h.C.rose, 9);
       },
       onduleur(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.12)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#FFF9E3'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = h.C.jaune; g.lineWidth = 3; g.stroke();
-        for (let i = 0; i < 4; i++) { g.fillStyle = '#444B6B'; h.rr(x + 18 + i * 36, y + 44, 30, 96, 5); g.fill(); g.fillStyle = '#3DDC84'; g.fillRect(x + 22 + i * 36, y + 138 - 20 - (i * 17 % 50), 22, 20 + (i * 17 % 50)); }
+        h.room(x, y, { floor: 'tech', name: 'ONDULEUR', col: h.C.prune, windows: false });
+        
+        for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(x + 21 + i * 36, y + 47, 30, 96, 3); g.fill(); g.fillStyle = '#444B6B'; h.rr(x + 18 + i * 36, y + 44, 30, 96, 3); g.fill(); g.fillStyle = '#3DDC84'; g.fillRect(x + 22 + i * 36, y + 138 - 20 - (i * 17 % 50), 22, 20 + (i * 17 % 50)); }
         h.em('🔋', x + 50, y + 168, 24); h.em('⚡', x + 126, y + 168, 24);
-        h.label('ONDULEUR', x + 88, y + 28, h.C.prune, 11);
-        h.label('autonomie : 12 min (de suspense)', x + 88, y + 198, h.C.rose, 8);
+        floorLabel(h, 'autonomie : 12 min (de suspense)', x + 88, y + 192, h.C.rose, 8);
       },
     },
     signs: [['ALLÉE CENTRALE', 120, '#00B7D5'], ['ZONE CRITIQUE', 560, '#CC3366'], ['NE PAS DÉBRANCHER', 1040]],
