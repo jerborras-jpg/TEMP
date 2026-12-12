@@ -14,8 +14,31 @@ HDS.registerLevel({
     plan: [['i', 'i'], ['m', 'i'], ['i', 'c'], ['s', 'i'], ['i', 'p'], ['i', 'm']],
     signs: [['SORTIE →', 120], ['HELPDESK ↑', 600, '#CC3366'], ['ICI ON REDÉMARRE', 1080]],
   },
-  music: 'level',
-  bossMusic: 'boss',
+  music: {   // « funk du lundi matin » (original) : basse slappée en doubles croches, claps, charleston ouvert, accords de 9e
+    bpm: 108, swing: 0.12,
+    lead: HDS.api.N(`E5 . . G5 . A5 . . B5 . A5 G5 . E5 . .   D5 . E5 . . . G5 . E5 . D5 . B4 . . .
+                     E5 . . G5 . A5 . . B5 . D6 . B5 . A5 .   G5 . E5 . D5 . E5 . . . . . . . . .
+                     B5 . . B5 A5 . G5 . A5 . . G5 E5 . . .   D5 . . E5 . G5 . A5 . . G5 . E5 . . .
+                     E5 . G5 . A5 . B5 . D6 . B5 . A5 . G5 .   E5 . . . . . . . E4 . G4 . A4 . B4 .`),
+    bass: HDS.api.N(`E2 . E3 . . E2 G2 . A2 . . A2 B2 . D3 B2   E2 . E3 . . E2 G2 . A2 . A2 . G2 . E2 D2
+                     A2 . A3 . . A2 C3 . D3 . . D3 E3 . G3 E3   B1 . B2 . . B1 D2 . E2 . F#2 . G2 . A2 B2`),
+    chords: HDS.api.Ch(`E4+G4+B4+D5 . . . . . . . . . . . . . . .   E4+G4+B4+D5 . . . . . . . A4+C#5+E5+G5 . . . . . . .
+                        A4+C5+E5+G5 . . . . . . . . . . . . . . .   B3+D#4+F#4+A4 . . . . . . . . . . . . . . .`),
+    arp: HDS.api.N(`. . . B4 . . . . . . D5 . . . . .`),
+    drums: HDS.api.Dr(`k . h . c . h k . k h . c . o .   k . h . c . h k . k h k c . o h`),
+    leadType: 'square', leadVol: 0.055, leadGate: 0.55, bassType: 'sawtooth', bassVol: 0.1, bassGate: 0.5,
+    padType: 'sine', padVol: 0.012, arpType: 'square', arpVol: 0.02,
+  },
+  bossMusic: {   // le même funk, en version « réunion de crise » : plus vite, plus dense, lead en dents de scie
+    bpm: 132, swing: 0.06,
+    lead: HDS.api.N(`E5 E5 . G5 . E5 A5 . B5 . A5 . G5 E5 . D5   E5 . . G5 . E5 B5 . D6 . B5 . A5 . G5 .
+                     A5 A5 . C6 . A5 D6 . C6 . A5 . G5 E5 . D5   B4 . D5 . E5 . G5 . A5 . B5 . D6 . E6 .`),
+    bass: HDS.api.N(`E2 E2 E3 E2 . E2 G2 E2 A2 A2 A3 A2 . A2 B2 D3   E2 E2 E3 E2 . E2 G2 E2 B1 B1 B2 B1 D2 E2 F#2 G2`),
+    chords: HDS.api.Ch(`E4+G4+B4 . . . . . . . . . . . . . . .   A4+C5+E5 . . . . . . . B3+D#4+F#4 . . . . . . .`),
+    drums: HDS.api.Dr(`k . h k c . h k k . h k c k o h`),
+    leadType: 'sawtooth', leadVol: 0.045, leadGate: 0.6, bassType: 'square', bassVol: 0.075, bassGate: 0.55,
+    padType: 'triangle', padVol: 0.014,
+  },
   script(api) {
     const { at, banner, line, vform, stream, loopWave, spawn, W, H } = api;
     at(0.3, () => banner('LUNDI 8H59', "Niveau 1 — L'open space se réveille…"));
