@@ -15,68 +15,83 @@ HDS.registerLevel({
     plan: [['bureau', '_'], ['i', 'cartons'], ['checklist', 'i'], ['_', 'baie'], ['bureau', 'disquettes'], ['c', 'checklist']],
     signs: [['MIGRATION EN COURS', 110], ['NE PAS ÉTEINDRE', 560, '#CC3366'], ['VERSION 2.0 →', 1010], ['« ÇA VA ALLER »', 1270, '#CC3366']],
     props: {
-      // Bureau Windows... sans icônes ni bouton Démarrer
+      // Le poste de test : grand écran mural avec le nouveau bureau… sans icônes ni bouton Démarrer
       bureau(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 6, y + 18, 168, 190, 12); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 3; h.rr(x + 4, y + 8, 168, 178, 12); g.fill(); g.stroke();
-        g.fillStyle = '#DCEBFA'; h.rr(x + 14, y + 18, 148, 128, 6); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'carpet', name: 'POSTE DE TEST', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 18, y + 24, 144, 116);
+        g.fillStyle = '#2B2F36'; h.rr(x + 12, y + 18, 152, 120, 6); g.fill();                              // écran mural
+        g.fillStyle = '#DCEBFA'; g.fillRect(x + 18, y + 24, 140, 96);
         g.strokeStyle = '#9DB7D6'; g.lineWidth = 1.5; g.setLineDash([4, 3]);
-        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { h.rr(x + 24 + c * 34, y + 28 + r * 38, 22, 22, 4); g.stroke(); }
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { h.rr(x + 28 + c * 32, y + 30 + r * 30, 20, 20, 4); g.stroke(); }
         g.setLineDash([]);
-        h.label('?', x + 35, y + 40, '#9DB7D6', 12); h.label('?', x + 137, y + 116, '#9DB7D6', 12);
-        g.fillStyle = '#B9CBE0'; g.fillRect(x + 14, y + 146, 148, 14);
-        h.label('(où est Démarrer ?)', x + 88, y + 153, '#973A73', 8);
-        g.fillStyle = '#CC3366'; h.rr(x + 60, y + 190, 56, 8, 3); g.fill();
-        h.label('DÉPART VERS LE NOUVEL OS', x + 88, y + 212, h.C.prune, 8);
+        h.label('?', x + 38, y + 40, '#9DB7D6', 12); h.label('?', x + 134, y + 100, '#9DB7D6', 12);
+        g.fillStyle = '#B9CBE0'; g.fillRect(x + 18, y + 120, 140, 12);
+        h.label('(où est Démarrer ?)', x + 88, y + 126, '#973A73', 9);
+        h.desk(x + 49, y + 148, false);
+        h.label('DÉPART VERS LE NOUVEL OS', x + 88, y + 228, h.C.prune, 9);
       },
-      // Cartons de migration
+      // Les cartons de l'ancien matériel, sur palette, avec le transpalette
       cartons(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 10, y + 150, 164, 56, 14); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'vinyl');
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('CARTONS : ANCIEN MATOS', x + 88, y + 24, h.C.prune, 9);
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 11, y + 87, 166, 112);
+        g.fillStyle = '#B48A5A'; g.fillRect(x + 8, y + 84, 166, 112); g.fillStyle = '#8E6A42'; for (let k = 0; k < 6; k++) g.fillRect(x + 8, y + 86 + k * 21, 166, 2);   // palette
         for (let i = 0; i < 6; i++) {
           const cx = x + 14 + (i % 3) * 54, cy = y + 90 + Math.floor(i / 3) * 52 + (i === 4 ? -2 : 0);
-          g.fillStyle = '#E8C98F'; g.strokeStyle = '#B88A44'; g.lineWidth = 2.5; h.rr(cx, cy, 50, 48, 4); g.fill(); g.stroke();
-          g.fillStyle = '#F5E2B8'; g.fillRect(cx + 18, cy, 14, 10);
-          h.label('FRAGILE', cx + 25, cy + 30, '#CC3366', 7);
+          g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(cx + 3, cy + 4, 50, 48, 3); g.fill();
+          g.fillStyle = '#E8C98F'; g.strokeStyle = '#B88A44'; g.lineWidth = 2.5; h.rr(cx, cy, 50, 48, 3); g.fill(); g.stroke();
+          g.fillStyle = 'rgba(251,195,3,.7)'; g.fillRect(cx + 19, cy, 12, 48);
+          h.label('FRAGILE', cx + 25, cy + 32, '#CC3366', 7);
         }
-        h.em('📦', x + 88, y + 50, 38);
-        h.label('CARTONS : ANCIEN MATOS', x + 88, y + 18, h.C.prune, 9);
+        g.fillStyle = '#E0402E'; g.fillRect(x + 64, y + 48, 54, 8); g.fillRect(x + 70, y + 56, 6, 26); g.fillRect(x + 106, y + 56, 6, 26);   // transpalette
+        g.fillStyle = '#2B2F36'; g.beginPath(); g.arc(x + 91, y + 44, 7, 0, h.TAU); g.fill();
+        h.em('📦', x + 150, y + 50, 26);
       },
-      // Tableau blanc de la check-list de migration
+      // Le tableau blanc à roulettes de la check-list, devant une petite table de réunion
       checklist(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 6, y + 18, 168, 180, 10); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 3; h.rr(x + 4, y + 10, 168, 176, 10); g.fill(); g.stroke();
-        h.label('CHECK-LIST MIGRATION', x + 88, y + 28, h.C.prune, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'carpet');
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 12, y + 20, 160, 160);
+        g.fillStyle = '#fff'; g.strokeStyle = '#8A8F99'; g.lineWidth = 4; h.rr(x + 8, y + 16, 160, 160, 4); g.fill(); g.stroke();   // tableau blanc
+        h.label('CHECK-LIST MIGRATION', x + 88, y + 32, h.C.prune, 10);
         const items = [['Sauvegarde', 1], ['Nouvel OS', 1], ['Messagerie', 0], ['Fond d’écran', 0], ['Favoris', 0]];
         items.forEach(([t, ok], i) => {
-          const yy = y + 52 + i * 26;
-          g.strokeStyle = '#973A73'; g.lineWidth = 2; g.strokeRect(x + 18, yy - 7, 14, 14);
-          if (ok) { g.strokeStyle = '#2E9E5B'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 20, yy); g.lineTo(x + 25, yy + 5); g.lineTo(x + 31, yy - 8); g.stroke(); }
-          g.font = '800 10px ' + h.F_UI; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#333'; g.fillText(t, x + 40, yy);
+          const yy = y + 56 + i * 24;
+          g.strokeStyle = '#973A73'; g.lineWidth = 2; g.strokeRect(x + 20, yy - 7, 14, 14);
+          if (ok) { g.strokeStyle = '#2E9E5B'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 22, yy); g.lineTo(x + 27, yy + 5); g.lineTo(x + 33, yy - 8); g.stroke(); }
+          g.font = '800 11px ' + h.F_UI; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#333'; g.fillText(t, x + 42, yy);
         });
-        h.em('🖊️', x + 150, y + 168, 16);
+        g.fillStyle = '#5A5F6A'; g.fillRect(x + 10, y + 176, 156, 4);                                       // rebord à feutres
+        h.em('🖊️', x + 150, y + 162, 16);
+        h.chair(x + 50, y + 204, 0); h.chair(x + 88, y + 206, 0); h.chair(x + 126, y + 204, 0);
       },
-      // Baie serveur de l'ancien système
+      // Le local de l'ancien serveur (beige, comme en 2003)
       baie(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 40, y + 20, 100, 190, 8); g.fill();
-        g.fillStyle = '#E9E3EC'; g.strokeStyle = '#973A73'; g.lineWidth = 3; h.rr(x + 36, y + 12, 100, 186, 8); g.fill(); g.stroke();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'tech', name: 'ANCIEN SERVEUR', col: '#3B3F48', windows: false, w: 132, dx: 22 });
+        g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(x + 44, y + 30, 92, 150, 6); g.fill();
+        g.fillStyle = '#E9E1CF'; g.strokeStyle = '#A89A7C'; g.lineWidth = 3; h.rr(x + 40, y + 26, 92, 150, 6); g.fill(); g.stroke();
         for (let i = 0; i < 6; i++) {
-          g.fillStyle = '#fff'; h.rr(x + 44, y + 22 + i * 26, 84, 20, 3); g.fill();
-          g.fillStyle = i % 3 === 1 ? '#CC3366' : '#BBB'; g.beginPath(); g.arc(x + 54, y + 32 + i * 26, 3, 0, h.TAU); g.fill();
+          g.fillStyle = '#F7F2E6'; h.rr(x + 48, y + 34 + i * 23, 76, 17, 3); g.fill();
+          g.fillStyle = i % 3 === 1 ? '#CC3366' : '#BBB'; g.beginPath(); g.arc(x + 58, y + 42 + i * 23, 3, 0, h.TAU); g.fill();
         }
-        h.em('🪦', x + 138, y + 170, 24);
-        h.label('ANCIEN SERVEUR', x + 86, y + 6, h.C.prune, 9);
-        h.label('« il tournait bien »', x + 86, y + 212, '#973A73', 8);
+        h.em('🪦', x + 108, y + 192, 22);
+        h.label('« il tournait bien »', x + 88, y + 230, '#973A73', 9);
       },
-      // Étagère d'archives : disquettes
+      // Les archives : étagères en bois pleines de disquettes
       disquettes(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 8, y + 22, 164, 180, 8); g.fill();
-        g.fillStyle = '#F3EBD8'; g.strokeStyle = '#8C6D3E'; g.lineWidth = 3; h.rr(x + 6, y + 12, 164, 176, 8); g.fill(); g.stroke();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'vinyl', name: 'ARCHIVES 1998', col: '#8C6D3E', windows: false });
         for (let r = 0; r < 3; r++) {
-          g.fillStyle = '#8C6D3E'; g.fillRect(x + 6, y + 70 + r * 52, 164, 5);
-          for (let c = 0; c < 4; c++) h.em('💾', x + 32 + c * 38, y + 48 + r * 52, 24);
+          const sy = y + 30 + r * 52;
+          g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 15, sy + 3, 150, 40);
+          g.fillStyle = '#B48A5A'; g.fillRect(x + 12, sy, 150, 40); g.fillStyle = '#8C6D3E'; g.fillRect(x + 12, sy, 150, 4);   // étagère
+          for (let c = 0; c < 4; c++) h.em('💾', x + 34 + c * 36, sy + 22, 22);
         }
-        h.label('ARCHIVES 1998', x + 88, y + 28, h.C.prune, 10);
-        h.label('(ne pas jeter)', x + 88, y + 204, '#973A73', 8);
+        h.label('(ne pas jeter)', x + 88, y + 196, '#973A73', 10);
       },
     },
   },

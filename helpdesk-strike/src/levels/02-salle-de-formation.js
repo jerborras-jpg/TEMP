@@ -15,63 +15,77 @@ HDS.registerLevel({
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['tables', 'ecran'], ['rallonge', 'tables'], ['paper', 'c'], ['tables', 'rallonge'], ['ecran', 'paper'], ['rallonge', 'tables']],
     props: {
+      // salle de formation : rangées de tables face à l'écran, un portable par place
       tables(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.08)'; h.rr(x + 4, y + 16, 176, 206, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 2; g.stroke();
-        h.label('SALLE DE FORMATION', x + 88, y + 26, h.C.prune, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'carpet', name: 'SALLE DE FORMATION', col: h.C.prune });
+        g.fillStyle = '#F4F4F6'; g.fillRect(x + 44, y + 18, 88, 5);                       // tableau blanc au mur
         for (let r = 0; r < 3; r++) {
-          g.fillStyle = '#EFE3EA'; h.rr(x + 14, y + 42 + r * 56, 148, 22, 4); g.fill();
-          g.strokeStyle = '#973A73'; g.lineWidth = 1.5; g.stroke();
+          const ty = y + 52 + r * 50;
+          h.table(x + 88, ty, 148, 20, 'rect', '#C9A27A'); g.fillStyle = '#000';
           for (let i = 0; i < 3; i++) {
-            const lx = x + 22 + i * 46;
-            g.fillStyle = (r + i) % 4 === 0 ? '#FBC303' : '#CBD2DA'; h.rr(lx, y + 46 + r * 56, 30, 16, 3); g.fill();
-            h.em('💻', lx + 15, y + 55 + r * 56, 15);
+            const lx = x + 30 + i * 46;
+            g.fillStyle = (r + i) % 4 === 0 ? '#FBC303' : '#B9C0C9'; h.rr(lx - 13, ty - 8, 26, 14, 2); g.fill();   // portable ouvert
+            g.fillStyle = '#2B2F36'; g.fillRect(lx - 11, ty - 8, 22, 4);
+            h.chair(lx, ty + 22, 0, r === 1 && i === 2 ? h.C.prune : '#3A3F4A');
           }
-          g.fillStyle = '#CC3366'; g.fillRect(x + 20, y + 70 + r * 56, 6, 6); g.fillRect(x + 150, y + 70 + r * 56, 6, 6);
+          g.fillStyle = '#CC3366'; g.fillRect(x + 16, ty - 3, 6, 6); g.fillRect(x + 154, ty - 3, 6, 6);   // les prises (trop loin)
         }
       },
+      // l'écran de projection qui n'affiche rien
       ecran(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.08)'; h.rr(x + 4, y + 16, 176, 206, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#2F6FE0'; h.rr(x + 18, y + 26, 140, 82, 6); g.fill();
-        g.strokeStyle = '#333'; g.lineWidth = 3; g.stroke();
-        h.label('AUCUN SIGNAL', x + 88, y + 70, '#fff', 14);
-        g.fillStyle = '#9AA3AD'; g.fillRect(x + 84, y + 108, 8, 16);
-        h.em('📽️', x + 88, y + 150, 34);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'carpet', name: 'PROJECTION', col: '#2F6FE0' });
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 22, y + 26, 140, 70);
+        g.fillStyle = '#2F6FE0'; h.rr(x + 18, y + 22, 140, 70, 4); g.fill();               // écran mural
+        g.strokeStyle = '#2B2F36'; g.lineWidth = 3; g.stroke();
+        h.label('AUCUN SIGNAL', x + 88, y + 57, '#fff', 14);
+        h.table(x + 88, y + 140, 70, 44, 'rect', '#C9A27A'); g.fillStyle = '#000';                                // table du projecteur
+        g.fillStyle = '#E2E4E8'; h.rr(x + 72, y + 126, 32, 22, 4); g.fill();                // vidéoprojecteur
+        g.fillStyle = '#2B2F36'; g.beginPath(); g.arc(x + 88, y + 126, 6, 0, h.TAU); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.moveTo(x + 82, y + 120); g.lineTo(x + 30, y + 92); g.lineTo(x + 146, y + 92); g.lineTo(x + 94, y + 120); g.fill();   // faisceau
         g.strokeStyle = '#CC3366'; g.lineWidth = 3; g.setLineDash([6, 5]);
         g.beginPath(); g.moveTo(x + 40, y + 190); g.lineTo(x + 100, y + 190); g.stroke(); g.setLineDash([]);
-        h.label('HDMI -20 cm', x + 140, y + 194, h.C.rose, 9);
+        h.label('HDMI -20 cm', x + 136, y + 192, h.C.rose, 10);
+        h.chair(x + 50, y + 168, 0); h.chair(x + 126, y + 168, 0);
       },
+      // une seule multiprise pour toute la salle
       rallonge(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.08)'; h.rr(x + 4, y + 16, 176, 206, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 2; g.stroke();
-        h.label('PRISES : 1 POUR 12', x + 88, y + 28, h.C.prune, 10);
-        g.fillStyle = '#FFF4CF'; h.rr(x + 20, y + 50, 136, 26, 5); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'carpet');
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('PRISES : 1 POUR 12', x + 88, y + 26, h.C.prune, 11);
+        h.table(x + 44, y + 70, 68, 34, 'rect', '#C9A27A'); g.fillStyle = '#000'; h.table(x + 132, y + 70, 68, 34, 'rect', '#C9A27A'); g.fillStyle = '#000';
+        for (const [lx, ly] of [[x + 30, y + 64], [x + 58, y + 64], [x + 118, y + 64], [x + 146, y + 64]]) { g.fillStyle = '#B9C0C9'; h.rr(lx - 11, ly - 6, 22, 12, 2); g.fill(); g.fillStyle = '#2B2F36'; g.fillRect(lx - 9, ly - 6, 18, 3); }
+        h.chair(x + 30, y + 102, 0); h.chair(x + 58, y + 102, 0); h.chair(x + 118, y + 102, 0); h.chair(x + 146, y + 102, 0);
+        g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(x + 23, y + 153, 136, 24, 5); g.fill();
+        g.fillStyle = '#FFF4CF'; h.rr(x + 20, y + 150, 136, 24, 5); g.fill();                  // la multiprise, au sol
         g.strokeStyle = '#FBC303'; g.lineWidth = 2; g.stroke();
-        for (let i = 0; i < 5; i++) { g.fillStyle = '#333'; g.fillRect(x + 32 + i * 24, y + 58, 10, 10); }
+        for (let i = 0; i < 5; i++) { g.fillStyle = '#333'; g.fillRect(x + 32 + i * 24, y + 157, 10, 10); }
         g.strokeStyle = '#333'; g.lineWidth = 3; g.lineCap = 'round';
         for (let i = 0; i < 4; i++) {
-          g.beginPath(); g.moveTo(x + 37 + i * 24, y + 76);
-          g.bezierCurveTo(x + 20 + i * 40, y + 120, x + 100 - i * 20, y + 140, x + 30 + i * 40, y + 190); g.stroke();
+          const tx = [x + 30, x + 58, x + 118, x + 146][i];
+          g.beginPath(); g.moveTo(x + 37 + i * 24, y + 152); g.bezierCurveTo(x + 37 + i * 24, y + 128, tx, y + 120, tx, y + 74); g.stroke();
         }
-        h.em('🔌', x + 88, y + 130, 28);
+        g.lineCap = 'butt';
+        h.em('🔌', x + 152, y + 196, 20); h.plant(x + 24, y + 196, 0.9);
       },
+      // le paperboard et son feutre sec
       paper(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.08)'; h.rr(x + 4, y + 16, 176, 206, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 2; g.stroke();
-        g.strokeStyle = '#9AA3AD'; g.lineWidth = 4;
-        g.beginPath(); g.moveTo(x + 60, y + 150); g.lineTo(x + 48, y + 206); g.moveTo(x + 116, y + 150); g.lineTo(x + 128, y + 206); g.stroke();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'carpet');
+        g.strokeStyle = '#9AA3AD'; g.lineWidth = 4;                                           // pieds du chevalet
+        g.beginPath(); g.moveTo(x + 50, y + 150); g.lineTo(x + 40, y + 178); g.moveTo(x + 126, y + 150); g.lineTo(x + 136, y + 178); g.moveTo(x + 88, y + 150); g.lineTo(x + 88, y + 182); g.stroke();
+        g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(x + 38, y + 32, 108, 124, 4); g.fill();
         g.fillStyle = '#fff'; h.rr(x + 34, y + 28, 108, 124, 4); g.fill();
         g.strokeStyle = '#333'; g.lineWidth = 2.5; g.stroke();
-        h.label('OBJECTIFS', x + 88, y + 50, h.C.prune, 11);
+        g.fillStyle = '#9AA3AD'; g.fillRect(x + 30, y + 24, 116, 6);                         // barre du paperboard
+        h.label('OBJECTIFS', x + 88, y + 50, h.C.prune, 12);
         g.strokeStyle = '#CC3366'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 50, y + 70); g.lineTo(x + 70, y + 66); g.lineTo(x + 88, y + 72); g.stroke();
         g.strokeStyle = 'rgba(51,51,51,.18)'; g.beginPath(); g.moveTo(x + 50, y + 92); g.lineTo(x + 124, y + 92); g.stroke();
         h.label('(feutre sec)', x + 88, y + 124, h.C.texte, 10);
-        h.em('🖍️', x + 130, y + 170, 18);
+        h.chair(x + 40, y + 206, 0); h.chair(x + 88, y + 210, 0); h.chair(x + 136, y + 206, 0);
+        h.em('🖍️', x + 150, y + 170, 18);
       },
     },
     signs: [['SALLE B ↓', 130], ['WI-FI : ???', 600, '#CC3366'], ['DÉBUT À 9H00 PILE', 1090]],

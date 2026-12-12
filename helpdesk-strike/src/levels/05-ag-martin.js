@@ -15,56 +15,76 @@ HDS.registerLevel({
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['scene', 'chaises'], ['regie', 'ecran'], ['chaises', 'regie'], ['trepied', 'scene'], ['ecran', 'chaises'], ['regie', 'trepied']],
     props: {
+      // la scène de l'AG : estrade en bois, rideau, pupitre et micro, chaises des intervenants
       scene(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 18, 176, 206, 10); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.prune; g.lineWidth = 2.5; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.stroke();
-        g.fillStyle = '#7B2D5E'; g.fillRect(x + 12, y + 22, 152, 14);
-        g.fillStyle = '#E9C6DA'; g.fillRect(x + 12, y + 36, 152, 10);
-        g.fillStyle = '#C9A06A'; h.rr(x + 40, y + 62, 96, 70, 6); g.fill(); g.strokeStyle = h.C.prune; g.stroke();
-        h.em('🎤', x + 88, y + 82, 28);
-        h.label('PUPITRE', x + 88, y + 118, h.C.prune, 10);
-        h.em('🪑', x + 24, y + 150, 24); h.em('🪑', x + 62, y + 150, 24); h.em('🪑', x + 114, y + 150, 24); h.em('🪑', x + 152, y + 150, 24);
-        h.label('SCÈNE — AG', x + 88, y + 192, h.C.prune, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 10, y + 18, 164, 160);
+        g.fillStyle = '#B98D61'; g.fillRect(x + 6, y + 12, 164, 160);                                       // estrade
+        g.fillStyle = '#A27A50'; for (let k = 0; k < 16; k++) g.fillRect(x + 6, y + 20 + k * 10, 164, 1.5);
+        g.fillStyle = '#7A5636'; g.fillRect(x + 6, y + 168, 164, 6);                                        // bord avant de l'estrade
+        g.fillStyle = '#7B2D5E'; g.fillRect(x + 6, y + 12, 164, 14);                                        // rideau de fond
+        g.fillStyle = 'rgba(255,255,255,.18)'; for (let k = 0; k < 12; k++) g.fillRect(x + 10 + k * 14, y + 12, 3, 14);
+        g.fillStyle = 'rgba(0,0,0,.25)'; h.rr(x + 63, y + 68, 54, 40, 5); g.fill();
+        g.fillStyle = '#C9A06A'; h.rr(x + 60, y + 64, 54, 40, 5); g.fill(); g.strokeStyle = h.C.prune; g.lineWidth = 2; g.stroke();   // pupitre
+        h.em('🎤', x + 87, y + 80, 24);
+        h.label('PUPITRE', x + 87, y + 116, h.C.prune, 10);
+        h.chair(x + 26, y + 144, Math.PI); h.chair(x + 56, y + 144, Math.PI); h.chair(x + 118, y + 144, Math.PI); h.chair(x + 148, y + 144, Math.PI);
+        plate('SCÈNE — AG', x + 88, y + 200, h.C.prune, 10);
       },
+      // le public : rangées de chaises, quelques places réservées (en jaune)
       chaises(g, x, y, h) {
-        g.fillStyle = '#fff'; g.strokeStyle = '#E3CBD9'; g.lineWidth = 2; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.stroke();
-        for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
-          g.fillStyle = (r + c) % 5 === 0 ? '#FBC303' : '#CC3366';
-          h.rr(x + 14 + c * 26, y + 28 + r * 38, 18, 20, 5); g.fill();
-          g.fillStyle = 'rgba(51,51,51,.18)'; g.fillRect(x + 14 + c * 26, y + 50 + r * 38, 18, 4);
-        }
-        h.label('PUBLIC (+ visio)', x + 88, y + 192, h.C.prune, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'carpet');
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) h.chair(x + 20 + c * 27, y + 34 + r * 38, 0, (r + c) % 5 === 0 ? '#FBC303' : '#CC3366');
+        plate('PUBLIC (+ visio)', x + 88, y + 196, h.C.prune, 10);
       },
+      // la régie son & vidéo : console de mixage, portable, câbles par terre
       regie(g, x, y, h) {
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.prune; g.lineWidth = 2.5; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.stroke();
-        g.fillStyle = '#4A2540'; h.rr(x + 14, y + 90, 148, 62, 8); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'dark', name: 'RÉGIE SON & VIDÉO', col: h.C.prune });
+        h.table(x + 88, y + 98, 156, 86, 'rect', '#5A4A55'); g.fillStyle = '#000';                                                // grand pupitre de régie
+        g.fillStyle = '#4A2540'; h.rr(x + 16, y + 98, 144, 44, 6); g.fill();                                // console
         for (let i = 0; i < 9; i++) {
-          g.fillStyle = '#FAF5F7'; g.fillRect(x + 24 + i * 15, y + 100, 5, 40);
-          g.fillStyle = i % 3 === 0 ? '#FBC303' : '#CC3366'; h.rr(x + 21 + i * 15, y + 104 + ((i * 7) % 24), 11, 8, 2); g.fill();
+          g.fillStyle = '#FAF5F7'; g.fillRect(x + 24 + i * 15, y + 104, 5, 32);
+          g.fillStyle = i % 3 === 0 ? '#FBC303' : '#CC3366'; h.rr(x + 21 + i * 15, y + 106 + ((i * 7) % 20), 11, 8, 2); g.fill();
         }
-        h.em('🎚️', x + 40, y + 60, 26); h.em('🎛️', x + 88, y + 60, 26); h.em('💻', x + 136, y + 60, 26);
-        h.em('🔌', x + 30, y + 172, 20); h.em('➰', x + 70, y + 174, 20); h.em('🔌', x + 110, y + 172, 20);
-        h.label('RÉGIE SON & VIDÉO', x + 88, y + 28, h.C.prune, 10);
+        h.em('🎚️', x + 36, y + 74, 22); h.em('🎛️', x + 88, y + 74, 22); h.em('💻', x + 138, y + 74, 22);
+        h.chair(x + 60, y + 160, 0); h.chair(x + 116, y + 160, 0);
+        h.em('🔌', x + 30, y + 192, 18); h.em('➰', x + 88, y + 194, 18); h.em('🔌', x + 146, y + 192, 18);
       },
+      // l'écran sur pied et l'ordre du jour, le vidéoprojecteur sur sa table
       ecran(g, x, y, h) {
-        g.fillStyle = '#fff'; g.strokeStyle = '#E3CBD9'; g.lineWidth = 2; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.stroke();
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.texte; g.lineWidth = 3; h.rr(x + 16, y + 28, 144, 92, 4); g.fill(); g.stroke();
-        g.fillStyle = h.C.rose; g.fillRect(x + 28, y + 44, 70, 8);
-        g.fillStyle = '#E3CBD9'; g.fillRect(x + 28, y + 60, 110, 6); g.fillRect(x + 28, y + 72, 96, 6); g.fillRect(x + 28, y + 84, 104, 6);
-        h.label('ORDRE DU JOUR', x + 88, y + 108, h.C.prune, 9);
-        h.em('📽️', x + 88, y + 150, 28);
-        h.label('VIDÉOPROJECTEUR', x + 88, y + 192, h.C.prune, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 18, y + 26, 148, 96);
+        g.fillStyle = '#fff'; g.strokeStyle = h.C.texte; g.lineWidth = 3; h.rr(x + 14, y + 22, 148, 94, 4); g.fill(); g.stroke();   // écran sur pied
+        g.fillStyle = '#5A5F6A'; g.fillRect(x + 10, y + 18, 156, 5);
+        g.fillStyle = h.C.rose; g.fillRect(x + 28, y + 38, 70, 8);
+        g.fillStyle = '#E3CBD9'; g.fillRect(x + 28, y + 54, 110, 6); g.fillRect(x + 28, y + 66, 96, 6); g.fillRect(x + 28, y + 78, 104, 6);
+        h.label('ORDRE DU JOUR', x + 88, y + 102, h.C.prune, 10);
+        h.table(x + 88, y + 158, 60, 40, 'rect', '#C9A27A'); g.fillStyle = '#000';
+        g.fillStyle = '#E2E4E8'; h.rr(x + 74, y + 146, 28, 20, 4); g.fill(); g.fillStyle = '#2B2F36'; g.beginPath(); g.arc(x + 88, y + 146, 5, 0, h.TAU); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.moveTo(x + 82, y + 140); g.lineTo(x + 30, y + 118); g.lineTo(x + 146, y + 118); g.lineTo(x + 94, y + 140); g.fill();
+        plate('VIDÉOPROJECTEUR', x + 88, y + 200, h.C.prune, 10);
       },
+      // deux caméras sur trépied (vues d'en haut), câbles scotchés au sol
       trepied(g, x, y, h) {
-        g.fillStyle = '#fff'; g.strokeStyle = '#E3CBD9'; g.lineWidth = 2; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.stroke();
-        for (const cx of [x + 56, x + 124]) {
-          g.strokeStyle = '#4A2540'; g.lineWidth = 3;
-          g.beginPath(); g.moveTo(cx, y + 110); g.lineTo(cx - 22, y + 180); g.moveTo(cx, y + 110); g.lineTo(cx + 22, y + 180); g.moveTo(cx, y + 110); g.lineTo(cx, y + 184); g.stroke();
-          h.em('🎥', cx, y + 90, 32);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        const F = h.floorG; F.fillStyle = '#2B2F36';
+        F.fillRect(x + 56, y + 150, 4, 70); F.fillRect(x + 124, y + 150, 4, 70); F.fillRect(x + 56, y + 216, 72, 4);   // gaffer au sol
+        for (const cx of [x + 58, x + 126]) {
+          g.strokeStyle = '#4A2540'; g.lineWidth = 4; g.lineCap = 'round';
+          g.beginPath(); for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + k * h.TAU / 3; g.moveTo(cx, y + 110); g.lineTo(cx + Math.cos(a) * 34, y + 110 + Math.sin(a) * 34); } g.stroke(); g.lineCap = 'butt';
+          g.fillStyle = 'rgba(0,0,0,.25)'; h.rr(cx - 15, y + 96, 34, 26, 5); g.fill();
+          g.fillStyle = '#2B2F36'; h.rr(cx - 17, y + 93, 34, 26, 5); g.fill();                              // boîtier caméra
+          g.fillStyle = '#5A5F6A'; g.beginPath(); g.arc(cx, y + 92, 9, 0, h.TAU); g.fill(); g.fillStyle = '#7FC4FF'; g.beginPath(); g.arc(cx, y + 92, 5, 0, h.TAU); g.fill();   // objectif
         }
-        g.fillStyle = '#CC3366'; g.beginPath(); g.arc(x + 150, y + 36, 6, 0, h.TAU); g.fill();
-        h.label('REC', x + 130, y + 40, h.C.rose, 11);
-        h.label('CAMÉRAS 1 · 2', x + 88, y + 28 + 0, h.C.prune, 10);
+        g.fillStyle = '#CC3366'; g.beginPath(); g.arc(x + 150, y + 40, 6, 0, h.TAU); g.fill();
+        h.label('REC', x + 130, y + 44, h.C.rose, 11);
+        plate('CAMÉRAS 1 · 2', x + 88, y + 22, h.C.prune, 10);
       },
     },
     signs: [['ASSEMBLÉE GÉNÉRALE →', 120], ['EN DIRECT ● REC', 600, '#CC3366'], ['SILENCE, ON TOURNE', 1080]],

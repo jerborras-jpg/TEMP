@@ -15,60 +15,85 @@ HDS.registerLevel({
     corridor: '#E9F3FA', line: '#FBC303',
     plan: [['webmail', 'etang'], ['i', 'poste'], ['spam', 'i'], ['cadenas', 'webmail'], ['etang', 'c'], ['poste', 'spam']],
     props: {
+      // le bureau de la messagerie : grand écran avec la boîte de réception qui déborde
       webmail(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 2.5; g.stroke();
-        g.fillStyle = h.C.prune; h.rr(x, y + 10, 176, 26, 10); g.fill(); g.fillRect(x, y + 24, 176, 12);
-        h.label('BOÎTE DE RÉCEPTION', x + 88, y + 23, '#fff', 10);
-        for (let i = 0; i < 6; i++) {
-          const yy = y + 44 + i * 26;
-          g.fillStyle = i % 2 ? '#FFF4CF' : '#FFE9F1'; h.rr(x + 8, yy, 160, 21, 5); g.fill();
-          h.em(i % 3 === 0 ? '✉️' : '📧', x + 22, yy + 11, 14);
-          g.fillStyle = '#C9B7C4'; g.fillRect(x + 36, yy + 6, 70 + h.R() * 40, 4);
-          g.fillRect(x + 36, yy + 13, 40 + h.R() * 30, 3);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'carpet', name: 'MESSAGERIE', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 16, y + 24, 150, 132);
+        g.fillStyle = '#2B2F36'; h.rr(x + 10, y + 18, 156, 136, 6); g.fill();                               // écran mural
+        g.fillStyle = '#fff'; g.fillRect(x + 15, y + 23, 146, 126);
+        g.fillStyle = h.C.prune; g.fillRect(x + 15, y + 23, 146, 20);
+        h.label('BOÎTE DE RÉCEPTION', x + 82, y + 33, '#fff', 10);
+        g.fillStyle = h.C.rose; g.beginPath(); g.arc(x + 150, y + 33, 9, 0, h.TAU); g.fill(); h.label('99+', x + 150, y + 34, '#fff', 7);
+        for (let i = 0; i < 5; i++) {
+          const yy = y + 48 + i * 20;
+          g.fillStyle = i % 2 ? '#FFF4CF' : '#FFE9F1'; h.rr(x + 19, yy, 138, 17, 4); g.fill();
+          h.em(i % 3 === 0 ? '✉️' : '📧', x + 30, yy + 9, 12);
+          g.fillStyle = '#C9B7C4'; g.fillRect(x + 42, yy + 5, 60 + h.R() * 40, 3); g.fillRect(x + 42, yy + 11, 30 + h.R() * 30, 2);
         }
-        g.fillStyle = h.C.rose; g.beginPath(); g.arc(x + 160, y + 20, 11, 0, h.TAU); g.fill();
-        h.label('99+', x + 160, y + 21, '#fff', 8);
-        h.label('(dont 3 vrais)', x + 88, y + 203, h.C.rose, 9);
+        h.desk(x + 49, y + 162, false);
+        h.label('(dont 3 vrais)', x + 88, y + 230, h.C.rose, 10);
       },
+      // le jardin de l'entreprise : l'étang à mots de passe (et quelqu'un qui pêche)
       etang(g, x, y, h) {
-        g.fillStyle = '#D9ECF7'; g.beginPath(); g.ellipse(x + 88, y + 118, 84, 82, 0, 0, h.TAU); g.fill();
-        g.strokeStyle = '#8CC3E3'; g.lineWidth = 3; g.stroke();
-        g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2;
-        for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(x + 88, y + 118, 30 + i * 22, 24 + i * 20, 0, 0.3, 2.3); g.stroke(); }
-        h.em('🐟', x + 55, y + 120, 22); h.em('🐠', x + 118, y + 150, 20); h.em('🐟', x + 100, y + 85, 18);
-        g.strokeStyle = h.C.texte; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 150, y + 4); g.lineTo(x + 124, y + 96); g.stroke();
-        h.em('🪝', x + 124, y + 104, 16);
-        h.label('ÉTANG À MOTS DE PASSE', x + 88, y + 20, h.C.prune, 10);
-        h.label('« ça mord ! »', x + 88, y + 214, h.C.rose, 9);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 210, '#7FA86A');
+        const F = h.floorG;
+        F.fillStyle = 'rgba(40,90,40,.25)'; for (let k = 0; k < 60; k++) F.fillRect(x + 6 + h.R() * 164, y + 14 + h.R() * 200, 2, 4);   // herbe
+        F.fillStyle = '#B9AE98'; F.beginPath(); F.ellipse(x + 88, y + 120, 82, 76, 0, 0, h.TAU); F.fill();       // margelle
+        F.fillStyle = '#7FB9DA'; F.beginPath(); F.ellipse(x + 88, y + 120, 74, 68, 0, 0, h.TAU); F.fill();       // l'eau (à plat)
+        F.strokeStyle = 'rgba(255,255,255,.7)'; F.lineWidth = 2;
+        for (let i = 0; i < 3; i++) { F.beginPath(); F.ellipse(x + 88, y + 120, 24 + i * 18, 20 + i * 16, 0, 0.3, 2.3); F.stroke(); }
+        h.em('🐟', x + 58, y + 122, 20); h.em('🐠', x + 116, y + 150, 18); h.em('🐟', x + 100, y + 90, 16);
+        g.fillStyle = '#8A5A3C'; g.fillRect(x + 140, y + 16, 30, 12);                                         // banc
+        g.strokeStyle = h.C.texte; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 150, y + 26); g.lineTo(x + 124, y + 98); g.stroke();
+        h.em('🪝', x + 124, y + 106, 16);
+        h.plant(x + 20, y + 30, 1.1); h.plant(x + 160, y + 200, 1);
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('ÉTANG À MOTS DE PASSE', x + 80, y + 22, '#2F6F45', 10);
+        h.label('« ça mord ! »', x + 88, y + 210, '#1E4A2A', 10);
       },
+      // le local courrier, devenu « point relais » (pas du tout officiel)
       poste(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.jaune; g.lineWidth = 3; g.stroke();
-        h.label('POINT RELAIS', x + 88, y + 26, h.C.prune, 11);
-        h.label('(pas du tout officiel)', x + 88, y + 40, h.C.rose, 9);
-        g.fillStyle = '#EBD3A4'; h.rr(x + 14, y + 140, 148, 14, 4); g.fill();
-        h.em('📦', x + 40, y + 120, 34); h.em('📦', x + 82, y + 124, 28); h.em('📦', x + 124, y + 118, 36);
-        h.em('📦', x + 62, y + 90, 26); h.em('📦', x + 108, y + 86, 24);
-        h.em('🚚', x + 88, y + 180, 30);
-        h.label('1,99 € de frais', x + 88, y + 203, h.C.prune, 9);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'vinyl', name: 'POINT RELAIS', col: '#C0601A' });
+        h.label('(pas du tout officiel)', x + 88, y + 30, h.C.rose, 10);
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 15, y + 47, 150, 34);
+        g.fillStyle = '#9AA0A8'; g.fillRect(x + 12, y + 44, 150, 34); g.fillStyle = '#7C828C'; g.fillRect(x + 12, y + 44, 150, 3);   // étagère
+        h.em('📦', x + 34, y + 62, 24); h.em('📦', x + 70, y + 62, 20); h.em('📦', x + 106, y + 62, 26); h.em('📦', x + 142, y + 62, 18);
+        h.table(x + 88, y + 130, 140, 30, 'rect', '#C9A27A'); g.fillStyle = '#000';                                                 // comptoir
+        h.em('📦', x + 50, y + 128, 22); h.em('📦', x + 120, y + 128, 20);
+        h.chair(x + 88, y + 106, Math.PI);
+        h.em('🚚', x + 88, y + 178, 26);
+        h.label('1,99 € de frais', x + 88, y + 204, h.C.prune, 10);
       },
+      // le coin poubelles : le dossier « indésirables » en vrai
       spam(g, x, y, h) {
-        g.fillStyle = '#F6EEF3'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 2.5; g.stroke();
-        h.label('DOSSIER INDÉSIRABLES', x + 88, y + 26, h.C.prune, 10);
-        h.em('🗑️', x + 88, y + 110, 70);
-        h.em('📧', x + 46, y + 64, 18); h.em('📎', x + 134, y + 70, 18); h.em('🎁', x + 40, y + 150, 18); h.em('💳', x + 138, y + 156, 18);
-        h.label('Tout est là. Normal.', x + 88, y + 192, h.C.rose, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'vinyl');
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('DOSSIER INDÉSIRABLES', x + 88, y + 24, h.C.prune, 10);
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 92, y + 110, 52, 0, h.TAU); g.fill();
+        g.fillStyle = '#5E7A5A'; g.beginPath(); g.arc(x + 88, y + 106, 52, 0, h.TAU); g.fill();               // grande poubelle (vue de dessus)
+        g.fillStyle = '#3F5A3C'; g.beginPath(); g.arc(x + 88, y + 106, 44, 0, h.TAU); g.fill();
+        h.em('📧', x + 70, y + 92, 18); h.em('📎', x + 106, y + 98, 16); h.em('🎁', x + 80, y + 124, 16); h.em('💳', x + 108, y + 124, 16); h.em('📧', x + 92, y + 82, 14);
+        h.em('📧', x + 34, y + 170, 16); h.em('🗑️', x + 150, y + 168, 24);
+        h.label('Tout est là. Normal.', x + 88, y + 196, h.C.rose, 10);
       },
+      // la salle de pause : l'affiche sécurité au mur, la table, les chaises
       cadenas(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x + 8, y + 10, 160, 200, 8); g.fill();
-        g.strokeStyle = h.C.rose; g.lineWidth = 3; g.stroke();
-        g.fillStyle = h.C.rose; h.rr(x + 8, y + 10, 160, 28, 8); g.fill(); g.fillRect(x + 8, y + 26, 160, 12);
-        h.label('AFFICHE SÉCURITÉ', x + 88, y + 25, '#fff', 11);
-        h.em('🔒', x + 88, y + 80, 44);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'carpet', name: 'SALLE DE PAUSE', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 18, y + 24, 144, 130);
+        g.fillStyle = '#fff'; g.strokeStyle = h.C.rose; g.lineWidth = 3; h.rr(x + 14, y + 20, 144, 130, 4); g.fill(); g.stroke();   // affiche
+        g.fillStyle = h.C.rose; g.fillRect(x + 14, y + 20, 144, 22);
+        h.label('AFFICHE SÉCURITÉ', x + 86, y + 31, '#fff', 10);
+        h.em('🔒', x + 86, y + 60, 26);
         const l = ['Je survole le lien', "Je regarde l'expéditeur", "Je respire (c'est URGENT ?)", 'Je demande à Martin'];
-        for (let i = 0; i < l.length; i++) { h.em('✅', x + 24, y + 124 + i * 22, 12); h.label(l[i], x + 96, y + 124 + i * 22, h.C.texte, 9); }
+        for (let i = 0; i < l.length; i++) { h.em('✅', x + 26, y + 86 + i * 16, 10); h.label(l[i], x + 92, y + 86 + i * 16, h.C.texte, 8.5); }
+        h.table(x + 88, y + 182, 70, 30, 'rect', '#E6E2DA'); g.fillStyle = '#000';
+        h.chair(x + 40, y + 182, -Math.PI / 2); h.chair(x + 136, y + 182, Math.PI / 2);
+        h.em('☕', x + 80, y + 180, 12);
       },
     },
     signs: [['VÉRIFIE AVANT DE CLIQUER', 100], ['↑ HELPDESK : ON EST LÀ', 560, '#CC3366'], ['NE CLIQUE PAS', 1020]],

@@ -15,78 +15,94 @@ HDS.registerLevel({
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['standard', 'cuisine'], ['i', 'repondeur'], ['baie', 'accueil'], ['cuisine', 'i'], ['repondeur', 'standard'], ['accueil', 'baie']],
     props: {
-      // Tableau de standard à fiches : des câbles dans tous les sens
+      // Le local du standard à fiches : le tableau au mur, des câbles dans tous les sens, la chaise de l'opératrice
       standard(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 16, 176, 200, 12); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.prune; g.lineWidth = 3; h.rr(x, y + 10, 176, 200, 12); g.fill(); g.stroke();
-        g.fillStyle = h.C.prune; h.rr(x + 10, y + 36, 156, 120, 8); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'warm', name: 'STANDARD', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 16, y + 24, 152, 112);
+        g.fillStyle = h.C.prune; h.rr(x + 12, y + 20, 152, 112, 6); g.fill();                               // le tableau à fiches
         for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) {
           g.fillStyle = (r + c) % 7 === 0 ? h.C.jaune : '#2a1530';
-          g.beginPath(); g.arc(x + 24 + c * 18.5, y + 52 + r * 22, 5, 0, h.TAU); g.fill();
+          g.beginPath(); g.arc(x + 26 + c * 18.5, y + 34 + r * 20, 5, 0, h.TAU); g.fill();
         }
         g.lineWidth = 3; g.lineCap = 'round';
         const cols = [h.C.rose, h.C.jaune, '#fff'];
         for (let i = 0; i < 6; i++) {
-          g.strokeStyle = cols[i % 3];
-          g.beginPath(); g.moveTo(x + 24 + h.R() * 130, y + 52 + (i % 5) * 22);
-          g.bezierCurveTo(x + 20 + h.R() * 140, y + 175, x + 20 + h.R() * 140, y + 190, x + 24 + h.R() * 130, y + 150);
-          g.stroke();
+          g.strokeStyle = cols[i % 3]; g.beginPath(); g.moveTo(x + 26 + h.R() * 130, y + 34 + (i % 5) * 20);
+          g.bezierCurveTo(x + 20 + h.R() * 140, y + 150, x + 20 + h.R() * 140, y + 160, x + 26 + h.R() * 130, y + 128); g.stroke();
         }
-        h.label('STANDARD', x + 88, y + 24, h.C.prune, 11);
-        h.label('(ça, c\'était avant)', x + 88, y + 195, h.C.rose, 9);
+        g.lineCap = 'butt';
+        h.table(x + 88, y + 150, 120, 22, 'rect', '#C9A27A'); g.fillStyle = '#000'; h.chair(x + 88, y + 174, 0, h.C.prune);
+        h.label('(ça, c\'était avant)', x + 88, y + 202, h.C.rose, 10);
       },
       // La cuisine, où atterrissent tous les appels de l'accueil
       cuisine(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 16, 176, 200, 12); g.fill();
-        g.fillStyle = '#FFF9E3'; g.strokeStyle = h.C.jaune; g.lineWidth = 3; h.rr(x, y + 10, 176, 200, 12); g.fill(); g.stroke();
-        h.em('🧊', x + 34, y + 70, 44); h.em('🍲', x + 120, y + 74, 30);
-        h.em('☎️', x + 130, y + 128, 26); h.em('☕', x + 60, y + 132, 24);
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.rose; g.lineWidth = 2; h.rr(x + 14, y + 150, 148, 28, 8); g.fill(); g.stroke();
-        h.label('« ALLÔ, ACCUEIL ? »', x + 88, y + 164, h.C.rose, 10);
-        h.label('CUISINE', x + 88, y + 30, h.C.prune, 11);
-        h.label('(c\'est ici l\'accueil)', x + 88, y + 194, h.C.texte, 9);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'tile', name: 'CUISINE', col: '#C0601A' });
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 9, y + 19, 160, 30);
+        g.fillStyle = '#D7D2C8'; g.fillRect(x + 6, y + 16, 160, 30); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + 6, y + 16, 160, 3);   // plan de travail
+        g.fillStyle = '#BFC6CE'; h.rr(x + 60, y + 20, 34, 22, 4); g.fill(); g.fillStyle = '#8E98A3'; h.rr(x + 64, y + 24, 26, 14, 3); g.fill();   // évier
+        g.fillStyle = '#2B2F36'; h.rr(x + 104, y + 20, 40, 22, 3); g.fill(); g.strokeStyle = '#666'; g.lineWidth = 2; for (const [hx, hy] of [[114, 26], [134, 26], [114, 37], [134, 37]]) { g.beginPath(); g.arc(x + hx, y + hy, 4, 0, h.TAU); g.stroke(); }   // plaques
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 11, y + 21, 40, 44); g.fillStyle = '#F4F5F7'; g.strokeStyle = '#A9AEB5'; g.lineWidth = 2; h.rr(x + 8, y + 18, 40, 44, 3); g.fill(); g.stroke();   // frigo
+        h.em('🧊', x + 28, y + 40, 18);
+        h.table(x + 88, y + 108, 80, 46, 'rect', '#E6E2DA'); g.fillStyle = '#000';
+        h.chair(x + 40, y + 108, -Math.PI / 2); h.chair(x + 136, y + 108, Math.PI / 2);
+        h.em('☎️', x + 104, y + 104, 22); h.em('☕', x + 72, y + 110, 18); h.em('🍲', x + 124, y + 30, 16);
+        g.fillStyle = '#fff'; g.strokeStyle = h.C.rose; g.lineWidth = 2; h.rr(x + 14, y + 150, 148, 26, 8); g.fill(); g.stroke();
+        h.label('« ALLÔ, ACCUEIL ? »', x + 88, y + 163, h.C.rose, 10);
+        h.label('(c\'est ici l\'accueil)', x + 88, y + 194, h.C.texte, 10);
       },
-      // Répondeur à cassette débordant de messages
+      // Le bureau du répondeur à cassette, qui déborde de messages
       repondeur(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 26, 176, 180, 14); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.prune; g.lineWidth = 3; h.rr(x, y + 20, 176, 180, 14); g.fill(); g.stroke();
-        g.fillStyle = h.C.prune; h.rr(x + 14, y + 36, 148, 70, 8); g.fill();
-        for (const cx of [x + 56, x + 120]) {
-          g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, y + 72, 18, 0, h.TAU); g.fill();
-          g.strokeStyle = h.C.jaune; g.lineWidth = 3; g.beginPath(); g.arc(cx, y + 72, 9, 0, h.TAU); g.stroke();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'carpet');
+        h.table(x + 88, y + 82, 164, 104, 'rect', '#C9A27A'); g.fillStyle = '#000';
+        g.fillStyle = 'rgba(0,0,0,.25)'; h.rr(x + 20, y + 42, 140, 66, 8); g.fill();
+        g.fillStyle = h.C.prune; h.rr(x + 16, y + 38, 140, 66, 8); g.fill();                                // le répondeur
+        for (const cx of [x + 56, x + 116]) {
+          g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, y + 70, 17, 0, h.TAU); g.fill();
+          g.strokeStyle = h.C.jaune; g.lineWidth = 3; g.beginPath(); g.arc(cx, y + 70, 8, 0, h.TAU); g.stroke();
         }
-        g.fillStyle = '#E0345F'; g.beginPath(); g.arc(x + 150, y + 120, 6, 0, h.TAU); g.fill();
-        h.label('MESSAGERIE PLEINE', x + 80, y + 128, h.C.rose, 11);
-        h.label('99+ MESSAGES', x + 88, y + 150, h.C.prune, 14);
-        h.em('📼', x + 40, y + 178, 20); h.em('✉️', x + 88, y + 178, 20); h.em('📼', x + 136, y + 178, 20);
+        g.fillStyle = '#E0345F'; g.beginPath(); g.arc(x + 148, y + 120, 6, 0, h.TAU); g.fill();
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('MESSAGERIE PLEINE', x + 80, y + 122, h.C.rose, 10);
+        plate('99+ MESSAGES', x + 88, y + 148, h.C.prune, 13);
+        h.chair(x + 88, y + 172, Math.PI);
+        h.em('📼', x + 30, y + 196, 18); h.em('✉️', x + 140, y + 196, 18); h.em('📼', x + 156, y + 176, 16);
       },
-      // Baie de brassage téléphonique, voyants clignotants
+      // Le local de la baie téléphonique, voyants clignotants
       baie(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 28, y + 16, 124, 204, 8); g.fill();
-        g.fillStyle = '#4a2a47'; h.rr(x + 24, y + 10, 124, 200, 8); g.fill();
-        g.strokeStyle = h.C.jaune; g.lineWidth = 2; g.stroke();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'tech', name: 'BAIE TÉLÉPHONIE', col: h.C.prune, windows: false, w: 140, dx: 18 });
+        g.fillStyle = 'rgba(0,0,0,.25)'; h.rr(x + 37, y + 29, 108, 160, 4); g.fill();
+        g.fillStyle = '#4a2a47'; h.rr(x + 34, y + 26, 108, 160, 4); g.fill();
         for (let i = 0; i < 6; i++) {
-          g.fillStyle = '#F3E8F0'; h.rr(x + 32, y + 22 + i * 30, 108, 22, 4); g.fill();
+          g.fillStyle = '#3A2238'; h.rr(x + 40, y + 34 + i * 25, 96, 19, 3); g.fill();
           for (let k = 0; k < 8; k++) {
             g.fillStyle = h.R() > 0.7 ? h.C.rose : (h.R() > 0.5 ? h.C.jaune : '#bbb');
-            g.beginPath(); g.arc(x + 42 + k * 12, y + 33 + i * 30, 3, 0, h.TAU); g.fill();
+            g.beginPath(); g.arc(x + 48 + k * 11.5, y + 43 + i * 25, 2.6, 0, h.TAU); g.fill();
           }
         }
-        h.label('BAIE TÉLÉPHONIE', x + 86, y + 2, h.C.prune, 10);
-        h.label('NE PAS DÉBRANCHER', x + 86, y + 218, h.C.rose, 9);
+        h.label('NE PAS DÉBRANCHER', x + 88, y + 200, h.C.rose, 10);
       },
-      // Comptoir d'accueil avec un téléphone à 42 boutons
+      // L'accueil : comptoir et téléphone à 42 boutons (et personne ne sait lequel)
       accueil(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 66, 176, 120, 14); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.rose; g.lineWidth = 3; h.rr(x, y + 60, 176, 120, 14); g.fill(); g.stroke();
-        g.fillStyle = h.C.jaune; h.rr(x + 8, y + 68, 160, 14, 6); g.fill();
-        for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) {
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'warm');
+        h.em('🤷', x + 88, y + 40, 32);
+        h.chair(x + 88, y + 70, Math.PI, h.C.rose);
+        g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(x + 7, y + 92, 166, 70, 8); g.fill();
+        g.fillStyle = '#C9A27A'; h.rr(x + 4, y + 88, 166, 70, 8); g.fill(); g.strokeStyle = '#9C7652'; g.lineWidth = 2; g.stroke();   // comptoir
+        g.fillStyle = '#F4F5F7'; h.rr(x + 18, y + 96, 140, 54, 6); g.fill();                                // le téléphone géant
+        g.fillStyle = h.C.jaune; h.rr(x + 22, y + 100, 132, 10, 4); g.fill();
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 10; c++) {
           g.fillStyle = (r * 10 + c) % 5 === 0 ? h.C.rose : h.C.prune;
-          h.rr(x + 28 + c * 12, y + 96 + r * 12, 9, 8, 2); g.fill();
+          h.rr(x + 30 + c * 12, y + 116 + r * 10, 9, 7, 2); g.fill();
         }
-        h.em('☎️', x + 18, y + 120, 24);
-        h.em('🤷', x + 88, y + 28, 36);
-        h.label('ACCUEIL', x + 88, y + 164, h.C.prune, 11);
+        h.em('☎️', x + 26, y + 134, 18);
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('ACCUEIL', x + 88, y + 184, h.C.prune, 11);
+        h.plant(x + 20, y + 200, 0.9); h.plant(x + 156, y + 200, 0.9);
       },
     },
     signs: [['STANDARD →', 130], ['APPUYEZ SUR 1 ↑', 560, '#CC3366'], ['« DIÈSE ! »', 1010], ['LIGNES OCCUPÉES', 1300, '#CC3366']],

@@ -27,72 +27,83 @@ HDS.registerLevel({
     corridor: '#FFF0C2', line: '#FBC303',
     plan: [['horloge', 'i'], ['i', 'pot'], ['sortie', 'c'], ['i', 'agenda'], ['placard', 'i'], ['pot', 'horloge']],
     props: {
+      // le bureau de l'horloge murale : 17h55, « encore 5 petites minutes »
       horloge(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 12); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 12); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 88, y + 100, 62, 0, h.TAU); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'carpet', name: '17H55', col: h.C.rose });
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.arc(x + 92, y + 94, 58, 0, h.TAU); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 88, y + 90, 58, 0, h.TAU); g.fill();                    // horloge murale
         g.lineWidth = 5; g.strokeStyle = h.C.rose; g.stroke();
         g.strokeStyle = h.C.texte; g.lineWidth = 2;
-        for (let i = 0; i < 12; i++) { const a = i / 12 * h.TAU; g.beginPath(); g.moveTo(x + 88 + Math.cos(a) * 52, y + 100 + Math.sin(a) * 52); g.lineTo(x + 88 + Math.cos(a) * 58, y + 100 + Math.sin(a) * 58); g.stroke(); }
+        for (let i = 0; i < 12; i++) { const a = i / 12 * h.TAU; g.beginPath(); g.moveTo(x + 88 + Math.cos(a) * 48, y + 90 + Math.sin(a) * 48); g.lineTo(x + 88 + Math.cos(a) * 54, y + 90 + Math.sin(a) * 54); g.stroke(); }
         g.lineWidth = 5; g.lineCap = 'round'; g.strokeStyle = h.C.texte;
-        g.beginPath(); g.moveTo(x + 88, y + 100); g.lineTo(x + 88 - 4, y + 100 + 28); g.stroke();
+        g.beginPath(); g.moveTo(x + 88, y + 90); g.lineTo(x + 84, y + 116); g.stroke();
         g.lineWidth = 3; g.strokeStyle = h.C.rose;
-        g.beginPath(); g.moveTo(x + 88, y + 100); g.lineTo(x + 88 - 22, y + 100 - 40); g.stroke();
+        g.beginPath(); g.moveTo(x + 88, y + 90); g.lineTo(x + 68, y + 54); g.stroke();
         g.lineCap = 'butt';
-        h.label('17H55', x + 88, y + 26, h.C.rose, 11);
-        h.label('« encore 5 petites minutes »', x + 88, y + 184, h.C.prune, 8);
-        h.label('(elles durent 40 min)', x + 88, y + 196, h.C.prune, 8);
+        h.chair(x + 40, y + 170, 0); h.chair(x + 136, y + 170, 0);
+        h.label('« encore 5 petites minutes »', x + 88, y + 186, h.C.prune, 9);
+        h.label('(elles durent 40 min)', x + 88, y + 200, h.C.prune, 9);
       },
+      // la salle du pot de départ : buffet, ballons, chaises
       pot(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#F6E3A0'; h.rr(x + 30, y + 110, 116, 22, 6); g.fill();
-        g.strokeStyle = '#D9B84A'; g.stroke();
-        h.em('🍾', x + 56, y + 96, 24); h.em('🥂', x + 92, y + 98, 22); h.em('🥨', x + 124, y + 100, 20);
-        h.em('🎈', x + 24, y + 62, 24); h.em('🎈', x + 152, y + 56, 24); h.em('🎉', x + 88, y + 60, 22);
-        h.em('🍰', x + 70, y + 150, 24); h.em('🧁', x + 108, y + 152, 20);
-        h.label('POT DE DÉPART', x + 88, y + 28, h.C.prune, 11);
-        h.label('(le 4e de la semaine)', x + 88, y + 190, h.C.rose, 8);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'warm', name: 'POT DE DÉPART', col: h.C.prune });
+        g.strokeStyle = h.C.rose; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k <= 8; k++) g.lineTo(x + 12 + k * 19, y + 24 + (k % 2) * 8); g.stroke();   // guirlande
+        h.table(x + 88, y + 110, 132, 52, 'rect', '#F6E3A0'); g.fillStyle = '#000';                                                  // buffet
+        h.em('🍾', x + 50, y + 104, 22); h.em('🥂', x + 88, y + 104, 20); h.em('🥨', x + 124, y + 106, 18);
+        h.em('🍰', x + 70, y + 122, 18); h.em('🧁', x + 108, y + 124, 16);
+        h.em('🎈', x + 24, y + 56, 24); h.em('🎈', x + 152, y + 52, 24); h.em('🎉', x + 88, y + 56, 22);
+        h.chair(x + 40, y + 158, 0); h.chair(x + 88, y + 160, 0); h.chair(x + 136, y + 158, 0);
+        h.label('(le 4e de la semaine)', x + 88, y + 196, h.C.rose, 10);
       },
+      // le hall de sortie : la porte, la badgeuse, et quelqu'un qui file
       sortie(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#E8F7EA'; h.rr(x + 54, y + 50, 68, 120, 6); g.fill();
-        g.strokeStyle = '#3DDC84'; g.lineWidth = 4; g.stroke();
-        g.fillStyle = '#3DDC84'; g.fillRect(x + 74, y + 30, 28, 14);
-        h.label('SORTIE', x + 88, y + 37, '#fff', 8);
-        h.em('🏃', x + 88, y + 110, 30);
-        g.fillStyle = h.C.jaune; h.rr(x + 14, y + 100, 26, 34, 4); g.fill();
-        h.em('💳', x + 27, y + 117, 14);
-        h.label('BADGEUSE', x + 27, y + 146, h.C.prune, 7);
-        h.label('→ WEEK-END →', x + 88, y + 192, h.C.rose, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'tile', name: 'HALL', col: '#2E7D4F' });
+        g.fillStyle = '#3DDC84'; g.fillRect(x + 62, y + 16, 52, 6);                                            // porte de sortie (vitrée)
+        g.fillStyle = '#A8D4EE'; g.fillRect(x + 64, y + 17, 48, 4);
+        g.fillStyle = '#3DDC84'; h.rr(x + 66, y + 30, 44, 16, 3); g.fill();
+        h.label('SORTIE', x + 88, y + 38, '#fff', 9);
+        h.em('🏃', x + 88, y + 96, 30);
+        g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(x + 23, y + 103, 28, 36, 4); g.fill();
+        g.fillStyle = h.C.jaune; h.rr(x + 20, y + 100, 28, 36, 4); g.fill();                                   // badgeuse
+        h.em('💳', x + 34, y + 118, 14);
+        h.label('BADGEUSE', x + 34, y + 150, h.C.prune, 9);
+        h.plant(x + 150, y + 70, 1.1);
+        h.label('→ WEEK-END →', x + 88, y + 192, h.C.rose, 11);
       },
+      // la petite salle de réunion et son écran de réservation (tout le vendredi soir)
       agenda(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = h.C.rose; h.rr(x + 20, y + 28, 136, 28, 6); g.fill();
-        h.label('VENDREDI', x + 88, y + 42, '#fff', 12);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'carpet', name: 'SALLE B', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 22, y + 26, 140, 124);
+        g.fillStyle = '#2B2F36'; h.rr(x + 16, y + 20, 144, 126, 6); g.fill();                                 // écran de réservation
+        g.fillStyle = h.C.rose; g.fillRect(x + 22, y + 26, 132, 22);
+        h.label('VENDREDI', x + 88, y + 37, '#fff', 12);
         const rows = [['17h00', 'Point rapide'], ['17h15', 'Petite question'], ['17h30', 'Mise à jour'], ['17h55', 'Tu as 2 min ?']];
         rows.forEach((r, i) => {
-          g.fillStyle = i % 2 ? '#FFF4CF' : '#FBE6EF'; g.fillRect(x + 20, y + 64 + i * 28, 136, 24);
-          h.label(r[0], x + 44, y + 76 + i * 28, h.C.prune, 9);
-          h.label(r[1], x + 108, y + 76 + i * 28, h.C.texte, 9);
+          g.fillStyle = i % 2 ? '#FFF4CF' : '#FBE6EF'; g.fillRect(x + 22, y + 52 + i * 23, 132, 21);
+          h.label(r[0], x + 44, y + 63 + i * 23, h.C.prune, 9);
+          h.label(r[1], x + 108, y + 63 + i * 23, h.C.texte, 9);
         });
-        h.em('📅', x + 150, y + 196, 18);
+        h.table(x + 88, y + 180, 90, 28, 'rect', '#C9A27A'); g.fillStyle = '#000';
+        h.chair(x + 60, y + 158, Math.PI); h.chair(x + 116, y + 158, Math.PI);
+        h.em('📅', x + 152, y + 196, 16);
       },
+      // le placard : le vieux serveur oublié, post-it « NE PAS ÉTEINDRE », balai et toiles d'araignée
       placard(g, x, y, h) {
-        g.fillStyle = '#E9DCC8'; h.rr(x, y + 10, 176, 200, 8); g.fill();
-        g.strokeStyle = '#B79F78'; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#F2E8D6'; h.rr(x + 14, y + 36, 148, 160, 4); g.fill();
-        g.fillStyle = '#D8C7A6'; h.rr(x + 54, y + 62, 68, 112, 4); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'vinyl', name: 'PLACARD (ne pas ouvrir)', col: '#8B7A57', windows: false });
+        g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(x + 57, y + 61, 68, 112, 4); g.fill();
+        g.fillStyle = '#D8C7A6'; h.rr(x + 54, y + 58, 68, 112, 4); g.fill();                                  // le serveur oublié
         g.strokeStyle = '#8B7A57'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#3DDC84'; g.fillRect(x + 62, y + 76, 5, 5); g.fillStyle = h.C.rose; g.fillRect(x + 72, y + 76, 5, 5); g.fillStyle = '#3DDC84'; g.fillRect(x + 82, y + 76, 5, 5);
-        g.fillStyle = h.C.texte; g.fillRect(x + 62, y + 96, 52, 4); g.fillRect(x + 62, y + 106, 52, 4);
-        g.fillStyle = h.C.jaune; g.save(); g.translate(x + 120, y + 60); g.rotate(0.15); g.fillRect(-26, -10, 52, 24); g.restore();
-        h.label('NE PAS', x + 122, y + 58, h.C.rose, 7); h.label('ÉTEINDRE', x + 122, y + 68, h.C.rose, 7);
-        h.em('🕸️', x + 28, y + 52, 16); h.em('🧹', x + 28, y + 170, 18);
-        h.label('PLACARD (ne pas ouvrir)', x + 88, y + 26, h.C.prune, 9);
+        g.fillStyle = '#3DDC84'; g.fillRect(x + 62, y + 72, 5, 5); g.fillStyle = h.C.rose; g.fillRect(x + 72, y + 72, 5, 5); g.fillStyle = '#3DDC84'; g.fillRect(x + 82, y + 72, 5, 5);
+        g.fillStyle = h.C.texte; g.fillRect(x + 62, y + 92, 52, 4); g.fillRect(x + 62, y + 102, 52, 4);
+        g.fillStyle = h.C.jaune; g.save(); g.translate(x + 120, y + 60); g.rotate(0.15); g.fillRect(-28, -12, 56, 26); g.restore();   // post-it
+        h.label('NE PAS', x + 122, y + 56, h.C.rose, 8); h.label('ÉTEINDRE', x + 122, y + 67, h.C.rose, 8);
+        h.cabinet(x + 16, y + 150, 30, 50, '#B79F78');
+        h.em('🕸️', x + 28, y + 40, 16); h.em('🧹', x + 150, y + 176, 18);
       },
     },
     signs: [['WEEK-END →', 140, '#CC3366'], ['ENCORE 5 MIN', 560], ['NE PARTEZ PAS !', 980, '#CC3366']],
