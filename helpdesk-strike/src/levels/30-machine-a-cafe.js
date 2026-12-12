@@ -108,14 +108,27 @@ HDS.registerLevel({
     },
     signs: [['CAFÉ : EN PANNE', 140, '#CC3366'], ['DÉTARTRAGE', 540], ['MISE À JOUR 12 %', 930, '#973A73'], ['BOUILLOIRE ?', 1280]],
   },
-  music: { bpm: 104, swing: 0.2,
-    lead: HDS.api.N(`D5 . . F5 . . A5 . G5 . F5 . E5 . D5 .   C5 . . E5 . . G5 . F5 . E5 . D5 . C5 .
-                     Bb4 . . D5 . . F5 . E5 . D5 . C#5 . A4 .   D5 . . A4 . . F4 . D4 . . . . . . .`),
-    bass: HDS.api.N(`D2 . . . A2 . . . D2 . . . A2 . . .   C2 . . . G2 . . . C2 . . . G2 . . .
-                     Bb1 . . . F2 . . . A1 . . . E2 . . .   D2 . . . A1 . . . D2 . A1 . D2 . . .`),
-    arp: HDS.api.riff(['D4', 'C4', 'Bb3', 'A3'], [0, 3, 7, 10]).map((n, i) => i % 4 === 2 ? n : null),
-    drums: HDS.api.Dr(`k . . h s . . h k . h . s . . h`),
-    leadType: 'triangle', leadVol: 0.13, bassType: 'triangle', bassVol: 0.28, arpType: 'sine', arpVol: 0.05 },
+  music: { bpm: 88, swing: 0.15,   // lounge : mélodie douce, accords jazz tenus, cloche discrète
+    lead: HDS.api.N(`G5 . . . . . Bb5 . . . G5 . F5 . . .
+                     Eb5 . . . . . G5 . . . . . Bb4 . . .
+                     Ab5 . . . . . C6 . . . Ab5 . G5 . . .
+                     F5 . . . . . D5 . . . . . . . . .
+                     G5 . . . Bb5 . D6 . C6 . . . Bb5 . . .
+                     C6 . . . . . Eb6 . . . C6 . G5 . . .
+                     Ab5 . . . G5 . F5 . D5 . . . F5 . . .
+                     Eb5 . . . . . . . . . . . . . . .`),
+    bass: HDS.api.N(`Eb2 . . . . . . . Bb2 . . . . . D2 .
+                     C2 . . . . . . . G2 . . . . . Bb1 .
+                     F2 . . . . . . . C3 . . . . . E2 .
+                     Bb1 . . . . . . . F2 . . . . . D2 .
+                     Eb2 . . . . . . . Bb2 . . . . . G2 .
+                     Ab2 . . . . . . . Eb3 . . . . . A2 .
+                     F2 . . . . . . . Bb1 . . . . . D2 .
+                     Eb2 . . . . . . . Bb2 . . . . . Eb2 .`),
+    chords: HDS.api.Ch(`Eb3+G3+Bb3+D4 . . . . . . . . . . . . . . .  C3+Eb3+G3+Bb3 . . . . . . . . . . . . . . .  F3+Ab3+C4+Eb4 . . . . . . . . . . . . . . .  Bb2+D3+F3+Ab3 . . . . . . . . . . . . . . .
+                       Eb3+G3+Bb3+D4 . . . . . . . . . . . . . . .  Ab3+C4+Eb4+G4 . . . . . . . . . . . . . . .  F3+Ab3+C4+Eb4 . . . . . . . Bb2+D3+F3+Ab3 . . . . . . .  Eb3+G3+Bb3+C4 . . . . . . . . . . . . . . .`),
+    drums: HDS.api.Dr(`k . . . r . . . k . . . r . . .  k . . . r . . . k . . . r . . b`),
+    leadType: 'sine', leadVol: 0.11, leadGate: 0.95, bassType: 'triangle', bassVol: 0.2, padType: 'sine', padVol: 0.01 },
   bossMusic: { bpm: 166, swing: 0,
     lead: HDS.api.N(`D5 . F5 . A5 . D6 . C6 . A5 . F5 . A5 .   G5 . Bb5 . D6 . Bb5 . A5 . F5 . E5 . . .
                      F5 . A5 . C6 . A5 . G5 . E5 . C5 . E5 .   C#5 . E5 . A5 . E5 . D5 . . . A4 . . .`),
