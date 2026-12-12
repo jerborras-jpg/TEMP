@@ -574,6 +574,8 @@ function noteNum(tok) {
 }
 const N = s => s.trim().split(/\s+/).map(t => t === '.' ? null : noteNum(t));
 const Dr = s => s.trim().split(/\s+/).map(t => t === '.' ? '' : t);
+// chords: one token per step, notes joined by « + » (e.g. `C4+E4+G4 . . . F4+A4+C5 . . .`); a chord is held until the next one
+const Ch = s => s.trim().split(/\s+/).map(t => t === '.' ? null : t.split('+').map(noteNum));
 function riff(roots, offs) { const out = []; for (const r of roots) for (let i = 0; i < 16; i++) out.push(noteNum(r) + offs[i % offs.length]); return out; }
 
 const TRACKS = {
@@ -645,6 +647,17 @@ function drum(kind, t) {
     o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.1);
   }
   if (kind.includes('h')) noise(0.035, 0.12, 7000, { type: 'highpass', f1: 9000, when: t, dest: musicBus });
+  if (kind.includes('o')) noise(0.22, 0.1, 6500, { type: 'highpass', f1: 7000, when: t, dest: musicBus });             // open hi-hat
+  if (kind.includes('c')) for (let i = 0; i < 3; i++) noise(0.05, 0.22, 1500, { type: 'bandpass', q: 1.2, f1: 900, when: t + i * 0.011, dest: musicBus });   // clap
+  if (kind.includes('t') || kind.includes('r') || kind.includes('b')) {
+    const o = AC.createOscillator(), g = AC.createGain(), tom = kind.includes('t'), rim = kind.includes('r');
+    o.type = tom ? 'sine' : rim ? 'triangle' : 'square';
+    o.frequency.setValueAtTime(tom ? 130 : rim ? 1700 : 820, t); if (tom) o.frequency.exponentialRampToValueAtTime(70, t + 0.2);
+    const v = tom ? 0.55 : rim ? 0.18 : 0.08, d = tom ? 0.22 : rim ? 0.03 : 0.12;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + d + 0.02);
+    if (kind.includes('b')) { const o2 = AC.createOscillator(), g2 = AC.createGain(); o2.type = 'square'; o2.frequency.setValueAtTime(545, t); g2.gain.setValueAtTime(0.06, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); o2.connect(g2); g2.connect(musicBus); o2.start(t); o2.stop(t + 0.14); }   // cowbell
+  }
 }
 const Music = {
   cur: null, step: 0, next: 0,
@@ -662,10 +675,18 @@ const Music = {
       const L = tr.lead[s % len];
       if (L != null) {
         let k = 1; while (k < 4 && tr.lead[(s + k) % len] == null) k++;
-        mvoice(L, t, spb * k * 0.9, tr.leadType, tr.leadVol);
+        mvoice(L, t, spb * k * (tr.leadGate || 0.9), tr.leadType, tr.leadVol);
+      }
+      if (tr.lead2 && tr.lead2Vol) {   // optional counter-melody / harmony
+        const L2 = tr.lead2[s % tr.lead2.length];
+        if (L2 != null) { let k = 1; while (k < 4 && tr.lead2[(s + k) % tr.lead2.length] == null) k++; mvoice(L2, t, spb * k * (tr.leadGate || 0.9), tr.lead2Type || 'triangle', tr.lead2Vol); }
+      }
+      if (tr.chords && tr.padVol) {    // optional held chords
+        const Cd = tr.chords[s % tr.chords.length];
+        if (Cd) { let k = 1; while (k < 32 && tr.chords[(s + k) % tr.chords.length] == null) k++; for (const n of Cd) mvoice(n, t, spb * k * 0.95, tr.padType || 'triangle', tr.padVol); }
       }
       const B = tr.bass[s % tr.bass.length];
-      if (B != null) mvoice(B, t, spb * 0.9, tr.bassType, tr.bassVol);
+      if (B != null) mvoice(B, t, spb * (tr.bassGate || 0.9), tr.bassType, tr.bassVol);
       if (tr.arp && tr.arpVol) { const A = tr.arp[s % tr.arp.length]; if (A != null) mvoice(A, t, spb * 0.7, tr.arpType, tr.arpVol); }
       const d = tr.drums[s % tr.drums.length];
       if (d) drum(d, t);
@@ -5955,7 +5976,7 @@ const api = {
   shake(v = 0.4) { shake = Math.max(shake, v); },
   SFX, tone, noise, emoji, txt, rr, wrap, drawBubble,
   face: id => introFaceImg(id),   // team photos (src/faces/<id>.jpg), e.g. the final boss
-  N, Dr, riff, noteNum, TRACKS,
+  N, Dr, Ch, riff, noteNum, TRACKS,
   ET, ATTACKS, PATTERNS,
 };
 window.HDS = {
