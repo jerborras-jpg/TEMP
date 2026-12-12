@@ -96,15 +96,19 @@ HDS.registerLevel({
     },
     signs: [['VOUS M\'ENTENDEZ ?', 140, '#7B5BD6'], ['EN SOURDINE', 560], ['PARTAGE D\'ÉCRAN', 980, '#7B5BD6']],
   },
-  music: {
-    bpm: 146, swing: 0,
-    lead: HDS.api.N(`D5 . F5 . A5 . F5 . D5 . F5 . C6 . A5 .   Bb4 . D5 . F5 . D5 . Bb5 . A5 . F5 . D5 .
-             C5 . E5 . G5 . E5 . C6 . Bb5 . G5 . E5 .   A5 . . C#6 . E6 . . A6 . G6 . E6 . . .`),
-    bass: HDS.api.N(`D3 . D3 . D4 . D3 . D3 . D3 . D4 . A3 .   Bb2 . Bb2 . Bb3 . Bb2 . Bb2 . Bb2 . Bb3 . F3 .
-             C3 . C3 . C4 . C3 . C3 . C3 . C4 . G3 .   A2 . A2 . A3 . A2 . A2 . C#3 . E3 . A3 .`),
-    arp: HDS.api.riff(['D5', 'F5', 'A5', 'F5'], [0, 5, 12, 7]).map((n, i) => i % 4 === 3 || i % 8 === 0 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h k k . h . s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // lo-fi détendu (composition originale)
+    bpm: 80, swing: 0.25,
+    lead: HDS.api.N(`. . A4 . C5 . . . E5 . D5 . C5 . . .
+                     . . G4 . B4 . . . D5 . C5 . B4 . . .
+                     . . F4 . A4 . C5 . E5 . . . D5 . C5 .
+                     B4 . . . G4 . . . . . . . . . . .`),
+    bass: HDS.api.N(`F2 . . . . . F2 . C3 . . . . . . .
+                     E2 . . . . . E2 . B2 . . . . . . .
+                     D2 . . . . . D2 . A2 . . . . . . .
+                     C2 . . . . . C2 . G2 . . . . . . .`),
+    chords: HDS.api.Ch(`F3+A3+C4+E4 . . . . . . . . . . . . . . . E3+G3+B3+D4 . . . . . . . . . . . . . . . D3+F3+A3+C4 . . . . . . . . . . . . . . . C3+E3+G3+B3 . . . . . . . . . . . . . . .`),
+    drums: HDS.api.Dr(`k . . . s . . h . . k . s . . h`),
+    leadType: 'sine', leadVol: 0.12, bassType: 'sine', bassVol: 0.26, padType: 'triangle', padVol: 0.012,
   },
   bossMusic: {
     bpm: 180, swing: 0,

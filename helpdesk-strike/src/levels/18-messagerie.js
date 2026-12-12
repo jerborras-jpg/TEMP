@@ -99,15 +99,23 @@ HDS.registerLevel({
     },
     signs: [['REÇU ✔', 120], ['À : TOUS', 420, '#CC3366'], ['BOÎTE PLEINE', 760], ['CC : 400', 1060, '#CC3366'], ['SPAM →', 1300]],
   },
-  music: {
-    bpm: 148, swing: 0,
-    lead: HDS.api.N(`A5 . C6 . E6 . C6 . A5 . . . G5 . E5 .   F5 . A5 . C6 . A5 . F5 . . . E5 . D5 .
-             A5 . C6 . E6 . G6 . E6 . C6 . A5 . . .   G5 . B5 . D6 . B5 . G5 . A5 . . . . .`),
-    bass: HDS.api.N(`A2 . A3 . A2 . A3 . A2 . A3 . E3 . A2 .   F2 . F3 . F2 . F3 . F2 . F3 . C3 . F2 .
-             A2 . A3 . A2 . A3 . C3 . C4 . C3 . E3 .   G2 . G3 . G2 . G3 . G2 . D3 . G2 . D3 .`),
-    arp: HDS.api.riff(['A4', 'C5', 'E5', 'C5'], [0, 0, 5, 0]).map((n, i) => i % 4 === 1 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h . k . h k s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // reggae (one drop) (composition originale)
+    bpm: 76, swing: 0.1,
+    lead: HDS.api.N(`. . . . D5 . F5 . A5 . . . G5 . F5 .
+                     E5 . . . . . C5 . E5 . D5 . C5 . . .
+                     . . . . Bb4 . D5 . F5 . . . E5 . D5 .
+                     C5 . . . E5 . . . D5 . . . . . . .`),
+    lead2: HDS.api.N(`. . . . A4 . . . . . . . A4 . . .
+                     . . . . G4 . . . . . . . G4 . . .
+                     . . . . F4 . . . . . . . F4 . . .
+                     . . . . G4 . . . . . . . G4 . . .`),
+    bass: HDS.api.N(`D2 . . . . . A2 . D3 . . A2 . . D2 .
+                     C2 . . . . . G2 . C3 . . G2 . . C2 .
+                     Bb1 . . . . . F2 . Bb2 . . F2 . . Bb1 .
+                     C2 . . . . . G2 . C3 . . G2 . . C2 .`),
+    arp: HDS.api.N(`. . . . F4 . . . . . . . F4 . . . . . . . E4 . . . . . . . E4 . . . . . . . D4 . . . . . . . D4 . . . . . . . E4 . . . . . . . E4 . . .`),
+    drums: HDS.api.Dr(`h . h . h . h . kr . h . h . h .`),
+    leadType: 'sine', leadVol: 0.11, leadGate: 0.5, lead2Type: 'square', lead2Vol: 0.025, bassType: 'sine', bassVol: 0.3, bassGate: 0.8, arpType: 'square', arpVol: 0.03,
   },
   bossMusic: {
     bpm: 172, swing: 0,

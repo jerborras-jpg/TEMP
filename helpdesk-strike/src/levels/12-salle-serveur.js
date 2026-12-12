@@ -96,15 +96,27 @@ HDS.registerLevel({
     },
     signs: [['ÉTEIGNEZ LES LUMIÈRES', 120], ['38 °C', 520, '#FF5A5A'], ['PORTE FERMÉE SVP', 900], ['CLIM : EN PANNE', 1250, '#CC3366']],
   },
-  music: {
-    bpm: 138, swing: 0,
-    lead: HDS.api.N(`A4 . C5 . E5 . C5 . A4 . C5 . E5 . G5 .   F4 . A4 . C5 . A4 . F4 . A4 . C5 . E5 .
-             G4 . B4 . D5 . B4 . G4 . B4 . D5 . F5 .   E5 . D5 . C5 . B4 . A4 . . . E4 . . .`),
-    bass: HDS.api.N(`A2 . A3 . A2 . A3 . A2 . A3 . A2 . E2 .   F2 . F3 . F2 . F3 . F2 . F3 . F2 . C3 .
-             G2 . G3 . G2 . G3 . G2 . G3 . G2 . D3 .   E2 . E3 . E2 . E3 . E2 . E3 . B2 . E2 .`),
-    arp: HDS.api.riff(['A4', 'E4', 'C5', 'E4'], [0, 7, 12, 7]).map((n, i) => i % 4 === 1 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h . k . h k s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // techno industrielle froide (composition originale)
+    bpm: 132, swing: 0,
+    lead: HDS.api.N(`A3 . . A3 . . C4 . A3 . . Bb3 . . G3 .
+                     A3 . . A3 . . E4 . D4 . . C4 . . Bb3 .
+                     A3 . . A3 . . C4 . A3 . . Bb3 . . G3 .
+                     F3 . . F3 . . G3 . A3 . . . . . . .
+                     A3 . A4 . A3 . G4 . A3 . F4 . E4 . D4 .
+                     C4 . . Bb3 . . A3 . . . E3 . F3 . G3 .
+                     A3 . A4 . A3 . G4 . A3 . F4 . E4 . F4 .
+                     E4 . . D4 . . C4 . Bb3 . . A3 . . . .`),
+    bass: HDS.api.N(`. . A1 A1 . . A1 A1 . . A1 A1 . . A2 A1
+                     . . A1 A1 . . A1 A1 . . A1 A1 . . A2 A1
+                     . . A1 A1 . . A1 A1 . . A1 A1 . . A2 A1
+                     . . F1 F1 . . F1 F1 . . F1 F1 . . F2 F1
+                     . . A1 A1 . . A1 A1 . . A1 A1 . . A2 A1
+                     . . A1 A1 . . A1 A1 . . A1 A1 . . A2 A1
+                     . . A1 A1 . . A1 A1 . . A1 A1 . . A2 A1
+                     . . E1 E1 . . E1 E1 . . E1 E1 . . E2 E1`),
+    chords: HDS.api.Ch(`A3+C4+E4 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . F3+A3+C4 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . E3+G#3+B3 . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .`),
+    drums: HDS.api.Dr(`kh . h . kt . h . kh . h . kt . ho . kh . h . kt . h . kh . h t kt t ho .`),
+    leadType: 'sawtooth', leadVol: 0.05, leadGate: 0.55, bassType: 'square', bassVol: 0.07, bassGate: 0.5, padType: 'sine', padVol: 0.014,
   },
   bossMusic: {
     bpm: 168, swing: 0,
