@@ -1177,7 +1177,6 @@ canvas.addEventListener('pointerdown', e => {
   if (ejectOn()) { skipEject(); return; }
   if (state === 'title' && !boot.done) { bootSkip(); return; }                           // tap: next boot phase
   if (state === 'title' && !titleAnim.done) { titleAnim.t0 = time - TA_END; return; }   // tap: skip the title reveal
-  if (state === 'title') { const q = toGame(e); if (q.y < menuTopLogical() - 8) cheatTap(); return; }   // hidden cheat code
   if (state === 'hangar') { const q = toGame(e); hangarPtr = { id: e.pointerId, x: q.x, y: q.y }; return; }
   if (state !== 'play') return;
   const p = toGame(e);
@@ -1606,10 +1605,35 @@ function soundItem(refresh) {
 /* Hidden cheat mode: on the home page, 5 quick taps (within 3 s) on the top of the screen open « MODE TRICHE ».
    A cheating game is never ranked: nothing sent to the server, nothing saved on the device, no score e-mail. */
 const cheat = { on: false, god: true, maxw: true, cash: false, lvl: 0, taps: [] };
+let cheatFlash = -9;   // time the « GOD MODE » message was shown
 function cheatTap() {
   const t = performance.now();
   cheat.taps = cheat.taps.filter(x => t - x < 3000); cheat.taps.push(t);
-  if (cheat.taps.length >= 5) { cheat.taps = []; SFX.powerup(); showCheatMenu(); }
+  if (cheat.taps.length >= 5) {
+    cheat.taps = []; cheatFlash = time; SFX.powerup(); tone(523, 0.12, 'square', 0.04, 0, 0.12); tone(784, 0.2, 'square', 0.04, 0, 0.24);
+    if (titleAnim) titleAnim.t0 = time - TA_END;   // the title reveal is skipped, the menu shows at once
+    showCheatMenu();
+  }
+}
+// counted on the whole page (some phones deliver the tap to another layer than the canvas), except on the menu itself
+window.addEventListener('pointerdown', e => {
+  if (state !== 'title' || !boot.done) return;
+  if (e.target && e.target.closest && e.target.closest('#menu')) return;
+  const r = canvas.getBoundingClientRect();
+  if (!r.height || e.clientY < r.top || e.clientY > r.bottom) return;
+  if ((e.clientY - r.top) * H / r.height < menuTopLogical() - 8) cheatTap();
+}, true);
+function drawCheatFlash() {   // big « GOD MODE » confirmation on the home page
+  const k = time - cheatFlash;
+  if (k < 0 || k > 2.4 || state !== 'title') return;
+  const a = k < 2 ? 1 : 1 - (k - 2) / 0.4, sc = 1 + Math.max(0, 0.35 - k) * 1.6;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(20,10,20,.55)'; ctx.fillRect(0, H * 0.18, W, 150);
+  ctx.translate(W / 2, H * 0.18 + 62); ctx.scale(sc, sc);
+  txt('GOD MODE', 0, 0, 58, C.jaune, { font: F_TITLE, weight: 400, strokeColor: '#E03030', lw: 10 });
+  ctx.restore(); ctx.save(); ctx.globalAlpha = a;
+  txt('activé · parties non classées', W / 2, H * 0.18 + 122, 16, '#fff', { font: F_FUN, weight: 700, strokeColor: C.prune, lw: 5 });
+  ctx.restore();
 }
 function showCheatMenu() {
   const yn = v => (v ? '✔' : '✖'), n = LEVELS.length;
@@ -1622,7 +1646,7 @@ function showCheatMenu() {
     { label: `${yn(cheat.maxw)} Arme max`, small: true, fn() { cheat.maxw = !cheat.maxw; showCheatMenu(); } },
     { label: `${yn(cheat.cash)} +999 🟡`, small: true, fn() { cheat.cash = !cheat.cash; showCheatMenu(); } },
     { label: 'Quitter la triche', small: true, fn() { cheat.on = false; showTitleMenu(); } },
-  ], { name: false, retro: true, perRow: 3, msg: `MODE TRICHE · ${LEVELS[cheat.lvl].name} · parties non classées` });
+  ], { name: false, retro: true, perRow: 3, msg: `GOD MODE · ${LEVELS[cheat.lvl].name} · parties non classées` });
 }
 function applyCheat() {   // at the start of each level of a cheating game
   if (!cheat.on || !player) return;
@@ -4847,7 +4871,7 @@ function drawHUD() {
 
   const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · ${gunOf(p).short} ${p.weapon}${p.weapon === gunMax(p) ? ' MAX' : ''} · 🟡 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
-  if (cheat.on) txt('MODE TRICHE · PARTIE NON CLASSÉE', W / 2, 78, 10, '#E03030', { strokeColor: '#fff', lw: 4 });
+  if (cheat.on) txt('GOD MODE · PARTIE NON CLASSÉE', W / 2, 78, 10, '#E03030', { strokeColor: '#fff', lw: 4 });
   const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : '', p.clone > 0 ? `💽 ${Math.ceil(p.clone)}s` : '', p.surge > 0 ? `⚡ ${Math.ceil(p.surge)}s` : ''].filter(Boolean).join('   ');
   if (sup) txt(sup, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
 
@@ -5900,7 +5924,7 @@ function render() {
   if (shake > 0) ctx.translate(rand(-1, 1) * shake * 14, rand(-1, 1) * shake * 14);
   drawBackground();
   drawSheets();
-  if (state === 'title' || state === 'boot') renderTitle();
+  if (state === 'title' || state === 'boot') { renderTitle(); drawCheatFlash(); }
   else if (state === 'hangar') renderHangar();
   else if (player) renderPlay();
   ctx.restore();
