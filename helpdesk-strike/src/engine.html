@@ -863,70 +863,159 @@ function buildBg(def) {
   const em = (ch, x, y, s) => { g.font = s + 'px ' + EMO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y); };
   const label = (s, x, y, col = C.prune, size = 9) => { g.font = `800 ${size}px ${F_UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); };
 
-  function desk(x, y, flip) {
-    g.fillStyle = 'rgba(51,51,51,.10)'; rr(x + 4, y + 5, 78, 48, 7, g); g.fill();
-    g.fillStyle = '#fff'; rr(x, y, 78, 48, 7, g); g.fill();
-    g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-    const my = flip ? y + 22 : y + 4;
-    g.fillStyle = '#333'; rr(x + 20, my, 38, 22, 3, g); g.fill();
-    const bsod = R() < 0.18;
-    g.fillStyle = bsod ? '#2F6FE0' : ['#BFE3FF', '#FFE58A', '#D3F5D3', '#F7D2E2'][(R() * 4) | 0];
-    g.fillRect(x + 22, my + 2, 34, 18);
-    if (bsod) { g.fillStyle = '#fff'; g.font = `800 10px ${F_UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(':(', x + 39, my + 11); }
-    const ky = flip ? y + 8 : y + 32;
-    g.fillStyle = '#DDD'; rr(x + 22, ky, 34, 9, 2, g); g.fill();
-    g.fillStyle = C.jaune; g.beginPath(); g.arc(x + 68, y + 12, 5, 0, TAU); g.fill();
-    g.strokeStyle = C.prune; g.lineWidth = 1.5; g.stroke();
-    if (R() < 0.6) { g.fillStyle = R() < 0.5 ? C.jaune : '#F49AC0'; g.fillRect(x + 6, y + 6 + R() * 26, 10, 10); }
-    // chaise
-    const cy = flip ? y - 12 : y + 60;
-    g.fillStyle = C.prune; g.beginPath(); g.arc(x + 39, cy, 11, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(x + 36, cy - 3, 4, 0, TAU); g.fill();
+  // ---- realistic office kit (seen from above): flat room floors on the floor layer, walls and furniture on the
+  //      furniture layer (raised by the relief). Used by the default rooms and, through h, by the levels' props. ----
+  const P = gProps, F = gFloor;
+  const ROOM_FLOORS = { vinyl: ['#B7BAC0', '#B0B3B9'], carpet: ['#8A8EA6', '#8589A1'], tile: ['#C3BFB7', '#BAB6AE'], tech: ['#A6ADB6', '#9EA5AE'],
+    wood: ['#AE8B66', '#A4815C'], dark: ['#6C717E', '#666B78'], warm: ['#B79C83', '#AF947B'] };
+  function roomFloor(x, y, w, hh, kind) {
+    const [a, b] = ROOM_FLOORS[kind] || [kind, kind];
+    F.save(); F.beginPath(); F.rect(x, y, w, hh); F.clip();
+    F.fillStyle = a; F.fillRect(x, y, w, hh);
+    if (kind === 'wood' || kind === 'warm') {        // parquet strips
+      F.fillStyle = b; for (let yy = y, r = 0; yy < y + hh; yy += 9, r++) for (let xx = x - (r % 2) * 22; xx < x + w; xx += 44) F.fillRect(xx, yy, 22, 8);
+      F.fillStyle = 'rgba(0,0,0,.10)'; for (let yy = y + 8; yy < y + hh; yy += 9) F.fillRect(x, yy, w, 1);
+    } else {
+      const sz = kind === 'carpet' ? 30 : 22;
+      F.fillStyle = b; for (let yy = y, r = 0; yy < y + hh; yy += sz, r++) for (let xx = x + (r % 2) * sz; xx < x + w; xx += sz * 2) F.fillRect(xx, yy, sz, sz);
+      if (kind !== 'carpet') { F.fillStyle = 'rgba(0,0,0,.10)'; for (let yy = y; yy < y + hh; yy += sz) F.fillRect(x, yy, w, 1); for (let xx = x; xx < x + w; xx += sz) F.fillRect(xx, y, 1, hh); }
+      if (kind === 'tech') { F.fillStyle = 'rgba(40,46,56,.35)'; for (let yy = y + 5; yy < y + hh; yy += sz * 2) for (let xx = x + 5; xx < x + w; xx += sz * 2) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) F.fillRect(xx + i * 5, yy + j * 5, 2, 2); }
+    }
+    F.restore();
   }
-  function island(x, y) {
-    desk(x, y + 18, true); desk(x + 88, y + 18, true);
-    desk(x, y + 66, false); desk(x + 88, y + 66, false);
-    if (R() < 0.5) em('🪴', x + 84, y + 196, 22);
+  /* h.room(x, y, o): a real room in a 176 × 240 cell: its own flat floor, thick walls with a lighter top,
+     a door on the aisle side drawn like on an architect's plan (gap + swing), windows on the outer wall,
+     an optional name plate on the top wall.
+     o = { w, h, top, dx, floor: vinyl|carpet|tile|tech|wood|warm|dark|'#hex', door: l|r|t|b, name, col (plate colour), windows } */
+  function room(x, y, o = {}) {
+    const w = o.w || 176, hh = o.h || 200, x0 = x + (o.dx || 0), y0 = y + (o.top != null ? o.top : 10), T = 6, D = 38;
+    const door = o.door || (x < 200 ? 'r' : 'l');
+    roomFloor(x0, y0, w, hh, o.floor || 'vinyl');
+    F.fillStyle = 'rgba(0,0,0,.16)'; F.fillRect(x0 + 5, y0 + hh, w, 6); F.fillRect(x0 + w, y0 + 5, 6, hh);   // shadow of the walls
+    const wall = (wx, wy, ww, wh) => { P.fillStyle = '#5A5F6A'; P.fillRect(wx, wy, ww, wh); P.fillStyle = '#80868F'; ww > wh ? P.fillRect(wx, wy, ww, 2) : P.fillRect(wx, wy, 2, wh); };
+    const side = (sd, gap) => {   // one wall, with or without the door gap in the middle
+      const horiz = sd === 't' || sd === 'b', len = horiz ? w : hh, a = (len - D) / 2;
+      const px = sd === 'r' ? x0 + w - T : x0, py = sd === 'b' ? y0 + hh - T : y0;
+      if (!gap) return horiz ? wall(x0, py, w, T) : wall(px, y0, T, hh);
+      if (horiz) { wall(x0, py, a, T); wall(x0 + a + D, py, len - a - D, T); } else { wall(px, y0, T, a); wall(px, y0 + a + D, T, len - a - D); }
+      // the door: open leaf + quarter-circle swing (flat, on the floor)
+      F.strokeStyle = 'rgba(40,44,54,.55)'; F.lineWidth = 1; F.setLineDash([3, 3]); F.beginPath();
+      if (horiz) { const hx = x0 + a, hy = sd === 't' ? y0 + T : y0 + hh - T, dir = sd === 't' ? 1 : -1; F.arc(hx, hy, D, dir > 0 ? 0 : -Math.PI / 2, dir > 0 ? Math.PI / 2 : 0); }
+      else { const hx = sd === 'l' ? x0 + T : x0 + w - T, hy = y0 + a, dir = sd === 'l' ? 1 : -1; F.arc(hx, hy, D, dir > 0 ? 0 : Math.PI / 2, dir > 0 ? Math.PI / 2 : Math.PI); }
+      F.stroke(); F.setLineDash([]);
+      P.fillStyle = '#C9A27A';
+      if (horiz) { const hx = x0 + a, hy = sd === 't' ? y0 + T : y0 + hh - T - D; P.fillRect(hx - 1, hy, 3, D); }
+      else { const hx = sd === 'l' ? x0 + T : x0 + w - T - D, hy = y0 + a; P.fillRect(hx, hy - 1, D, 3); }
+    };
+    for (const sd of ['t', 'b', 'l', 'r']) side(sd, sd === door);
+    // windows on the wall opposite the door (glass strips in the wall)
+    if (o.windows !== false) {
+      const out = { l: 'r', r: 'l', t: 'b', b: 't' }[door];
+      P.fillStyle = '#A8D4EE';
+      for (let k = 0; k < 3; k++) {
+        if (out === 'l' || out === 'r') { const wx = out === 'l' ? x0 + 1 : x0 + w - T + 1, wy = y0 + 18 + k * (hh - 36) / 3; P.fillRect(wx, wy, T - 2, (hh - 36) / 3 - 10); }
+        else { const wy = out === 't' ? y0 + 1 : y0 + hh - T + 1, wx = x0 + 18 + k * (w - 36) / 3; P.fillRect(wx, wy, (w - 36) / 3 - 10, T - 2); }
+      }
+    }
+    if (o.name) {   // name plate on the top wall
+      P.font = `800 9px ${F_UI}`; const tw = P.measureText(o.name).width + 12;
+      P.fillStyle = o.col || '#3B3F48'; rr(x0 + w / 2 - tw / 2, y0 - 4, tw, 14, 3, P); P.fill();
+      P.fillStyle = '#fff'; P.textAlign = 'center'; P.textBaseline = 'middle'; P.fillText(o.name, x0 + w / 2, y0 + 3);
+    }
+    return { x: x0, y: y0, w, h: hh };
+  }
+  function chair(x, y, a = 0, col = '#3A3F4A') {      // office chair: 5-star base, seat, backrest
+    P.save(); P.translate(x, y); P.rotate(a);
+    P.strokeStyle = '#2A2D33'; P.lineWidth = 2; P.beginPath(); for (let k = 0; k < 5; k++) { const b = k * TAU / 5; P.moveTo(0, 0); P.lineTo(Math.cos(b) * 11, Math.sin(b) * 11); } P.stroke();
+    P.fillStyle = col; P.beginPath(); P.arc(0, 0, 8.5, 0, TAU); P.fill();
+    P.fillStyle = 'rgba(255,255,255,.18)'; P.beginPath(); P.arc(-2, -2, 4, 0, TAU); P.fill();
+    P.fillStyle = col; rr(-9, 6, 18, 6, 3, P); P.fill(); P.fillStyle = 'rgba(0,0,0,.25)'; P.fillRect(-8, 10, 16, 2);
+    P.restore();
+  }
+  function plant(x, y, s = 1) {                         // potted plant seen from above
+    P.fillStyle = '#8A5A3C'; P.beginPath(); P.arc(x, y, 9 * s, 0, TAU); P.fill();
+    for (let k = 0; k < 7; k++) { const b = k * TAU / 7 + R(); P.fillStyle = k % 2 ? '#3F8F4E' : '#56A862'; P.beginPath(); P.ellipse(x + Math.cos(b) * 8 * s, y + Math.sin(b) * 8 * s, 9 * s, 4 * s, b, 0, TAU); P.fill(); }
+    P.fillStyle = '#2F7A40'; P.beginPath(); P.arc(x, y, 4 * s, 0, TAU); P.fill();
+  }
+  function cabinet(x, y, w = 40, hh = 22, col = '#9AA0A8') {   // filing cabinet / cupboard
+    P.fillStyle = 'rgba(0,0,0,.18)'; P.fillRect(x + 3, y + 3, w, hh);
+    P.fillStyle = col; P.fillRect(x, y, w, hh); P.fillStyle = 'rgba(255,255,255,.25)'; P.fillRect(x, y, w, 2);
+    P.fillStyle = 'rgba(0,0,0,.22)'; for (let k = 1; k < Math.max(2, Math.round(w / 20)); k++) P.fillRect(x + k * w / Math.max(2, Math.round(w / 20)), y + 2, 1, hh - 2);
+  }
+  function table(x, y, w, hh, shape = 'rect', col = '#B98D61') {   // table (wood by default); x, y = centre
+    P.fillStyle = 'rgba(0,0,0,.18)'; P.beginPath(); shape === 'oval' ? P.ellipse(x + 3, y + 4, w / 2, hh / 2, 0, 0, TAU) : rr(x - w / 2 + 3, y - hh / 2 + 4, w, hh, 6, P); P.fill();
+    P.fillStyle = col; P.beginPath(); shape === 'oval' ? P.ellipse(x, y, w / 2, hh / 2, 0, 0, TAU) : rr(x - w / 2, y - hh / 2, w, hh, 6, P); P.fill();
+    P.strokeStyle = 'rgba(0,0,0,.18)'; P.lineWidth = 1.5; P.stroke();
+    P.fillStyle = 'rgba(255,255,255,.12)'; P.beginPath(); shape === 'oval' ? P.ellipse(x - w * 0.1, y - hh * 0.15, w * 0.3, hh * 0.25, 0, 0, TAU) : P.rect(x - w / 2 + 4, y - hh / 2 + 3, w - 8, 3); P.fill();
+  }
+  function rack(x, y, w = 30, hh = 120) {               // server rack: dark cabinet, slots, blinking LEDs
+    P.fillStyle = 'rgba(0,0,0,.22)'; P.fillRect(x + 3, y + 3, w, hh);
+    P.fillStyle = '#2E333B'; P.fillRect(x, y, w, hh); P.fillStyle = '#4A515C'; P.fillRect(x, y, w, 2);
+    for (let yy = y + 6; yy < y + hh - 6; yy += 9) { P.fillStyle = '#3C434D'; P.fillRect(x + 3, yy, w - 6, 6); P.fillStyle = R() < 0.82 ? '#3DDC84' : (R() < 0.5 ? '#FBC303' : '#FF5A5A'); P.fillRect(x + 5, yy + 2, 2.5, 2.5); }
+  }
+  // desk: wooden top, monitor, keyboard, mouse, a few things, and its chair (flip = chair above)
+  function desk(x, y, flip) {
+    P.fillStyle = 'rgba(0,0,0,.18)'; rr(x + 3, y + 4, 78, 46, 4, P); P.fill();
+    P.fillStyle = '#C9A27A'; rr(x, y, 78, 46, 4, P); P.fill();
+    P.fillStyle = 'rgba(255,255,255,.14)'; P.fillRect(x + 2, y + 2, 74, 3);
+    P.strokeStyle = '#9C7652'; P.lineWidth = 1.5; rr(x, y, 78, 46, 4, P); P.stroke();
+    const my = flip ? y + 30 : y + 4, ky = flip ? y + 20 : y + 28;
+    const bsod = R() < 0.18;
+    P.fillStyle = '#23262C'; rr(x + 22, my, 34, 12, 2, P); P.fill();                                    // monitor (seen from above)
+    P.fillStyle = bsod ? '#2F6FE0' : ['#7FC4FF', '#FFE58A', '#9FE3A8', '#F7B2CF'][(R() * 4) | 0]; P.fillRect(x + 24, flip ? my + 1 : my + 8, 30, 3);   // the lit screen edge
+    P.fillStyle = '#E2E4E8'; rr(x + 24, ky, 30, 8, 2, P); P.fill(); P.fillStyle = 'rgba(0,0,0,.15)'; for (let k = 0; k < 4; k++) P.fillRect(x + 26 + k * 7, ky + 2, 5, 4);   // keyboard
+    P.fillStyle = '#E2E4E8'; P.beginPath(); P.ellipse(x + 62, ky + 4, 3, 4, 0, 0, TAU); P.fill();          // mouse
+    if (R() < 0.6) { P.fillStyle = '#fff'; P.save(); P.translate(x + 10, y + 14); P.rotate(R() - 0.5); P.fillRect(-6, -8, 12, 16); P.fillStyle = 'rgba(0,0,0,.15)'; for (let k = 0; k < 4; k++) P.fillRect(-4, -5 + k * 3.5, 8, 1); P.restore(); }   // papers
+    if (R() < 0.7) { P.fillStyle = R() < 0.5 ? C.jaune : '#fff'; P.beginPath(); P.arc(x + 68, y + (flip ? 34 : 12), 4, 0, TAU); P.fill(); P.fillStyle = '#5A3A26'; P.beginPath(); P.arc(x + 68, y + (flip ? 34 : 12), 2.4, 0, TAU); P.fill(); }   // mug of coffee
+    if (R() < 0.4) { P.fillStyle = R() < 0.5 ? C.jaune : '#F49AC0'; P.fillRect(x + 6, y + 30, 8, 8); }   // post-it
+    chair(x + 39, flip ? y - 10 : y + 58, flip ? Math.PI : 0, R() < 0.5 ? '#3A3F4A' : C.prune);
+  }
+  function island(x, y) {   // open space: two pairs of desks face to face on a carpet zone
+    roomFloor(x + 2, y + 6, 172, 128, 'carpet');
+    desk(x + 4, y + 22, true); desk(x + 92, y + 22, true);
+    desk(x + 4, y + 70, false); desk(x + 92, y + 70, false);
+    P.fillStyle = '#7C828C'; P.fillRect(x + 4, y + 66, 166, 4);   // low partition between the desks
+    if (R() < 0.6) plant(x + 88, y + 196, 1.1); else cabinet(x + 66, y + 186, 44, 20);
   }
   function meeting(x, y) {
-    g.fillStyle = 'rgba(255,255,255,.7)'; rr(x, y + 10, 176, 200, 10, g); g.fill();
-    g.strokeStyle = 'rgba(151,58,115,.45)'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#F6E3A0'; g.beginPath(); g.ellipse(x + 88, y + 112, 46, 66, 0, 0, TAU); g.fill();
-    g.strokeStyle = '#D9B84A'; g.lineWidth = 2; g.stroke();
-    for (let i = 0; i < 4; i++) { g.fillStyle = C.rose; g.beginPath(); g.arc(x + 30, y + 70 + i * 28, 9, 0, TAU); g.fill(); g.beginPath(); g.arc(x + 146, y + 70 + i * 28, 9, 0, TAU); g.fill(); }
-    em('☕', x + 70, y + 92, 14); em('💻', x + 100, y + 130, 16); em('🥐', x + 86, y + 160, 14);
-    label('SALLE DE RÉUNION', x + 88, y + 26, C.prune, 10);
-    label('« 5 min » (depuis 9h)', x + 88, y + 40, C.rose, 9);
+    room(x, y, { floor: 'carpet', name: 'SALLE DE RÉUNION', col: C.prune });
+    table(x + 88, y + 118, 84, 120, 'oval');
+    for (let i = 0; i < 4; i++) { chair(x + 34, y + 78 + i * 28, -Math.PI / 2); chair(x + 142, y + 78 + i * 28, Math.PI / 2); }
+    em('☕', x + 74, y + 96, 14); em('💻', x + 100, y + 128, 16); em('🥐', x + 86, y + 156, 14);
+    P.fillStyle = '#F4F4F6'; P.fillRect(x + 50, y + 18, 76, 5);   // whiteboard on the wall
+    label('« 5 min » (depuis 9h)', x + 88, y + 34, C.rose, 9);
+    plant(x + 26, y + 194, 0.9);
   }
   function serverRoom(x, y) {
-    g.fillStyle = '#EDE7F1'; rr(x, y + 10, 176, 200, 10, g); g.fill();
-    g.strokeStyle = C.prune; g.lineWidth = 3; g.stroke();
-    for (let i = 0; i < 4; i++) {
-      g.fillStyle = '#333'; rr(x + 16 + i * 40, y + 50, 28, 120, 4, g); g.fill();
-      for (let j = 0; j < 8; j++) { g.fillStyle = R() < 0.8 ? '#3DDC84' : C.rose; g.fillRect(x + 22 + i * 40, y + 58 + j * 14, 4, 4); }
-    }
-    label('SALLE SERVEUR', x + 88, y + 26, C.prune, 10);
-    label('NE PAS DÉBRANCHER POUR', x + 88, y + 184, C.rose, 8);
-    label('CHARGER SON TÉLÉPHONE', x + 88, y + 196, C.rose, 8);
+    room(x, y, { floor: 'tech', name: 'SALLE SERVEUR', col: '#2F6FE0', windows: false });
+    for (let i = 0; i < 4; i++) rack(x + 18 + i * 38, y + 46, 28, 116);
+    label('NE PAS DÉBRANCHER POUR', x + 88, y + 180, C.rose, 8);
+    label('CHARGER SON TÉLÉPHONE', x + 88, y + 192, C.rose, 8);
   }
-  function coffee(x, y) {
-    g.fillStyle = C.prune; rr(x + 20, y + 30, 50, 66, 8, g); g.fill();
-    em('☕', x + 45, y + 60, 26);
-    label('MACHINE À CAFÉ', x + 45, y + 110, C.prune, 9);
-    label('(service critique)', x + 45, y + 122, C.rose, 8);
-    em('🪴', x + 130, y + 50, 30);
-    desk(x + 90, y + 140, false);
+  function coffee(x, y) {   // coffee corner: counter with the machine, a high table, a plant, a desk
+    roomFloor(x + 2, y + 10, 120, 110, 'tile');
+    P.fillStyle = 'rgba(0,0,0,.18)'; P.fillRect(x + 9, y + 17, 104, 30);
+    P.fillStyle = '#D7D2C8'; P.fillRect(x + 6, y + 14, 104, 30); P.fillStyle = 'rgba(255,255,255,.3)'; P.fillRect(x + 6, y + 14, 104, 3);   // counter
+    P.fillStyle = C.prune; rr(x + 22, y + 16, 34, 26, 4, P); P.fill(); P.fillStyle = '#2B2F36'; P.fillRect(x + 28, y + 22, 22, 8);   // machine
+    em('☕', x + 70, y + 30, 16);
+    table(x + 62, y + 84, 34, 34, 'oval', '#E6E2DA');
+    label('MACHINE À CAFÉ', x + 62, y + 124, C.prune, 9);
+    label('(service critique)', x + 62, y + 136, C.rose, 8);
+    plant(x + 146, y + 40, 1.2);
+    desk(x + 90, y + 160, false);
   }
-  function printer(x, y) {
-    g.fillStyle = '#CFCFD6'; rr(x + 30, y + 30, 70, 54, 8, g); g.fill();
-    g.fillStyle = '#fff'; g.fillRect(x + 45, y + 22, 40, 14);
-    g.fillStyle = C.rose; rr(x + 34, y + 60, 62, 16, 4, g); g.fill();
-    label('BOURRAGE', x + 65, y + 68, '#fff', 9);
-    em('📄', x + 120, y + 60, 18); em('📄', x + 140, y + 80, 16); em('🪴', x + 150, y + 30, 26);
+  function printer(x, y) {  // copier corner + two desks
+    P.fillStyle = 'rgba(0,0,0,.2)'; P.fillRect(x + 33, y + 33, 70, 54);
+    P.fillStyle = '#D9DBDF'; rr(x + 30, y + 30, 70, 54, 6, P); P.fill(); P.fillStyle = '#B7BBC2'; P.fillRect(x + 36, y + 36, 58, 22);   // copier lid
+    P.fillStyle = '#fff'; P.fillRect(x + 45, y + 20, 40, 14);
+    P.fillStyle = C.rose; rr(x + 34, y + 62, 62, 16, 4, P); P.fill();
+    label('BOURRAGE', x + 65, y + 70, '#fff', 9);
+    em('📄', x + 120, y + 60, 18); em('📄', x + 140, y + 80, 16); plant(x + 152, y + 32, 1);
     desk(x + 4, y + 130, false); desk(x + 92, y + 130, false);
   }
   const plan = def.plan || [['i', 'i'], ['m', 'i'], ['i', 'c'], ['s', 'i'], ['i', 'p'], ['i', 'm']];
-  const h = { g, R, C, TAU, em, label, desk, island, meeting, serverRoom, coffee, printer, rr: (x, y, w, hh, r) => rr(x, y, w, hh, r, g), F_UI, F_TITLE, F_FUN };
+  const h = { g, R, C, TAU, em, label, desk, island, meeting, serverRoom, coffee, printer, rr: (x, y, w, hh, r) => rr(x, y, w, hh, r, g), F_UI, F_TITLE, F_FUN,
+    room, roomFloor, chair, plant, cabinet, table, rack, floorG: F };
   const fns = Object.assign({ i: island, m: meeting, s: serverRoom, c: coffee, p: printer, _: () => {} }, def.props || {});
   plan.forEach((row, b) => {
     for (let k = 0; k < 2; k++) {
@@ -978,7 +1067,7 @@ function bgTheme(g, th = BG_THEMES[(window.__hdsBgTheme) || BG_THEME]) {
   if (th.lift) { g.globalCompositeOperation = 'source-over'; g.fillStyle = th.lift; g.fillRect(0, 0, w, h); }
   g.restore();
 }
-const FURNITURE_TONE = { sat: 0.88, mul: '#E4E5EA', lift: null };   // the furniture keeps its colours, a little softened
+const FURNITURE_TONE = { sat: 0.15, mul: '#E6E7EC', lift: null };   // the furniture keeps its colours, a little softened (sat = share of colour removed)
 /* Real floors, one per kind of place (muted, so that what moves stands out; the furniture keeps its colours):
    carpet tiles (offices), raised floor with perforated tiles (server rooms), warehouse concrete,
    cafeteria tiles, sky (the cloud). A level picks one with bg.floorType (default: carpet). */
