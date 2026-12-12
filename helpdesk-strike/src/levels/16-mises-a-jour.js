@@ -113,15 +113,19 @@ HDS.registerLevel({
     },
     signs: [['DÉPLOIEMENT →', 120, '#2F6FE0'], ['NE PAS ÉTEINDRE', 560, '#CC3366'], ['99 %', 1000], ['REDÉMARRAGE REQUIS', 1280, '#CC3366']],
   },
-  music: {
-    bpm: 148, swing: 0,
-    lead: HDS.api.N(`A4 . C5 . E5 . C5 . A4 . C5 . E5 G5 . E5 . .   F4 . A4 . C5 . A4 . F4 . A4 . C5 E5 . C5 . .
-             G4 . B4 . D5 . B4 . G4 . B4 . D5 F5 . D5 . .   E5 . D5 . C5 . B4 . A4 . . . E5 . . .`),
-    bass: HDS.api.N(`A2 . A3 . A2 . A3 . A2 . A3 . A2 . E3 .   F2 . F3 . F2 . F3 . F2 . F3 . F2 . C3 .
-             G2 . G3 . G2 . G3 . G2 . G3 . G2 . D3 .   E2 . E3 . E2 . E3 . E2 . G#2 . B2 . E3 .`),
-    arp: HDS.api.riff(['A4', 'C5', 'E5', 'C5'], [0, 7, 12, 7]).map((n, i) => i % 4 === 1 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h . k . h k s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // chiptune 8-bit très rapide (composition originale)
+    bpm: 176, swing: 0,
+    lead: HDS.api.N(`E5 . E5 F#5 G#5 . E5 . B4 . . . C#5 . D#5 .
+                     E5 . G#5 . F#5 . E5 . D#5 . C#5 . B4 . . .
+                     A4 . C#5 . E5 . A5 . G#5 . F#5 . E5 . C#5 .
+                     B4 . D#5 . F#5 . B5 . A5 G#5 F#5 E5 D#5 . . .`),
+    bass: HDS.api.N(`E2 . E3 . E2 . E3 . E2 . E3 . E2 . E3 .
+                     E2 . E3 . E2 . E3 . E2 . E3 . E2 . E3 .
+                     A2 . A3 . A2 . A3 . A2 . A3 . A2 . A3 .
+                     B2 . B3 . B2 . B3 . B2 . B3 . B2 . B3 .`),
+    arp: HDS.api.riff(['E4', 'E4', 'A4', 'B4'], [0,4,7,12]),
+    drums: HDS.api.Dr(`k . h h s . h . k . h h s . s h`),
+    leadType: 'square', leadVol: 0.06, bassType: 'square', bassVol: 0.06, arpType: 'square', arpVol: 0.028,
   },
   bossMusic: {
     bpm: 168, swing: 0,

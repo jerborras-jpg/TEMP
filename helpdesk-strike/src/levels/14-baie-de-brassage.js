@@ -115,15 +115,26 @@ HDS.registerLevel({
     },
     signs: [['PAS DE RÉSEAU', 140, '#CC3366'], ['DÉBRANCHER ? NON.', 560], ['QUEL CÂBLE ?', 980, '#CC3366']],
   },
-  music: {
-    bpm: 140, swing: 0,
-    lead: HDS.api.N(`A4 . C5 . E5 . C5 . A4 . C5 . G5 . E5 .   F4 . A4 . C5 . A4 . F5 . E5 . C5 . A4 .
-             G4 . B4 . D5 . B4 . G5 . F#5 . D5 . B4 .   E5 . . G#5 . B5 . . E6 . D6 . B5 . . .`),
-    bass: HDS.api.N(`A2 . A2 . A3 . A2 . A2 . A2 . A3 . E3 .   F2 . F2 . F3 . F2 . F2 . F2 . F3 . C3 .
-             G2 . G2 . G3 . G2 . G2 . G2 . G3 . D3 .   E2 . E2 . E3 . E2 . E2 . G#2 . B2 . E3 .`),
-    arp: HDS.api.riff(['A4', 'C5', 'E5', 'C5'], [0, 3, 7, 12]).map((n, i) => i % 4 === 1 || i % 8 === 6 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h . k . h k s . h h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // jig celtique (mesures de 12 pas) (composition originale)
+    bpm: 100, swing: 0,
+    lead: HDS.api.N(`G4 A4 B4 D5 B4 G4 A4 B4 A4 F#4 E4 D4
+                     G4 A4 B4 D5 E5 F#5 G5 F#5 E5 D5 . .
+                     E5 G5 E5 D5 B4 G4 A4 B4 C5 B4 A4 G4
+                     F#4 A4 D5 F#4 A4 D5 E4 F#4 G4 A4 . .
+                     B4 D5 G5 B4 D5 G5 A4 C5 F#5 A4 C5 F#5
+                     G5 F#5 E5 D5 C5 B4 A4 G4 F#4 E4 D4 .
+                     D4 G4 B4 D5 B4 G4 C5 E5 C5 A4 F#4 D4
+                     G4 . B4 D5 . B4 G4 . . G4 . .`),
+    bass: HDS.api.N(`G2 . . D3 . . G2 . . D3 . .
+                     G2 . . D3 . . G2 . . D3 . .
+                     C3 . . G3 . . C3 . . G3 . .
+                     D3 . . A3 . . D3 . . A3 . .
+                     G2 . . D3 . . G2 . . D3 . .
+                     C3 . . G3 . . C3 . . G3 . .
+                     D3 . . A3 . . D3 . . A3 . .
+                     G2 . . D3 . . G2 . . D3 . .`),
+    drums: HDS.api.Dr(`t . h t . . t . h t . s`),
+    leadType: 'triangle', leadVol: 0.13, leadGate: 0.85, bassType: 'triangle', bassVol: 0.2,
   },
   bossMusic: {
     bpm: 168, swing: 0,

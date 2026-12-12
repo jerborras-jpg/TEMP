@@ -141,15 +141,18 @@ HDS.registerLevel({
     },
     signs: [['ALLÉE CENTRALE', 120, '#00B7D5'], ['ZONE CRITIQUE', 560, '#CC3366'], ['NE PAS DÉBRANCHER', 1040]],
   },
-  music: {
-    bpm: 148, swing: 0,
-    lead: HDS.api.N(`E5 . . E5 G5 . E5 . B4 . D5 . E5 . . .   C5 . . C5 E5 . C5 . G4 . B4 . C5 . . .
-             D5 . . D5 F#5 . D5 . A4 . C5 . D5 . . .   B4 . D5 . E5 . G5 . F#5 . E5 . D5 . B4 .`),
-    bass: HDS.api.N(`E2 . E3 . E2 . E3 E2 . E3 . E2 . B2 . E3   C2 . C3 . C2 . C3 C2 . C3 . C2 . G2 . C3
-             D2 . D3 . D2 . D3 D2 . D3 . D2 . A2 . D3   B1 . B2 . B1 . B2 B1 . B2 . E2 . G2 . B2`),
-    arp: HDS.api.riff(['E5', 'G5', 'B5', 'G5'], [0, 0, 7, 0]).map((n, i) => i % 2 === 0 ? n : null),
-    drums: HDS.api.Dr(`k . h h s . h k k . h . s . hk h`),
-    leadType: 'square', leadVol: 0.065, bassType: 'sawtooth', bassVol: 0.16, arpType: 'square', arpVol: 0.028,
+  music: {   // metal 8-bit (composition originale)
+    bpm: 168, swing: 0,
+    lead: HDS.api.N(`B4 . . . E5 . . . D5 . B4 . A4 . G4 .
+                     F#4 . . . . . E4 . F#4 . G4 . A4 . . .
+                     B4 . . . E5 . F#5 . G5 . F#5 . E5 . D5 .
+                     E5 . . . B4 . . . E4 . . . . . . .`),
+    bass: HDS.api.N(`E2 E2 E2 E2 G2 . E2 E2 E2 E2 Bb2 . A2 . G2 .
+                     D2 D2 D2 D2 F#2 . D2 D2 D2 D2 A2 . G2 . F#2 .
+                     E2 E2 E2 E2 G2 . E2 E2 E2 E2 Bb2 . A2 . G2 .
+                     C2 C2 C2 C2 D2 D2 D2 D2 E2 E2 E2 E2 E2 . . .`),
+    drums: HDS.api.Dr(`kh k . k sk . k k kh k . k sk . ko k`),
+    leadType: 'sawtooth', leadVol: 0.04, leadGate: 0.85, bassType: 'sawtooth', bassVol: 0.05, bassGate: 0.6,
   },
   bossMusic: {
     bpm: 200, swing: 0,

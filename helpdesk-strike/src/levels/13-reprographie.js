@@ -93,15 +93,34 @@ HDS.registerLevel({
     },
     signs: [['BAC 2 VIDE', 130, '#CC3366'], ['COPIES : 0,03 €', 520], ['BOURRAGE ZONE F', 880, '#CC3366'], ['MERCI DE REMETTRE DU PAPIER', 1250]],
   },
-  music: {
-    bpm: 148, swing: 0,
-    lead: HDS.api.N(`C5 . E5 . G5 . E5 . C5 . E5 . G5 . C6 .   D5 . F5 . A5 . F5 . D5 . F5 . A5 . D6 .
-             E5 . G5 . B5 . G5 . E5 . G5 . B5 . G5 .   F5 . E5 . D5 . C5 . G4 . . . G4 . . .`),
-    bass: HDS.api.N(`C3 . C4 . C3 . C4 . C3 . C4 . C3 . G2 .   D3 . D4 . D3 . D4 . D3 . D4 . D3 . A2 .
-             E3 . E4 . E3 . E4 . E3 . E4 . E3 . B2 .   F2 . F3 . F2 . F3 . G2 . G3 . G2 . G2 .`),
-    arp: HDS.api.riff(['C5', 'G4', 'E5', 'G4'], [0, 7, 12, 7]).map((n, i) => i % 4 === 3 ? n : null),
-    drums: HDS.api.Dr(`k h h h s h h k k h h h s h k h`),
-    leadType: 'square', leadVol: 0.07, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.035,
+  music: {   // baroque façon clavecin (composition originale)
+    bpm: 112, swing: 0,
+    lead: HDS.api.N(`D5 A4 F4 A4 D5 A4 F4 A4 E5 A4 G4 A4 E5 A4 G4 A4
+                     F5 A4 D5 A4 F5 A4 D5 A4 G5 Bb4 E5 Bb4 G5 Bb4 E5 Bb4
+                     A5 C#5 E5 C#5 A5 C#5 E5 C#5 F5 D5 A4 D5 E5 C#5 A4 C#5
+                     D5 . F5 . E5 . D5 . C#5 . E5 . D5 . . .
+                     F5 C5 A4 C5 F5 C5 A4 C5 G5 C5 Bb4 C5 G5 C5 Bb4 C5
+                     A5 F5 C5 F5 G5 E5 C5 E5 F5 D5 Bb4 D5 E5 C5 G4 C5
+                     D5 Bb4 G4 Bb4 E5 C#5 A4 C#5 F5 D5 A4 D5 G5 E5 C#5 E5
+                     F5 . E5 . D5 . C#5 . D5 . . . . . . .`),
+    lead2: HDS.api.N(`D4 . . . E4 . . . C#4 . . . A3 . . .
+                     D4 . . . F4 . . . G4 . . . E4 . . .
+                     C#4 . . . E4 . . . F4 . . . G4 . . .
+                     F4 . . . G4 . . . A4 . . . . . . .
+                     A3 . . . C4 . . . Bb3 . . . E4 . . .
+                     F4 . . . E4 . . . D4 . . . C4 . . .
+                     Bb3 . . . A3 . . . D4 . . . C#4 . . .
+                     D4 . . . A3 . . . D4 . . . . . . .`),
+    bass: HDS.api.N(`D3 . D4 . D3 . D4 . A3 . D3 . A3 . D3 .
+                     D3 . D4 . D3 . D4 . A3 . D3 . A3 . D3 .
+                     A2 . A3 . A2 . A3 . E3 . A2 . E3 . A2 .
+                     D3 . D4 . D3 . D4 . A3 . D3 . A3 . D3 .
+                     F2 . F3 . F2 . F3 . C3 . F2 . C3 . F2 .
+                     F2 . F3 . F2 . F3 . C3 . F2 . C3 . F2 .
+                     G2 . G3 . G2 . G3 . D3 . G2 . D3 . G2 .
+                     D3 . D4 . D3 . D4 . A3 . D3 . A3 . D3 .`),
+    drums: HDS.api.Dr(`.`),
+    leadType: 'square', leadVol: 0.08, leadGate: 0.42, lead2Type: 'triangle', lead2Vol: 0.16, bassType: 'triangle', bassVol: 0.3, bassGate: 0.5,
   },
   bossMusic: {
     bpm: 180, swing: 0,
