@@ -16,100 +16,90 @@ HDS.registerLevel({
     corridor: '#E8F3FA', line: '#FBC303',
     plan: [['rangee', 'calendrier'], ['rails', 'rangee'], ['rack', 'chariots'], ['rangee', 'rails'], ['chariots', 'rangee'], ['rails', 'rack']],
     props: {
-      // Rangée de lave-linge avec hublots
+      // Salle des machines : deux rangées de lave-linge industriels (vus de dessus : couvercle-hublot)
       rangee(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 6, y + 18, 176, 196, 12); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'tile', name: 'SALLE DES MACHINES', col: h.C.prune, top: 12, h: 206 });
         for (let r = 0; r < 2; r++) {
           for (let c = 0; c < 3; c++) {
-            const mx = x + 2 + c * 58, my = y + 14 + r * 100;
-            g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 2.5;
-            h.rr(mx, my, 54, 90, 8); g.fill(); g.stroke();
-            g.fillStyle = '#FBC303'; g.fillRect(mx + 6, my + 8, 16, 6);
-            g.fillStyle = '#CC3366'; g.beginPath(); g.arc(mx + 40, my + 11, 4, 0, h.TAU); g.fill();
-            g.fillStyle = '#CFE8F7'; g.strokeStyle = '#973A73'; g.lineWidth = 3;
-            g.beginPath(); g.arc(mx + 27, my + 56, 21, 0, h.TAU); g.fill(); g.stroke();
-            g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3;
-            g.beginPath(); g.arc(mx + 27, my + 56, 14, 3.6, 4.7); g.stroke();
-            if ((r + c) % 2 === 0) h.em('🧦', mx + 27, my + 58, 14);
+            const mx = x + 12 + c * 52, my = y + 30 + r * 96;
+            g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(mx + 3, my + 4, 48, 80, 6); g.fill();
+            g.fillStyle = '#F4F5F7'; g.strokeStyle = '#8A8F99'; g.lineWidth = 2; h.rr(mx, my, 48, 80, 6); g.fill(); g.stroke();
+            g.fillStyle = '#D9DCE1'; g.fillRect(mx + 2, my + 2, 44, 14);                                   // bandeau de commandes
+            g.fillStyle = '#FBC303'; g.fillRect(mx + 6, my + 6, 14, 5);
+            g.fillStyle = '#CC3366'; g.beginPath(); g.arc(mx + 36, my + 9, 3.5, 0, h.TAU); g.fill();
+            g.fillStyle = '#CFE8F7'; g.strokeStyle = '#7C828C'; g.lineWidth = 3;
+            g.beginPath(); g.arc(mx + 24, my + 48, 18, 0, h.TAU); g.fill(); g.stroke();                     // hublot
+            g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); g.arc(mx + 24, my + 48, 12, 3.6, 4.7); g.stroke();
+            if ((r + c) % 2 === 0) h.em('🧦', mx + 24, my + 50, 13);
           }
         }
-        h.label('SALLE DES MACHINES', x + 88, y + 8, h.C.prune, 10);
       },
-      // Rail de cintres avec linge
+      // Rails de linge : portants avec cintres, vus d'en haut
       rails(g, x, y, h) {
-        g.strokeStyle = '#999'; g.lineWidth = 4;
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'vinyl');
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('RAILS DE LINGE', x + 88, y + 24, h.C.prune, 10);
         for (let r = 0; r < 3; r++) {
-          const ry = y + 40 + r * 62;
-          g.beginPath(); g.moveTo(x, ry); g.lineTo(x + 176, ry); g.stroke();
-          g.strokeStyle = '#bbb'; g.lineWidth = 2;
-          g.beginPath(); g.moveTo(x + 4, ry); g.lineTo(x + 4, ry + 50); g.moveTo(x + 172, ry); g.lineTo(x + 172, ry + 50); g.stroke();
-          g.strokeStyle = '#999'; g.lineWidth = 4;
-          for (let i = 0; i < 6; i++) {
-            const hx = x + 16 + i * 29;
-            const col = ['#FBC303', '#CC3366', '#973A73', '#CFE8F7', '#fff', '#F7C6D9'][(i + r * 2) % 6];
-            g.fillStyle = col; g.strokeStyle = '#973A73'; g.lineWidth = 2;
-            g.beginPath(); g.moveTo(hx, ry + 2); g.lineTo(hx - 12, ry + 38); g.lineTo(hx + 12, ry + 38); g.closePath(); g.fill(); g.stroke();
+          const ry = y + 62 + r * 58;
+          g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 12, ry + 3, 156, 4);
+          for (let i = 0; i < 7; i++) {                                                                       // vêtements sur cintres
+            const hx = x + 20 + i * 23, col = ['#FBC303', '#CC3366', '#973A73', '#CFE8F7', '#fff', '#F7C6D9'][(i + r * 2) % 6];
+            g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(hx - 7, ry - 15, 18, 34, 4); g.fill();
+            g.fillStyle = col; g.strokeStyle = 'rgba(80,40,70,.5)'; g.lineWidth = 1.5; h.rr(hx - 9, ry - 17, 18, 34, 4); g.fill(); g.stroke();
           }
-          g.strokeStyle = '#999'; g.lineWidth = 4;
+          g.fillStyle = '#8A8F99'; g.fillRect(x + 8, ry - 2, 164, 4);                                       // la barre du portant
+          g.fillStyle = '#5A5F6A'; g.fillRect(x + 6, ry - 6, 6, 12); g.fillRect(x + 168, ry - 6, 6, 12);
         }
-        h.label('RAILS DE LINGE', x + 88, y + 18, h.C.prune, 10);
       },
-      // Baie serveur dans un coin
+      // Le local de la baie réseau
       rack(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 40, y + 18, 110, 196, 8); g.fill();
-        g.fillStyle = '#3A3A44'; g.strokeStyle = '#973A73'; g.lineWidth = 2.5;
-        h.rr(x + 34, y + 10, 100, 196, 8); g.fill(); g.stroke();
-        for (let i = 0; i < 8; i++) {
-          g.fillStyle = '#55556A'; g.fillRect(x + 42, y + 20 + i * 22, 84, 17);
-          g.fillStyle = (i % 3 === 0) ? '#FBC303' : '#7CE0A0'; g.beginPath(); g.arc(x + 52, y + 28 + i * 22, 3, 0, h.TAU); g.fill();
-          g.fillStyle = '#CC3366'; g.beginPath(); g.arc(x + 64, y + 28 + i * 22, 3, 0, h.TAU); g.fill();
-        }
-        // câbles qui pendent
-        g.strokeStyle = '#CC3366'; g.lineWidth = 3;
-        g.beginPath(); g.moveTo(x + 120, y + 150); g.bezierCurveTo(x + 150, y + 170, x + 140, y + 205, x + 165, y + 210); g.stroke();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'tech', name: 'BAIE RÉSEAU', col: '#3B3F48', windows: false, w: 128, dx: 24 });
+        h.rack(x + 40, y + 30, 40, 150); h.rack(x + 88, y + 30, 40, 150);
+        g.strokeStyle = '#CC3366'; g.lineWidth = 3;                                                          // câbles qui pendent
+        g.beginPath(); g.moveTo(x + 120, y + 150); g.bezierCurveTo(x + 150, y + 170, x + 120, y + 195, x + 140, y + 200); g.stroke();
         g.strokeStyle = '#FBC303';
-        g.beginPath(); g.moveTo(x + 112, y + 170); g.bezierCurveTo(x + 90, y + 200, x + 150, y + 190, x + 130, y + 214); g.stroke();
-        h.label('BAIE RÉSEAU', x + 84, y + 4, h.C.prune, 10);
-        h.em('📶', x + 156, y + 40, 18);
+        g.beginPath(); g.moveTo(x + 76, y + 170); g.bezierCurveTo(x + 60, y + 196, x + 110, y + 186, x + 96, y + 202); g.stroke();
+        h.em('📶', x + 14, y + 40, 18);
       },
-      // Chariots à linge
+      // Chariots à linge (bacs à roulettes vus de dessus)
       chariots(g, x, y, h) {
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('CHARIOTS', x + 88, y + 18, h.C.prune, 10);
         for (let i = 0; i < 2; i++) {
-          const cx = x + 4 + i * 88, cy = y + 40 + i * 24;
-          g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(cx + 4, cy + 8, 78, 100, 8); g.fill();
-          g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 2.5;
-          h.rr(cx, cy, 78, 96, 8); g.fill(); g.stroke();
-          g.strokeStyle = '#d9c3d3'; g.lineWidth = 1.5;
-          for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(cx + 4, cy + k * 19); g.lineTo(cx + 74, cy + k * 19); g.stroke(); }
-          h.em('🧺', cx + 39, cy + 40, 34);
-          h.em('🧦', cx + 20, cy + 14, 14);
-          g.fillStyle = '#333'; g.beginPath(); g.arc(cx + 10, cy + 102, 6, 0, h.TAU); g.arc(cx + 68, cy + 102, 6, 0, h.TAU); g.fill();
+          const cx = x + 6 + i * 88, cy = y + 40 + i * 24;
+          g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(cx + 4, cy + 6, 76, 100, 8); g.fill();
+          g.fillStyle = '#333'; for (const [wx, wy] of [[6, 6], [70, 6], [6, 94], [70, 94]]) { g.beginPath(); g.arc(cx + wx, cy + wy, 5, 0, h.TAU); g.fill(); }   // roulettes
+          g.fillStyle = '#7BA7C9'; g.strokeStyle = '#4F7A9C'; g.lineWidth = 3; h.rr(cx, cy, 76, 100, 8); g.fill(); g.stroke();   // bac
+          g.fillStyle = '#EDE8E2'; h.rr(cx + 6, cy + 6, 64, 88, 6); g.fill();                                // le linge dedans
+          g.fillStyle = '#F7C6D9'; g.beginPath(); g.ellipse(cx + 26, cy + 30, 16, 10, 0.4, 0, h.TAU); g.fill();
+          g.fillStyle = '#CFE8F7'; g.beginPath(); g.ellipse(cx + 48, cy + 62, 18, 11, -0.5, 0, h.TAU); g.fill();
+          h.em('🧺', cx + 38, cy + 50, 28); h.em('🧦', cx + 18, cy + 80, 14);
+          g.fillStyle = '#5A5F6A'; g.fillRect(cx + 20, cy - 6, 36, 5);                                       // poignée
         }
-        h.label('CHARIOTS', x + 88, y + 14, h.C.prune, 10);
       },
-      // Grand calendrier avec « LE 4 !!! » entouré en rouge
+      // Le bureau de l'atelier, avec le grand planning : « LE 4 !!! » entouré en rouge
       calendrier(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 8, y + 16, 168, 200, 10); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 2.5;
-        h.rr(x + 2, y + 8, 168, 200, 10); g.fill(); g.stroke();
-        g.fillStyle = '#973A73'; h.rr(x + 2, y + 8, 168, 34, 10); g.fill();
-        g.fillRect(x + 2, y + 28, 168, 14);
-        h.label('PLANNING', x + 86, y + 25, '#fff', 13);
-        g.fillStyle = '#FBC303'; g.beginPath(); g.arc(x + 40, y + 8, 5, 0, h.TAU); g.arc(x + 132, y + 8, 5, 0, h.TAU); g.fill();
-        for (let r = 0; r < 4; r++) {
-          for (let c = 0; c < 7; c++) {
-            const n = r * 7 + c + 1;
-            const cx = x + 12 + c * 22, cy = y + 56 + r * 22;
-            g.strokeStyle = '#eadde6'; g.lineWidth = 1; g.strokeRect(cx - 9, cy - 9, 20, 20);
-            h.label(String(n), cx + 1, cy + 1, n === 4 ? '#E03030' : '#888', 9);
-          }
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'warm', name: 'BUREAU D’ATELIER', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 18, y + 22, 146, 132);
+        g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 2.5; h.rr(x + 14, y + 18, 146, 132, 6); g.fill(); g.stroke();   // planning au mur
+        g.fillStyle = '#973A73'; g.fillRect(x + 14, y + 18, 146, 20);
+        h.label('PLANNING', x + 87, y + 28, '#fff', 12);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) {
+          const n = r * 7 + c + 1, cx = x + 26 + c * 20, cy = y + 50 + r * 18;
+          g.strokeStyle = '#eadde6'; g.lineWidth = 1; g.strokeRect(cx - 9, cy - 8, 18, 16);
+          h.label(String(n), cx, cy, n === 4 ? '#E03030' : '#888', 9);
         }
-        // cercle rouge autour du 4
-        g.strokeStyle = '#E03030'; g.lineWidth = 3.5;
-        g.beginPath(); g.ellipse(x + 12 + 3 * 22 + 1, y + 56 + 1, 15, 13, -0.2, 0, h.TAU); g.stroke();
-        g.beginPath(); g.ellipse(x + 12 + 3 * 22 + 1, y + 56 + 1, 17, 11, 0.3, 0.5, 5.2); g.stroke();
-        h.label('LE 4 !!!', x + 86, y + 168, '#E03030', 22);
-        h.label('(c’est URGENT)', x + 86, y + 192, '#CC3366', 10);
+        g.strokeStyle = '#E03030'; g.lineWidth = 3.5;                                                        // cercle rouge autour du 4
+        g.beginPath(); g.ellipse(x + 26 + 3 * 20, y + 50, 14, 12, -0.2, 0, h.TAU); g.stroke();
+        g.beginPath(); g.ellipse(x + 26 + 3 * 20, y + 50, 16, 10, 0.3, 0.5, 5.2); g.stroke();
+        h.label('LE 4 !!!', x + 87, y + 136, '#E03030', 18);
+        h.desk(x + 50, y + 162, false);
+        h.label('(c’est URGENT)', x + 87, y + 230, '#CC3366', 10);
       },
     },
     signs: [['BLANCHISSERIE LIGNY', 110], ['LIVRAISON →', 480, '#CC3366'], ['PRÊT POUR LE 4 !', 800], ['↑ TRIAGE DU LINGE', 1130, '#CC3366']],

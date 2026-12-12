@@ -16,54 +16,72 @@ HDS.registerLevel({
     plan: [['cartons', 'master'], ['stock', 'cartons'], ['bureaux', 'stock'], ['master', 'cartons'], ['cartons', 'bureaux'], ['stock', 'master']],
     signs: [['DÉBALLAGE ↑', 110, '#B8864B'], ['CLONAGE EN COURS…', 520, '#CC3366'], ['DEMAIN 8H : BIENVENUE !', 960], ['↑ ENCORE 8 PC', 1330, '#CC3366']],
     props: {
+      // zone de déballage : cartons sur palettes, papier bulle et chips de calage partout
       cartons(g, x, y, h) {
-        const boxes = [[8, 120, 70, 60], [84, 130, 62, 50], [30, 62, 66, 58], [110, 74, 56, 56], [60, 4, 72, 56]];
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        const F = h.floorG;
+        F.fillStyle = 'rgba(251,195,3,.35)'; for (let k = -10; k < 190; k += 16) { F.save(); F.beginPath(); F.rect(x + 2, y + 2, 172, 4); F.rect(x + 2, y + 222, 172, 4); F.clip(); F.fillRect(x + k, y, 8, 230); F.restore(); }   // marquage jaune au sol
+        const pallet = (px, py, pw, ph) => { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(px + 3, py + 4, pw, ph); g.fillStyle = '#B48A5A'; g.fillRect(px, py, pw, ph); g.fillStyle = '#8E6A42'; for (let k = 0; k < 5; k++) g.fillRect(px, py + 2 + k * (ph - 4) / 4, pw, 2); };
+        pallet(x + 4, y + 112, 148, 76); pallet(x + 24, y + 0, 130, 108);
+        const boxes = [[8, 120, 70, 60], [84, 130, 62, 50], [30, 50, 66, 54], [104, 58, 52, 48], [56, 4, 72, 44]];
         boxes.forEach(([bx, by, bw, bh]) => {
-          g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + bx + 4, y + by + 6, bw, bh, 4); g.fill();
-          g.fillStyle = '#E3C79B'; g.strokeStyle = '#B8864B'; g.lineWidth = 2; h.rr(x + bx, y + by, bw, bh, 4); g.fill(); g.stroke();
-          g.fillStyle = 'rgba(251,195,3,.75)'; g.fillRect(x + bx + bw / 2 - 6, y + by, 12, bh);
+          g.fillStyle = 'rgba(51,51,51,.18)'; h.rr(x + bx + 4, y + by + 6, bw, bh, 3); g.fill();
+          g.fillStyle = '#E3C79B'; g.strokeStyle = '#B8864B'; g.lineWidth = 2; h.rr(x + bx, y + by, bw, bh, 3); g.fill(); g.stroke();
+          g.fillStyle = 'rgba(251,195,3,.75)'; g.fillRect(x + bx + bw / 2 - 6, y + by, 12, bh);                  // adhésif
+          g.strokeStyle = 'rgba(140,100,50,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + bx, y + by + bh / 2); g.lineTo(x + bx + bw, y + by + bh / 2); g.stroke();   // rabats
           h.label('FRAGILE', x + bx + bw / 2, y + by + bh - 10, '#973A73', 7);
         });
-        for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = 'rgba(51,51,51,.12)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x + 6 + h.R() * 160, y + 150 + h.R() * 66, 5, 3, h.R() * 3, 0, h.TAU); g.fill(); g.stroke(); }
-        h.em('📦', x + 150, y + 200, 22);
-        h.label('LIVRAISON : 8 COLIS', x + 88, y + 214, '#973A73', 9);
+        for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = 'rgba(51,51,51,.12)'; g.lineWidth = 1; g.beginPath(); g.ellipse(x + 6 + h.R() * 160, y + 186 + h.R() * 30, 5, 3, h.R() * 3, 0, h.TAU); g.fill(); g.stroke(); }
+        h.em('📦', x + 160, y + 204, 20);
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('LIVRAISON : 8 COLIS', x + 80, y + 214, h.C.prune, 9);
       },
+      // l'atelier de clonage : un établi, quatre PC qui avancent (ou pas)
       master(g, x, y, h) {
-        g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 2; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.stroke();
-        h.label('BANC DE CLONAGE', x + 88, y + 28, h.C.prune, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'vinyl', name: 'BANC DE CLONAGE', col: h.C.prune });
+        h.table(x + 88, y + 82, 164, 76, 'rect', '#A9AEB5'); g.fillStyle = '#000'; h.table(x + 88, y + 150, 164, 50, 'rect', '#A9AEB5'); g.fillStyle = '#000';   // établis
         for (let i = 0; i < 4; i++) {
-          const mx = x + 10 + (i % 2) * 82, my = y + 44 + Math.floor(i / 2) * 70, pc = [100, 99, 37, 12][i];
-          g.fillStyle = '#333'; h.rr(mx, my, 74, 46, 5); g.fill();
-          g.fillStyle = '#2F6FE0'; g.fillRect(mx + 4, my + 4, 66, 38);
-          g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(mx + 9, my + 28, 56, 6);
-          g.fillStyle = '#FBC303'; g.fillRect(mx + 9, my + 28, 56 * pc / 100, 6);
-          h.em(i === 0 ? '✔' : '⏳', mx + 37, my + 16, 13);
-          g.fillStyle = '#555'; g.fillRect(mx + 30, my + 46, 14, 8); g.fillRect(mx + 22, my + 54, 30, 4);
+          const mx = x + 12 + (i % 2) * 80, my = y + 46 + Math.floor(i / 2) * 76, pc = [100, 99, 37, 12][i];
+          g.fillStyle = 'rgba(0,0,0,.25)'; h.rr(mx + 3, my + 3, 72, 44, 5); g.fill();
+          g.fillStyle = '#333'; h.rr(mx, my, 72, 44, 5); g.fill();
+          g.fillStyle = '#2F6FE0'; g.fillRect(mx + 4, my + 4, 64, 36);
+          g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(mx + 9, my + 27, 54, 6);
+          g.fillStyle = '#FBC303'; g.fillRect(mx + 9, my + 27, 54 * pc / 100, 6);
+          h.em(i === 0 ? '✔' : '⏳', mx + 36, my + 15, 13);
         }
-        h.em('💾', x + 20, y + 192, 16); h.em('🖱️', x + 156, y + 190, 15);
-        h.label('MASTER v14_FINAL_vrai', x + 88, y + 196, '#CC3366', 8);
+        h.chair(x + 48, y + 196, 0); h.chair(x + 128, y + 196, 0);
+        h.em('💾', x + 22, y + 182, 15); h.em('🖱️', x + 156, y + 180, 14);
+        h.label('MASTER v14_FINAL_vrai', x + 88, y + 178, '#CC3366', 9);
       },
+      // la réserve : rayonnages métalliques, PC et écrans en cartons
       stock(g, x, y, h) {
-        g.fillStyle = '#F3E5EE'; g.strokeStyle = '#973A73'; g.lineWidth = 2; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.stroke();
-        h.label('STOCK PC & ÉCRANS', x + 88, y + 28, h.C.prune, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'vinyl', name: 'STOCK PC & ÉCRANS', col: h.C.prune, windows: false });
         for (let r = 0; r < 3; r++) {
-          g.fillStyle = '#C9A57A'; g.fillRect(x + 8, y + 74 + r * 58, 160, 5);
+          const sy = y + 32 + r * 58;
+          g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 13, sy + 3, 152, 42);
+          g.fillStyle = '#9AA0A8'; g.fillRect(x + 10, sy, 152, 42);                               // étagère métallique
+          g.fillStyle = '#7C828C'; g.fillRect(x + 10, sy, 4, 42); g.fillRect(x + 158, sy, 4, 42);
           for (let i = 0; i < 4; i++) {
-            g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 1.5; h.rr(x + 12 + i * 39, y + 40 + r * 58, 34, 34, 3); g.fill(); g.stroke();
-            h.em(r === 2 && i === 3 ? '❓' : '🖥️', x + 29 + i * 39, y + 57 + r * 58, 18);
+            g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 1.5; h.rr(x + 18 + i * 36, sy + 4, 32, 34, 3); g.fill(); g.stroke();
+            h.em(r === 2 && i === 3 ? '❓' : '🖥️', x + 34 + i * 36, sy + 21, 18);
           }
         }
-        h.label('CÂBLES : 0 (cherchez)', x + 88, y + 204, '#CC3366', 8);
+        h.label('CÂBLES : 0 (cherchez)', x + 88, y + 200, '#CC3366', 10);
       },
+      // l'open space des nouveaux : huit bureaux vides, personne ne sait qui s'assoit où
       bureaux(g, x, y, h) {
-        g.fillStyle = '#FFF9E3'; g.strokeStyle = '#FBC303'; g.lineWidth = 2; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.stroke();
-        h.label('8 BUREAUX VIDES', x + 88, y + 28, h.C.prune, 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'carpet');
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('8 BUREAUX VIDES', x + 88, y + 24, h.C.prune, 10);
         for (let i = 0; i < 4; i++) {
-          h.desk(x + 4 + (i % 2) * 86, y + 44 + Math.floor(i / 2) * 76, i % 2 === 1);
-          g.fillStyle = '#FBC303'; g.fillRect(x + 28 + (i % 2) * 86, y + 36 + Math.floor(i / 2) * 76, 24, 12);
-          h.label('?', x + 40 + (i % 2) * 86, y + 43 + Math.floor(i / 2) * 76, '#973A73', 9);
+          h.desk(x + 4 + (i % 2) * 86, y + 52 + Math.floor(i / 2) * 76, i % 2 === 1);
+          g.fillStyle = '#FBC303'; g.fillRect(x + 28 + (i % 2) * 86, y + 44 + Math.floor(i / 2) * 76, 24, 12);   // étiquette nominative… vide
+          h.label('?', x + 40 + (i % 2) * 86, y + 51 + Math.floor(i / 2) * 76, '#973A73', 9);
         }
-        h.label('« BIENVENUE ! » (à imprimer)', x + 88, y + 200, '#CC3366', 8);
+        h.label('« BIENVENUE ! » (à imprimer)', x + 88, y + 204, '#CC3366', 9);
       },
     },
   },

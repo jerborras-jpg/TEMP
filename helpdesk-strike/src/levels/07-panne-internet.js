@@ -45,55 +45,71 @@ HDS.registerLevel({
     plan: [['baie', 'poste'], ['i', 'ecran'], ['chantier', 'm'], ['poste', 'baie'], ['ecran', 'c'], ['i', 'chantier']],
     signs: [['HORS LIGNE', 110, '#CC3366'], ['CÂBLE COUPÉ ?', 590], ['AUCUN RÉSEAU', 1070, '#CC3366']],
     props: {
-      /* baie de brassage : câbles et LED qui clignotent en rouge */
+      /* local de la baie de brassage : panneaux de brassage, câbles, LED qui clignotent en rouge */
       baie(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 8, y + 16, 164, 204, 10); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.prune; g.lineWidth = 2.5; h.rr(x + 4, y + 8, 168, 200, 10); g.fill(); g.stroke();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'tech', name: 'BAIE RÉSEAU', col: h.C.prune, windows: false });
         for (let r = 0; r < 5; r++) {
-          const yy = y + 20 + r * 34;
-          g.fillStyle = '#EDE3EE'; h.rr(x + 16, yy, 144, 26, 5); g.fill();
+          const yy = y + 26 + r * 34;
+          g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 19, yy + 3, 140, 26);
+          g.fillStyle = '#2E333B'; h.rr(x + 16, yy, 140, 26, 3); g.fill();                                    // panneau de brassage
           for (let k = 0; k < 8; k++) {
-            g.fillStyle = h.R() < 0.55 ? '#CC3366' : '#FBC303';
-            g.beginPath(); g.arc(x + 28 + k * 17, yy + 9, 3, 0, h.TAU); g.fill();
-            g.fillStyle = '#973A73'; g.fillRect(x + 25 + k * 17, yy + 15, 6, 6);
+            g.fillStyle = h.R() < 0.55 ? '#FF4A5A' : '#FBC303';
+            g.beginPath(); g.arc(x + 26 + k * 17, yy + 8, 2.6, 0, h.TAU); g.fill();
+            g.fillStyle = '#9AA0A8'; g.fillRect(x + 23 + k * 17, yy + 14, 6, 6);
           }
+          g.strokeStyle = ['#2F6FE0', '#FBC303', '#CC3366', '#3DDC84', '#fff'][r]; g.lineWidth = 2;   // cordons de brassage
+          g.beginPath(); g.moveTo(x + 26 + r * 17, yy + 20); g.bezierCurveTo(x + 40 + r * 20, yy + 40, x + 120 - r * 10, yy + 10, x + 140 - r * 8, yy + 20); g.stroke();
         }
         h.em('🔌', x + 150, y + 196, 18);
-        h.label('BAIE RÉSEAU', x + 88, y + 214, h.C.prune, 8);
       },
-      /* poste d'accueil : rangée de téléphones qui sonnent */
+      /* l'accueil : comptoir en arc, rangée de téléphones qui sonnent */
       poste(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 6, y + 22, 168, 186, 12); g.fill();
-        g.fillStyle = '#fff'; g.strokeStyle = h.C.prune; g.lineWidth = 2.5; h.rr(x + 2, y + 14, 168, 186, 12); g.fill(); g.stroke();
-        g.fillStyle = '#FFF4CF'; h.rr(x + 14, y + 26, 144, 40, 8); g.fill();
-        h.label('ACCUEIL — 14 LIGNES', x + 86, y + 46, h.C.prune, 9);
-        for (let r = 0; r < 2; r++) for (let k = 0; k < 3; k++) h.em('☎️', x + 36 + k * 50, y + 96 + r * 54, 26);
-        h.em('🔔', x + 150, y + 82, 16); h.em('🔔', x + 20, y + 140, 14);
-        h.label('« ÇA SONNE PARTOUT »', x + 86, y + 184, h.C.rose, 8);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'warm');
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('ACCUEIL — 14 LIGNES', x + 88, y + 24, h.C.prune, 10);
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x + 91, y + 154, 84, 112, 0, Math.PI * 1.1, Math.PI * 1.9); g.lineTo(x + 91, y + 154); g.fill();
+        g.strokeStyle = '#C9A27A'; g.lineWidth = 34; g.beginPath(); g.ellipse(x + 88, y + 150, 66, 96, 0, Math.PI * 1.12, Math.PI * 1.88); g.stroke();   // comptoir en arc
+        g.strokeStyle = '#9C7652'; g.lineWidth = 2; g.beginPath(); g.ellipse(x + 88, y + 150, 83, 113, 0, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+        for (let k = 0; k < 6; k++) { const a = Math.PI * (1.18 + k * 0.128); h.em('☎️', x + 88 + Math.cos(a) * 66, y + 150 + Math.sin(a) * 96, 18); }
+        h.chair(x + 60, y + 128, Math.PI); h.chair(x + 116, y + 128, Math.PI);
+        h.em('🔔', x + 152, y + 70, 16); h.em('🔔', x + 22, y + 120, 14);
+        h.plant(x + 24, y + 196, 1);
+        h.label('« ÇA SONNE PARTOUT »', x + 100, y + 196, h.C.rose, 9);
       },
-      /* écran « Pas de connexion Internet » */
+      /* l'open space : l'écran géant affiche « Pas de connexion Internet » */
       ecran(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 8, y + 22, 164, 150, 12); g.fill();
-        g.fillStyle = '#333'; h.rr(x + 4, y + 14, 168, 146, 12); g.fill();
-        g.fillStyle = '#fff'; h.rr(x + 12, y + 22, 152, 112, 6); g.fill();
-        h.em('📡', x + 88, y + 62, 34);
-        g.strokeStyle = '#CC3366'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 62, y + 38); g.lineTo(x + 114, y + 86); g.stroke();
-        h.label('Pas de connexion Internet', x + 88, y + 106, h.C.rose, 9);
-        h.label('ERR_INTERNET_DISCONNECTED', x + 88, y + 121, '#888', 6.5);
-        g.fillStyle = '#973A73'; g.fillRect(x + 78, y + 160, 20, 22); h.rr(x + 54, y + 180, 68, 10, 5); g.fill();
-        h.label('F5  F5  F5  F5', x + 88, y + 206, h.C.prune, 9);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'carpet', name: 'OPEN SPACE', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 22, y + 24, 140, 104);
+        g.fillStyle = '#2B2F36'; h.rr(x + 16, y + 18, 144, 104, 6); g.fill();
+        g.fillStyle = '#fff'; g.fillRect(x + 22, y + 24, 132, 86);
+        h.em('📡', x + 88, y + 52, 28);
+        g.strokeStyle = '#CC3366'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 66, y + 32); g.lineTo(x + 110, y + 72); g.stroke();
+        h.label('Pas de connexion Internet', x + 88, y + 88, h.C.rose, 9);
+        h.label('ERR_INTERNET_DISCONNECTED', x + 88, y + 102, '#888', 7);
+        h.desk(x + 49, y + 140, false);
+        h.label('F5  F5  F5  F5', x + 88, y + 226, h.C.prune, 10);
       },
-      /* chantier : le fameux tractopelle et la tranchée */
+      /* chantier dans la cour : le fameux tractopelle et la tranchée */
       chantier(g, x, y, h) {
-        g.fillStyle = '#E8D8C4'; h.rr(x + 4, y + 14, 168, 196, 12); g.fill();
-        g.fillStyle = '#C9B293'; h.rr(x + 20, y + 120, 136, 38, 8); g.fill();
-        g.strokeStyle = '#973A73'; g.lineWidth = 2; h.rr(x + 20, y + 120, 136, 38, 8); g.stroke();
-        g.strokeStyle = '#CC3366'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 24, y + 140); g.lineTo(x + 70, y + 148); g.lineTo(x + 88, y + 134); g.stroke();
-        g.strokeStyle = '#FFF'; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x + 24, y + 140); g.lineTo(x + 70, y + 148); g.lineTo(x + 88, y + 134); g.stroke(); g.setLineDash([]);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, '#B89E7C');
+        const F = h.floorG;
+        F.fillStyle = 'rgba(90,60,30,.18)'; for (let k = 0; k < 40; k++) { F.beginPath(); F.arc(x + 8 + h.R() * 160, y + 16 + h.R() * 190, 2 + h.R() * 4, 0, h.TAU); F.fill(); }   // terre
+        F.fillStyle = '#6E5236'; h.rr(x + 20, y + 122, 136, 34, 6); F.fill();                                     // la tranchée (à plat)
+        F.strokeStyle = '#CC3366'; F.lineWidth = 5; F.beginPath(); F.moveTo(x + 24, y + 140); F.lineTo(x + 70, y + 148); F.lineTo(x + 88, y + 134); F.stroke();
+        F.strokeStyle = '#FFF'; F.lineWidth = 2; F.setLineDash([4, 4]); F.beginPath(); F.moveTo(x + 24, y + 140); F.lineTo(x + 70, y + 148); F.lineTo(x + 88, y + 134); F.stroke(); F.setLineDash([]);
         h.em('🚜', x + 70, y + 76, 44);
-        h.em('🚧', x + 28, y + 182, 22); h.em('🚧', x + 148, y + 182, 22); h.em('🚧', x + 148, y + 36, 20);
-        h.label('TRAVAUX', x + 100, y + 26, '#973A73', 10);
-        h.label('« ON A TOUCHÉ UN TRUC »', x + 98, y + 194, '#973A73', 7.5);
+        for (const [bx, by] of [[x + 12, y + 110], [x + 12, y + 170]]) {                                           // barrières de chantier
+          g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(bx + 3, by + 3, 152, 8);
+          for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#fff' : '#E0402E'; g.fillRect(bx + k * 19, by, 19, 8); }
+        }
+        h.em('🚧', x + 148, y + 40, 20);
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('TRAVAUX', x + 110, y + 22, '#C0601A', 10);
+        h.label('« ON A TOUCHÉ UN TRUC »', x + 88, y + 202, '#5A2E10', 9);
       },
     },
   },

@@ -16,12 +16,13 @@ HDS.registerLevel({
     corridor: '#FFF4CF', line: '#FBC303',
     plan: [['cartons', 'monte'], ['_', 'plan'], ['cables', 'cartons'], ['monte', '_'], ['plan', 'cables'], ['cartons', 'plan']],
     props: {
-      // Couloir encombré de cartons empilés
+      // Couloir encombré de cartons empilés, avec le diable et une corbeille (souris dedans)
       cartons(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 6, y + 190, 168, 18, 9); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
         const box = (bx, by, w, hh, col) => {
-          g.fillStyle = col; g.strokeStyle = '#A9824F'; g.lineWidth = 2.5;
-          h.rr(bx, by, w, hh, 4); g.fill(); g.stroke();
+          g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(bx + 3, by + 4, w, hh, 3); g.fill();
+          g.fillStyle = col; g.strokeStyle = '#A9824F'; g.lineWidth = 2.5; h.rr(bx, by, w, hh, 3); g.fill(); g.stroke();
+          g.strokeStyle = 'rgba(140,100,50,.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, by + hh / 2); g.lineTo(bx + w, by + hh / 2); g.stroke();   // rabats
           g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(bx + w / 2 - 6, by, 12, hh);
         };
         box(x + 8, y + 140, 70, 56, '#E3BC87');
@@ -29,64 +30,70 @@ HDS.registerLevel({
         box(x + 18, y + 90, 60, 50, '#DDB57C');
         box(x + 96, y + 108, 56, 42, '#E8C794');
         box(x + 40, y + 46, 54, 44, '#D9AE75');
-        h.label('DIVERS', x + 43, y + 170, '#7A5A2E', 11);
-        h.label('???', x + 122, y + 176, '#7A5A2E', 12);
-        h.label('FRAGILE', x + 123, y + 130, '#CC3366', 9);
-        h.label('SERVICE COMPTA', x + 67, y + 118, '#7A5A2E', 8);
-        h.em('🖱️', x + 150, y + 190, 16);
-        h.em('🗑️', x + 20, y + 52, 26);
-        h.label('(souris dedans)', x + 52, y + 74, '#973A73', 8);
+        h.label('DIVERS', x + 43, y + 160, '#7A5A2E', 11);
+        h.label('???', x + 122, y + 166, '#7A5A2E', 12);
+        h.label('FRAGILE', x + 123, y + 122, '#CC3366', 9);
+        h.label('SERVICE COMPTA', x + 48, y + 110, '#7A5A2E', 8);
+        g.fillStyle = '#E0402E'; g.fillRect(x + 118, y + 30, 6, 52); g.fillRect(x + 150, y + 30, 6, 52); g.fillRect(x + 118, y + 76, 38, 8);   // diable
+        g.fillStyle = '#2B2F36'; g.beginPath(); g.arc(x + 116, y + 86, 6, 0, h.TAU); g.arc(x + 158, y + 86, 6, 0, h.TAU); g.fill();
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.arc(x + 24, y + 54, 15, 0, h.TAU); g.fill();
+        g.fillStyle = '#7C828C'; g.beginPath(); g.arc(x + 21, y + 51, 15, 0, h.TAU); g.fill(); g.fillStyle = '#4A505A'; g.beginPath(); g.arc(x + 21, y + 51, 11, 0, h.TAU); g.fill();   // corbeille
+        h.em('🖱️', x + 21, y + 51, 12);
+        h.label('(souris dedans)', x + 40, y + 78, '#973A73', 9);
       },
-      // Monte-charge
+      // Le monte-charge : plancher en tôle, portes coulissantes côté allée, boutons
       monte(g, x, y, h) {
-        g.fillStyle = '#EDEAF0'; g.strokeStyle = '#973A73'; g.lineWidth = 3;
-        h.rr(x + 8, y + 14, 160, 196, 10); g.fill(); g.stroke();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: '#8E949C', name: 'MONTE-CHARGE', col: '#973A73', windows: false, w: 150, dx: 13 });
+        const F = h.floorG; F.strokeStyle = 'rgba(255,255,255,.18)'; F.lineWidth = 2;                       // tôle larmée
+        for (let k = 0; k < 60; k++) { const px = x + 22 + (k % 7) * 20 + (Math.floor(k / 7) % 2) * 10, py = y + 24 + Math.floor(k / 7) * 22; F.beginPath(); F.moveTo(px, py); F.lineTo(px + 6, py + 6); F.stroke(); }
         g.fillStyle = '#C9C6CE'; g.strokeStyle = '#8D8A92'; g.lineWidth = 2;
-        h.rr(x + 28, y + 52, 58, 140, 4); g.fill(); g.stroke();
-        h.rr(x + 90, y + 52, 58, 140, 4); g.fill(); g.stroke();
-        g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + 34, y + 58, 6, 128); g.fillRect(x + 96, y + 58, 6, 128);
+        const dx = x < 200 ? x + 151 : x + 13;
+        h.rr(dx - 4, y + 60, 8, 54, 2); g.fill(); g.stroke(); h.rr(dx - 4, y + 118, 8, 54, 2); g.fill(); g.stroke();   // portes coulissantes
         g.fillStyle = '#333'; h.rr(x + 54, y + 24, 68, 20, 5); g.fill();
         h.label('◀ 1  ▲ 2 ▶', x + 88, y + 34, '#FBC303', 10);
-        g.fillStyle = '#FBC303'; g.beginPath(); g.arc(x + 158, y + 100, 6, 0, h.TAU); g.fill();
-        h.label('MONTE-CHARGE', x + 88, y + 204, '#973A73', 9);
-        h.label('MAX 300 KG', x + 88, y + 162, '#CC3366', 9);
-        h.em('🛒', x + 56, y + 130, 28);
+        g.fillStyle = '#FBC303'; g.beginPath(); g.arc(x + 40, y + 34, 5, 0, h.TAU); g.fill();
+        h.em('🛒', x + 76, y + 120, 30);
+        h.label('MAX 300 KG', x + 88, y + 180, '#FBC303', 11);
       },
-      // Plan des étages avec flèches
+      // Le palier du 2e étage : le plan d'évacuation au mur (et l'extincteur)
       plan(g, x, y, h) {
-        g.fillStyle = '#fff'; g.strokeStyle = '#973A73'; g.lineWidth = 3;
-        h.rr(x + 8, y + 16, 160, 190, 8); g.fill(); g.stroke();
-        h.label('PLAN : 2e ÉTAGE', x + 88, y + 34, '#973A73', 10);
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.room(x, y, { floor: 'vinyl', name: 'PALIER 2e ÉTAGE', col: '#973A73' });
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 22, y + 26, 140, 142);
+        g.fillStyle = '#fff'; g.strokeStyle = '#2E7D4F'; g.lineWidth = 3; h.rr(x + 18, y + 22, 140, 142, 4); g.fill(); g.stroke();   // plan au mur
+        h.label('PLAN : 2e ÉTAGE', x + 88, y + 36, '#2E7D4F', 10);
         g.strokeStyle = '#CC3366'; g.lineWidth = 2;
-        g.strokeRect(x + 22, y + 48, 62, 56); g.strokeRect(x + 92, y + 48, 62, 56);
-        g.strokeRect(x + 22, y + 112, 132, 46);
-        g.fillStyle = 'rgba(251,195,3,.35)'; g.fillRect(x + 94, y + 50, 58, 52);
-        h.em('🪟', x + 123, y + 76, 26);
-        h.label('SERVICE', x + 53, y + 76, '#333', 9);
-        h.label('COUPE-FEU ?', x + 88, y + 136, '#333', 9);
+        g.strokeRect(x + 28, y + 48, 56, 48); g.strokeRect(x + 92, y + 48, 56, 48); g.strokeRect(x + 28, y + 102, 120, 32);
+        g.fillStyle = 'rgba(251,195,3,.35)'; g.fillRect(x + 94, y + 50, 52, 44);
+        h.em('🪟', x + 120, y + 72, 22);
+        h.label('SERVICE', x + 56, y + 72, '#333', 9);
+        h.label('COUPE-FEU ?', x + 88, y + 118, '#333', 9);
         g.strokeStyle = '#FBC303'; g.lineWidth = 4; g.setLineDash([8, 6]);
-        g.beginPath(); g.moveTo(x + 24, y + 182); g.lineTo(x + 120, y + 182); g.lineTo(x + 120, y + 166); g.stroke(); g.setLineDash([]);
-        g.fillStyle = '#FBC303'; g.beginPath(); g.moveTo(x + 120, y + 160); g.lineTo(x + 112, y + 172); g.lineTo(x + 128, y + 172); g.fill();
-        h.label('VOUS ÊTES ICI (non)', x + 88, y + 196, '#973A73', 8);
+        g.beginPath(); g.moveTo(x + 30, y + 152); g.lineTo(x + 120, y + 152); g.lineTo(x + 120, y + 140); g.stroke(); g.setLineDash([]);
+        g.fillStyle = '#FBC303'; g.beginPath(); g.moveTo(x + 120, y + 134); g.lineTo(x + 112, y + 146); g.lineTo(x + 128, y + 146); g.fill();
+        g.fillStyle = '#E0402E'; h.rr(x + 22, y + 176, 14, 26, 6); g.fill(); g.fillStyle = '#2B2F36'; g.fillRect(x + 26, y + 172, 6, 6);   // extincteur
+        h.label('VOUS ÊTES ICI (non)', x + 100, y + 190, '#973A73', 9);
       },
-      // Enchevêtrement de câbles
+      // Bureaux démontés empilés et câbles « coupés pour gagner du temps »
       cables(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.08)'; h.rr(x + 10, y + 180, 156, 22, 11); g.fill();
+        g.fillStyle = '#000'; g.globalAlpha = 1;   // état propre (les emoji prennent l'opacité du remplissage courant)
+        h.roomFloor(x + 2, y + 10, 172, 204, 'carpet');
+        const plate = (t, px, py, col = '#3B3F48', sz = 10) => { g.font = `800 ${sz}px ${h.F_UI}`; const tw = g.measureText(t).width + 14; g.fillStyle = col; h.rr(px - tw / 2, py - sz * 0.8, tw, sz * 1.6, 3); g.fill(); h.label(t, px, py, '#fff', sz); };
+        plate('« ILS ÉTAIENT COUPÉS »', x + 88, y + 24, '#CC3366', 10);
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 13, y + 141, 78, 46); g.fillStyle = '#C9A27A'; g.fillRect(x + 10, y + 138, 78, 46); g.fillStyle = '#B48A5A'; g.fillRect(x + 16, y + 132, 78, 46);   // bureaux empilés
+        g.strokeStyle = '#9C7652'; g.lineWidth = 1.5; g.strokeRect(x + 16, y + 132, 78, 46);
         const cols = ['#CC3366', '#973A73', '#333333', '#FBC303', '#2F6FE0'];
-        g.lineWidth = 5; g.lineCap = 'round';
+        g.lineWidth = 4; g.lineCap = 'round';
         for (let i = 0; i < 9; i++) {
-          g.strokeStyle = cols[i % cols.length];
-          g.beginPath();
-          const sx = x + 20 + h.R() * 30, sy = y + 30 + i * 18;
-          g.moveTo(sx, sy);
-          g.bezierCurveTo(x + 60 + h.R() * 40, sy + 60 - h.R() * 120, x + 110 + h.R() * 30, sy - 40 + h.R() * 80, x + 150, y + 40 + h.R() * 130);
-          g.stroke();
+          g.strokeStyle = cols[i % cols.length]; g.beginPath();
+          const sx = x + 20 + h.R() * 30, sy = y + 44 + i * 10;
+          g.moveTo(sx, sy); g.bezierCurveTo(x + 60 + h.R() * 40, sy + 50 - h.R() * 100, x + 110 + h.R() * 30, sy - 30 + h.R() * 60, x + 150, y + 50 + h.R() * 110); g.stroke();
         }
         g.lineCap = 'butt';
-        h.em('➰', x + 88, y + 110, 40);
-        h.label('« ILS ÉTAIENT COUPÉS »', x + 88, y + 28, '#CC3366', 9);
-        h.label('(pour gagner du temps)', x + 88, y + 198, '#973A73', 8);
-        h.em('✂️', x + 150, y + 190, 18);
+        h.em('➰', x + 110, y + 100, 34);
+        h.label('(pour gagner du temps)', x + 112, y + 200, '#973A73', 9);
+        h.em('✂️', x + 152, y + 172, 18);
       },
     },
     signs: [['MONTE-CHARGE →', 100], ['↑ 2e ÉTAGE', 380, '#CC3366'], ['CARTONS : À GAUCHE', 700], ['PASSAGE LIBRE (non)', 960, '#CC3366'], ['SALLE 204 ?', 1230]],
