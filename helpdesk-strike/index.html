@@ -808,7 +808,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.21', GAME_BUILD = '12/12/2026';
+const GAME_VERSION = '5.22', GAME_BUILD = '12/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
@@ -1177,6 +1177,7 @@ canvas.addEventListener('pointerdown', e => {
   if (ejectOn()) { skipEject(); return; }
   if (state === 'title' && !boot.done) { bootSkip(); return; }                           // tap: next boot phase
   if (state === 'title' && !titleAnim.done) { titleAnim.t0 = time - TA_END; return; }   // tap: skip the title reveal
+  if (state === 'title') { const q = toGame(e); if (q.y < menuTopLogical() - 8) cheatTap(); return; }   // hidden cheat code
   if (state === 'hangar') { const q = toGame(e); hangarPtr = { id: e.pointerId, x: q.x, y: q.y }; return; }
   if (state !== 'play') return;
   const p = toGame(e);
@@ -1282,6 +1283,7 @@ function canPlay() {
 
 /* --- Scoreboard --- */
 function recordRun() {
+  if (cheat.on) return 0;
   if (scoreApi()) return 0;             // online: the server keeps the official ranking
   if (!runId || score <= 0) return 0;
   const done = runScores.filter(r => r && r.done).length;
@@ -1341,7 +1343,7 @@ function unrank(why) { if (srv) { srv.ranked = false; srv.why = why; } }
 /* a new game: the server opens it (and reserves the player's name) */
 function srvStart(idx) {
   srv = null;
-  if (!scoreApi()) return;
+  if (!scoreApi() || cheat.on) return;   // cheat mode: never sent
   const me = srv = { id: null, ranked: null, why: '', official: 0, chain: null, sent: 0 };
   const ask = tries => apiCall({ action: 'start', name: playerName, key: playerKey, startLevel: idx })
     .then(j => {
@@ -1432,6 +1434,7 @@ function startRun(idx) {
   srvStart(idx);
   player = newPlayer(); gear = newGear();
   if (idx > 0) player.weapon = 2;
+  if (cheat.on && cheat.cash) gear.credits += 999;
   score = 0; runScores = [];
   startLevel(idx);
   SFX.coin();
@@ -1445,6 +1448,7 @@ function startLevel(idx) {
   levelStartScore = score;
   panicReset(); Voice.stop(); glpi = null; autoScan = null; rushNow = 0;
   Object.assign(player, { x: W / 2, y: H - 120, inv: 2, shield: 0, shieldCd: 0, coffee: 0, fibre: 0, missile: 0, clone: 0, surge: 0, arcs: [], dead: false, deadT: 0, fireCd: 0, vx: 0, vy: 0 });
+  applyCheat();
   buildBg(L.bg); resetSheets();
   try { L.script(api); } catch (err) { console.error('Erreur dans le script du niveau', L.id, err); }
   const bt = L.bossAt || 92;
@@ -1476,6 +1480,7 @@ function retryLevel() {
 }
 function goTitle(view) {
   if (view) titleView = view;
+  cheat.on = false;   // back home: the next game is a normal, ranked one
   state = 'title'; boss = null; enemies = []; panic = null; glpi = null; Voice.stop(); eBullets = []; pBullets = []; pickups = []; banners = []; floaters = [];
   L = null;
   buildBg(LEVELS[0] && LEVELS[0].bg); resetSheets();
@@ -1535,9 +1540,11 @@ function levelClear() {
   const ls = score - levelStartScore;
   runScores[levelIdx] = { s: ls, done: true };
   srvLevel(levelIdx, ls);
-  if (best[L.id] == null || ls > best[L.id]) best[L.id] = ls;
-  unlocked = Math.max(unlocked, Math.min(LEVELS.length, levelIdx + 2));
-  store.set('hds_best', best); store.set('hds_unlocked', unlocked);
+  if (!cheat.on) {
+    if (best[L.id] == null || ls > best[L.id]) best[L.id] = ls;
+    unlocked = Math.max(unlocked, Math.min(LEVELS.length, levelIdx + 2));
+    store.set('hds_best', best); store.set('hds_unlocked', unlocked);
+  }
   state = 'clear'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win(); Voice.stop();
   document.body.classList.remove('playing');
   const bn = (stats.hits === 0 ? 10 : 0) + (stats.bombs === 0 ? 5 : 0);
@@ -1556,7 +1563,7 @@ function finishGame() {
   state = 'victory'; endT = 0; menuFor = null; saveHi(); recordRun(); SFX.win();
   document.body.classList.remove('playing');
 }
-function saveHi() { if (score > hiscore) { hiscore = score; store.set('hds_hi', hiscore); } }
+function saveHi() { if (!cheat.on && score > hiscore) { hiscore = score; store.set('hds_hi', hiscore); } }
 
 /* =====================================================================
    MENUS HTML (nom du joueur, boutons, envoi du score)
@@ -1595,6 +1602,32 @@ function showMenu(items, o = {}) {
 function hideMenu() { menu.classList.add('hidden'); primaryAction = null; menuMsg.textContent = ''; }
 function soundItem(refresh) {
   return { label: `${SOUND_ICONS[soundMode]} Son`, small: true, secondary: true, fn() { cycleSound(); refresh(); menuMsg.textContent = 'Son : ' + SOUND_LABELS[soundMode].toLowerCase(); } };
+}
+/* Hidden cheat mode: on the home page, 5 quick taps (within 3 s) on the top of the screen open « MODE TRICHE ».
+   A cheating game is never ranked: nothing sent to the server, nothing saved on the device, no score e-mail. */
+const cheat = { on: false, god: true, maxw: true, cash: false, lvl: 0, taps: [] };
+function cheatTap() {
+  const t = performance.now();
+  cheat.taps = cheat.taps.filter(x => t - x < 3000); cheat.taps.push(t);
+  if (cheat.taps.length >= 5) { cheat.taps = []; SFX.powerup(); showCheatMenu(); }
+}
+function showCheatMenu() {
+  const yn = v => (v ? '✔' : '✖'), n = LEVELS.length;
+  showMenu([
+    { label: `▶  Jouer en triche · niveau ${cheat.lvl + 1}`, fn() { cheat.on = true; if (nameInput.value.trim().length < 2) nameInput.value = 'Tricheur'; openHangar(cheat.lvl); } },
+    { label: '◀ Niveau', small: true, fn() { cheat.lvl = (cheat.lvl + n - 1) % n; showCheatMenu(); } },
+    { label: `${cheat.lvl + 1} / ${n}`, small: true, fn() {} },
+    { label: 'Niveau ▶', small: true, fn() { cheat.lvl = (cheat.lvl + 1) % n; showCheatMenu(); } },
+    { label: `${yn(cheat.god)} Immortel`, small: true, fn() { cheat.god = !cheat.god; showCheatMenu(); } },
+    { label: `${yn(cheat.maxw)} Arme max`, small: true, fn() { cheat.maxw = !cheat.maxw; showCheatMenu(); } },
+    { label: `${yn(cheat.cash)} +999 🟡`, small: true, fn() { cheat.cash = !cheat.cash; showCheatMenu(); } },
+    { label: 'Quitter la triche', small: true, fn() { cheat.on = false; showTitleMenu(); } },
+  ], { name: false, retro: true, perRow: 3, msg: `MODE TRICHE · ${LEVELS[cheat.lvl].name} · parties non classées` });
+}
+function applyCheat() {   // at the start of each level of a cheating game
+  if (!cheat.on || !player) return;
+  player.cheatGod = cheat.god;
+  if (cheat.maxw) player.weapon = gunMax(player);
 }
 function showTitleMenu() {
   const lk = workLock();
@@ -1673,6 +1706,7 @@ function scoreReport() {
   return { name, total, body: out.join('\n') };
 }
 function sendScores() {
+  if (cheat.on) { menuMsg.textContent = 'Mode triche : partie non classée, rien à envoyer.'; return; }
   const r = scoreReport();
   const subject = `HELPDESK STRIKE — ${r.name} : ${fmt(Math.max(r.total, score))} pts`;
   const url = `mailto:${SCORE_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(r.body)}`;
@@ -1903,7 +1937,7 @@ function drawTracer(b) {
 }
 function hurtPlayer() {
   const p = player;
-  if (p.inv > 0 || p.shield > 0 || bombFx || p.dead) return;
+  if (p.inv > 0 || p.shield > 0 || bombFx || p.dead || p.cheatGod) return;
   const sp = p.spec;
   if (sp && sp.shrug > 0 && Math.random() < sp.shrug) {   // armor: the hit is shrugged off
     p.inv = 0.6; shake = Math.max(shake, 0.15); SFX.blocked();
@@ -4813,6 +4847,7 @@ function drawHUD() {
 
   const wl = `✈ ${planeDef(p.plane).name.toUpperCase()} · PTS ${mulLabel(scoreMul())} · ${gunOf(p).short} ${p.weapon}${p.weapon === gunMax(p) ? ' MAX' : ''} · 🟡 ${gear.credits}`;
   txt(wl, W / 2, H - 52, 10, C.prune, { strokeColor: '#fff', lw: 4 });
+  if (cheat.on) txt('MODE TRICHE · PARTIE NON CLASSÉE', W / 2, 78, 10, '#E03030', { strokeColor: '#fff', lw: 4 });
   const sup = [p.coffee > 0 ? `☕ ${p.coffee.toFixed(0)}s` : '', p.fibre > 0 ? `🔆 ${Math.ceil(p.fibre)}s` : '', p.missile > 0 ? `🚀 ${Math.ceil(p.missile)}s` : '', p.clone > 0 ? `💽 ${Math.ceil(p.clone)}s` : '', p.surge > 0 ? `⚡ ${Math.ceil(p.surge)}s` : ''].filter(Boolean).join('   ');
   if (sup) txt(sup, W / 2, H - 34, 11, C.rose, { strokeColor: '#fff', lw: 4 });
 
