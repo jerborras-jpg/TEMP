@@ -281,43 +281,37 @@ HDS.registerLevel({
     intro: ['LA BOUCLE RÉSEAU', 'Un câble branché dans son propre switch'],
     firstSay: 'Bonjour à tous ! À tous ! À tous ! À tous !',
     hp: 590,
-    y: 150,
-    hit: { w: 112, top: 80, bottom: 85 },
-    turrets: [[-95, 40], [95, 40]],
-    mouthY: 30,
+    y: 165,
+    hit: { w: 94, top: 54, bottom: 66 },   // compact : il circule dans tout l'écran
+    turrets: [[-78, 30], [78, 30]],
+    mouthY: 40,
     sway: 0.9,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, R = api.TAU;
-      const cc = ['#2F6FE0', '#FBC303', '#CC3366', '#3DDC84', '#FF8A3D', '#973A73'];
-      ctx.fillStyle = 'rgba(51,51,51,.15)'; ctx.beginPath(); ctx.ellipse(16, 118, 110, 16, 0, 0, R); ctx.fill();
-      ctx.lineCap = 'round';
-      const n = 6 + ph * 2;
-      for (let i = 0; i < n; i++) {                                   // les boucles de câbles
-        const a = i / n * R + t * (0.4 + ph * 0.3) * (i % 2 ? 1 : -1) * (dying ? 0.2 : 1);
-        ctx.strokeStyle = cc[i % 6]; ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.ellipse(Math.cos(a) * 18, 10 + Math.sin(a * 2) * 8, 104 - (i % 3) * 14, 56 + (i % 4) * 10, a * 0.25, 0, R);
-        ctx.stroke();
+    draw(ctx, b, api) {   // la boucle réseau : un switch dont un câble repart dans son propre port, des paquets qui tournent sans fin
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 74, 90, 12, 0, 0, T); ctx.fill();
+      const loopCol = dying ? '#7C828C' : ph === 3 ? '#FF4A4A' : ph === 2 ? C.jaune : '#2F6FE0';
+      const P = s => { const a = s * T; return [Math.sin(a) * 78, -18 + Math.sin(a * 2) * 34]; };   // la boucle en 8, au-dessus du switch
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 9; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const [x, y] = P(i / 60); i ? ctx.lineTo(x + 2, y + 3) : ctx.moveTo(x + 2, y + 3); } ctx.stroke();
+      ctx.strokeStyle = loopCol; ctx.lineWidth = 7; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const [x, y] = P(i / 60); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+      if (!dying) for (let i = 0; i < 4 + ph * 2; i++) {   // paquets qui tournent en boucle
+        const [x, y] = P((t * (0.25 + ph * 0.15) + i / (4 + ph * 2)) % 1);
+        ctx.fillStyle = '#fff'; rr(x - 6, y - 4, 12, 8, 2); ctx.fill(); ctx.strokeStyle = loopCol; ctx.lineWidth = 1.5; ctx.stroke();
       }
-      ctx.lineCap = 'butt';
-      ctx.fillStyle = '#EEF3FF'; ctx.strokeStyle = '#1B3F8F'; ctx.lineWidth = 4;   // boîtier central
-      api.rr(-62, -34, 124, 82, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1B3F8F'; api.rr(-52, -26, 104, 16, 4); ctx.fill();
-      for (let i = 0; i < 8; i++) {                                    // ports + LEDs
-        ctx.fillStyle = '#2A2D35'; ctx.fillRect(-50 + i * 13, 30, 9, 9);
-        const on = dying ? Math.floor(t * 10) % 2 === 0 : Math.floor(t * (ph === 1 ? 4 : ph === 2 ? 8 : 16) + i * 1.9) % 2 === 0;
-        ctx.fillStyle = on ? (ph === 3 && !dying ? '#FF8A3D' : '#3DDC84') : '#6b7285';
-        ctx.fillRect(-49 + i * 13, 22, 7, 4);
+      ctx.fillStyle = '#2E333B'; ctx.strokeStyle = '#5B636E'; ctx.lineWidth = 3;   // le switch
+      rr(-92, 18, 184, 46, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4A515C'; ctx.fillRect(-92, 18, 184, 4);
+      for (let i = 0; i < 12; i++) {   // ports + voyants
+        const x = -78 + i * 13.5;
+        ctx.fillStyle = '#14171C'; ctx.fillRect(x - 5, 34, 10, 9);
+        const on = dying ? false : Math.floor(t * (4 + ph * 5) + i * 1.3) % 2 === 0;
+        ctx.fillStyle = on ? (ph === 3 ? '#FF4A4A' : '#3DDC84') : '#3B4048'; ctx.fillRect(x - 4, 47, 3, 3); ctx.fillRect(x + 1, 47, 3, 3);
       }
-      ctx.fillStyle = '#fff'; ctx.font = '800 9px ' + api.F_UI; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(dying ? 'BOUCLE : 0' : ph === 3 ? 'STORM 100 %' : 'LOOP ∞', 0, -18);
-      api.emoji(dying ? '😵' : ph === 1 ? '😃' : ph === 2 ? '😖' : '🤪', 0, 2, 34);
-      for (const sd of [-1, 1]) {                                      // fiches RJ45 qui pendent
-        const wob = Math.sin(t * 3 + sd) * 6;
-        ctx.strokeStyle = '#555'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(sd * 62, 14); ctx.quadraticCurveTo(sd * 100, 50 + wob, sd * 92, 84); ctx.stroke();
-        ctx.fillStyle = '#C9D1DE'; api.rr(sd * 92 - 8, 82, 16, 14, 2); ctx.fill();
-      }
+      ctx.strokeStyle = loopCol; ctx.lineWidth = 5;   // le câble qui ressort et rentre dans le même switch
+      ctx.beginPath(); ctx.moveTo(-78, 34); ctx.lineTo(-78, 10); ctx.moveTo(78, 34); ctx.lineTo(78, 10); ctx.stroke();
+      for (const sd of [-1, 1]) { ctx.fillStyle = '#E0E3E8'; rr(sd * 78 - 6, 28, 12, 9, 2); ctx.fill(); }   // fiches RJ45 (tourelles)
+      api.txt(dying ? 'LIEN COUPÉ ✔' : 'PORT 1 ↔ PORT 1', 0, 56, 8, dying ? '#3DDC84' : C.jaune, { stroke: false });
+      if (ph === 3 && !dying) api.emoji('📢', 0, -18, 22 + Math.sin(t * 10) * 3);
+      else if (!dying) api.emoji('🔁', 0, -18, 20);
     },
     says: ['Bonjour à tous ! À tous ! À tous !', 'Je suis branchée sur moi-même.', 'Tout le monde reçoit tout, c\'est la convivialité.',
       'Vous cherchez un câble ? Moi aussi.', 'Le brassage, c\'est un art. Le mien, abstrait.', 'Chaque voyant orange est une petite fête.',

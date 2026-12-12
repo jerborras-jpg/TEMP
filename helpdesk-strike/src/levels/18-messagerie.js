@@ -248,32 +248,34 @@ HDS.registerLevel({
     intro: ['LA CHAÎNE RÉPONDRE-À-TOUS', 'File de messages : 1 842 000'],
     firstSay: 'Bonjour à tous, juste pour dire merci !',
     hp: 640,
-    y: 150,
-    hit: { w: 105, top: 75, bottom: 85 },
-    turrets: [[-85, 60], [85, 60]],
-    mouthY: 70,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
-      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.beginPath(); ctx.ellipse(14, 96, 110, 16, 0, 0, api.TAU); ctx.fill();
-      for (let i = 3; i >= 1; i--) {   // pile d'enveloppes derrière
-        ctx.save(); ctx.translate(Math.sin(t * 2 + i) * 4 * i, -i * 10); ctx.rotate((i % 2 ? 1 : -1) * 0.05 * i);
-        ctx.fillStyle = i % 2 ? '#F6D6E4' : '#E6DDF3'; ctx.strokeStyle = '#973A73'; ctx.lineWidth = 3;
-        rr(-100, -70, 200, 140, 8); ctx.fill(); ctx.stroke(); ctx.restore();
+    y: 170,
+    hit: { w: 90, top: 58, bottom: 66 },   // compact : il circule dans tout l'écran
+    turrets: [[-76, 46], [76, 46]],
+    mouthY: 0,
+    draw(ctx, b, api) {   // la chaîne « Répondre à tous » : une enveloppe-monstre qui claque du rabat, compteur qui explose, enveloppes en orbite
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 78, 86, 12, 0, 0, T); ctx.fill();
+      if (!dying) for (let i = 0; i < 3 + ph; i++) {   // enveloppes en orbite
+        const a = t * (0.8 + ph * 0.4) + i / (3 + ph) * T, x = Math.cos(a) * 86, y = Math.sin(a) * 30 + 6;
+        if (y < 0) { ctx.fillStyle = '#fff'; rr(x - 9, y - 6, 18, 12, 2); ctx.fill(); ctx.strokeStyle = C.prune; ctx.lineWidth = 1.2; ctx.stroke(); }
       }
-      ctx.fillStyle = ph === 3 ? '#FFD6E2' : '#FFFFFF'; ctx.strokeStyle = '#6E2754'; ctx.lineWidth = 4;
-      rr(-104, -66, 208, 140, 8); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-104, -66); ctx.lineTo(0, 16); ctx.lineTo(104, -66); ctx.stroke();
-      ctx.save(); ctx.translate(46, 44); ctx.rotate(-0.12);
-      ctx.strokeStyle = api.C.rose; ctx.lineWidth = 3; rr(-46, -14, 92, 28, 4); ctx.stroke();
-      ctx.fillStyle = api.C.rose; ctx.font = `800 11px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(dying ? 'LU ✔' : 'À TOUS ✔', 0, 0); ctx.restore();
-      const fill = dying ? 0.1 : ph === 1 ? 0.7 : ph === 2 ? 0.88 : 1;
-      ctx.fillStyle = '#EEE8F5'; rr(-92, 52, 100, 12, 5); ctx.fill();
-      ctx.fillStyle = ph === 3 ? '#FF3B3B' : api.C.rose; rr(-92, 52, 100 * fill, 12, 5); ctx.fill();
-      ctx.fillStyle = api.C.texte; ctx.font = `800 8px ${api.F_UI}`; ctx.fillText(Math.round(fill * 100) + ' %', -42, 58);
-      api.emoji(dying ? '😵' : ph === 1 ? '🙂' : ph === 2 ? '😅' : '🤪', 0, -26, 54);
-      api.emoji('📎', -92 + Math.sin(t * 3) * 6, -56, 24, Math.sin(t * 2) * 0.4);
-      for (let i = 0; i < ph + 1; i++) api.emoji('✉️', Math.cos(t * 2 + i * 2.1) * 120, -80 + Math.sin(t * 2 + i * 2.1) * 12, 20, t);
+      for (const sd of [-1, 1]) {   // les « @ » tourelles
+        ctx.fillStyle = C.prune; ctx.beginPath(); ctx.arc(sd * 76, 46, 14, 0, T); ctx.fill();
+        api.txt('@', sd * 76, 46, 16, '#fff', { stroke: false });
+      }
+      const flap = dying ? 0 : Math.abs(Math.sin(t * (ph === 3 ? 8 : ph === 2 ? 5 : 2.5))) * (8 + ph * 5);
+      ctx.fillStyle = '#FDFBF6'; ctx.strokeStyle = '#B8A88E'; ctx.lineWidth = 3; rr(-64, -34, 128, 96, 6); ctx.fill(); ctx.stroke();   // l'enveloppe
+      ctx.fillStyle = '#EDE6D8'; ctx.beginPath(); ctx.moveTo(-64, 62); ctx.lineTo(0, 18); ctx.lineTo(64, 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7A1E2E'; ctx.beginPath(); ctx.moveTo(-56, -30); ctx.lineTo(0, 10 + flap * 0.4); ctx.lineTo(56, -30); ctx.closePath(); ctx.fill();   // gueule ouverte
+      ctx.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-40 + i * 18, -30); ctx.lineTo(-34 + i * 18, -22); ctx.lineTo(-28 + i * 18, -30); ctx.fill(); }   // petites dents
+      ctx.fillStyle = '#F4EEE2'; ctx.strokeStyle = '#B8A88E';   // le rabat qui claque
+      ctx.beginPath(); ctx.moveTo(-64, -34); ctx.lineTo(0, 6 - flap); ctx.lineTo(64, -34); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = dying ? '#555' : C.rose; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 18, -18 - flap * 0.6, 5, 0, T); ctx.fill(); }   // yeux
+      const n = dying ? '0' : ['1 842 000', '3 600 000', '9 999 999+'][ph - 1];   // le compteur
+      ctx.fillStyle = dying ? '#3DDC84' : '#E03030'; rr(16, -58, 68, 20, 10); ctx.fill();
+      api.txt(n, 50, -48, 9, '#fff', { stroke: false });
+      api.txt('RE: RE: RE: TR: Merci à tous', 0, 46, 7, '#7C6E5A', { stroke: false });
+      if (dying) api.emoji('📭', -40, -48, 20);
     },
     says: ['Merci à tous ! Merci à vous !', 'Je mets tout le monde en copie.', 'Qui a retiré mon nom de la liste ?', 'Vous pouvez rappeler le message ?', 'Re: Re: Re: Re: Re: Re: Re:', 'Ma boîte est pleine, mais mon cœur aussi.', 'Je réponds à tous. À TOUS.', 'Merci de ne pas répondre à ce message.'],
     phaseLines: [null, ['PHASE 2', 'Copie cachée activée', 'Je rajoute la direction en copie !'], ['PHASE 3', 'Boîte pleine à 100 %', 'PLUS PERSONNE NE PEUT ÉCRIRE !']],
