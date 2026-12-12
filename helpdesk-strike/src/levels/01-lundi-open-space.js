@@ -11,8 +11,10 @@ HDS.registerLevel({
   },
   // Ennemis : ce niveau utilise ceux de base (stagiaire, compta, manager, accueil, urgent, commercial)
   bg: {
-    plan: [['i', 'i'], ['m', 'i'], ['i', 'c'], ['s', 'i'], ['i', 'p'], ['i', 'm']],
-    signs: [['SORTIE →', 120], ['HELPDESK ↑', 600, '#CC3366'], ['ICI ON REDÉMARRE', 1080]],
+    // le site vu comme le plan d'évacuation affiché dans les couloirs (drawEvacPlan dans engine.html), « VOUS ÊTES ICI » sur le service informatique
+    floorType: 'evac',
+    plan: [['_', '_'], ['_', '_'], ['_', '_'], ['_', '_'], ['_', '_'], ['_', '_']],
+    signs: [],
   },
   music: {   // « funk du lundi matin » (original) : basse slappée en doubles croches, claps, charleston ouvert, accords de 9e
     bpm: 108, swing: 0.12,
