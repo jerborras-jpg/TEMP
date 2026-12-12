@@ -196,6 +196,45 @@ HDS.registerLevel({
     intro: ['LE CIRCUIT DE VALIDATION', 'Délai de traitement : variable'],
     firstSay: 'Formulaire reçu. Il manque une signature.',
     hp: 500,
+    y: 170,
+    hit: { w: 86, top: 84, bottom: 72 },
+    turrets: [[-72, 52], [72, 52]],
+    mouthY: 40,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, TAU = api.TAU, rr = api.rr, C = api.C;
+      const T = (s, x, y, sz, col, w = 800) => { ctx.font = `${w} ${sz}px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+      const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; ctx.fillStyle = `rgba(80,80,92,${0.38 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * 12 * k, y - k * 50, 6 + k * 13, 0, TAU); ctx.fill(); } };
+      const eyes = (x, y, r, col) => { const ex = Math.max(-r * 0.4, Math.min(r * 0.4, (api.player.x - b.x) / 60)); for (const sd of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.25, y, r, r * 1.1, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,20,40,.6)'; ctx.lineWidth = 2; ctx.stroke(); if (dying) { T('×', x + sd * r * 1.25, y + 1, r * 1.5, '#333'); continue; } ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.52, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.26, 0, TAU); ctx.fill(); if (ph === 3) { ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + sd * r * 2.1, y - r * 1.3); ctx.lineTo(x + sd * r * 0.5, y - r * 0.8); ctx.stroke(); } } };
+      ctx.fillStyle = 'rgba(30,20,30,.2)'; ctx.beginPath(); ctx.ellipse(6, 96, 86, 12, 0, 0, TAU); ctx.fill();
+      // un parapheur géant qu'un tampon frappe sans relâche
+      const open = dying ? 0.4 : 0.15 + Math.max(0, Math.sin(t * 1.5)) * 0.1;
+      ctx.save(); ctx.translate(0, Math.sin(t * 2.2) * 2);
+      const cover = dying ? '#6E6876' : ph === 3 ? '#A0203F' : C.prune;
+      // pages qui dépassent
+      ctx.fillStyle = '#F4F1E6'; rr(-76, -50, 152, 118, 4); ctx.fill();
+      const tabs = ['#FBC303', '#3DDC84', '#2F6FE0', '#CC3366', '#F49AC0'];
+      for (let i = 0; i < 5; i++) { ctx.fillStyle = tabs[i]; rr(78, -42 + i * 22, 12, 16, 3); ctx.fill(); }
+      // la couverture
+      ctx.fillStyle = cover; rr(-82, -56, 160, 124, 6); ctx.fill();
+      ctx.strokeStyle = C.jaune; ctx.lineWidth = 2; ctx.strokeRect(-74, -48, 144, 108);
+      for (const [cx, cy] of [[-82, -56], [78, -56], [-82, 68], [78, 68]]) { ctx.fillStyle = C.jaune; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + (cx < 0 ? 14 : -14), cy); ctx.lineTo(cx, cy + (cy < 0 ? 14 : -14)); ctx.fill(); }
+      ctx.fillStyle = '#F4F1E6'; rr(-46, -42, 92, 20, 3); ctx.fill(); T('PARAPHEUR · À SIGNER', 0, -32, 8, cover);
+      eyes(0, -4, 10, ph === 3 ? '#E03030' : '#6E2754');
+      ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-14, 20); ctx.lineTo(14, 20); ctx.stroke();   // bouche pincée
+      // les tampons déjà donnés
+      const stamps = dying ? [['VALIDÉ ✔', '#1E9E57']] : [['EN ATTENTE', '#E0A020'], ['REFUSÉ', '#D23B3B'], ['DÉFAVORABLE', '#D23B3B']].slice(0, ph);
+      stamps.forEach(([s, col], i) => { ctx.save(); ctx.translate(-30 + i * 34, 44 - (i % 2) * 6); ctx.rotate(-0.2 + i * 0.18); ctx.strokeStyle = col; ctx.lineWidth = 2; rr(-30, -9, 60, 18, 3); ctx.stroke(); T(s, 0, 0, 8, col); ctx.restore(); });
+      // le grand tampon qui frappe (au-dessus)
+      const hit = (t * (ph === 3 ? 3 : 1.8)) % 1, down = hit < 0.25 ? hit / 0.25 : hit < 0.4 ? 1 : 1 - (hit - 0.4) / 0.6;
+      const sy = -96 + down * 22;
+      ctx.fillStyle = '#5A3A26'; rr(36, sy - 22, 16, 22, 4); ctx.fill(); ctx.beginPath(); ctx.arc(44, sy - 26, 10, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#2B2F36'; rr(26, sy, 36, 10, 2); ctx.fill();
+      if (down === 1 && !dying) api.emoji('💥', 44, -60, 16);
+      // les deux petits tampons-canons
+      for (const sd of [-1, 1]) { ctx.fillStyle = '#5A3A26'; rr(sd * 72 - 5, 34, 10, 12, 3); ctx.fill(); ctx.fillStyle = C.rose; rr(sd * 72 - 11, 46, 22, 10, 2); ctx.fill(); }
+      ctx.restore();
+      if (ph === 3 && !dying) smoke(-60, -64, 3);
+    },
     look: { body: '#973A73', trim: '#FBC303', seat: '#CC3366', seatLine: '#6E2754', turret: '🖍️', turretBg: '#CC3366', props: ['📁', '✍️'], tie: '#FBC303',
       heads: ['🧐', '😑', '🤬'], dead: '✅',
       screen: ['VISA 3/7', 'À REVOIR', 'REFUSÉ'], screenBg: ['#fff', '#FFF4CF', '#CC3366'], screenFg: ['#973A73', '#973A73', '#fff'] },

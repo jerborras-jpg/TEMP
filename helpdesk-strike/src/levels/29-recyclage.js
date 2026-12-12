@@ -190,6 +190,44 @@ HDS.registerLevel({
     intro: ['LE SERVEUR DU FOND', 'En service depuis 1997 · fonction : inconnue'],
     firstSay: 'Uptime : 9 862 jours. Ne touchez à rien.',
     hp: 560,
+    y: 175,
+    hit: { w: 88, top: 84, bottom: 70 },
+    turrets: [[-54, 20], [54, 20]],
+    mouthY: 30,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, TAU = api.TAU, rr = api.rr, C = api.C;
+      const T = (s, x, y, sz, col, w = 800) => { ctx.font = `${w} ${sz}px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+      const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; ctx.fillStyle = `rgba(80,80,92,${0.38 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * 12 * k, y - k * 50, 6 + k * 13, 0, TAU); ctx.fill(); } };
+      const eyes = (x, y, r, col) => { const ex = Math.max(-r * 0.4, Math.min(r * 0.4, (api.player.x - b.x) / 60)); for (const sd of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.25, y, r, r * 1.1, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,20,40,.6)'; ctx.lineWidth = 2; ctx.stroke(); if (dying) { T('×', x + sd * r * 1.25, y + 1, r * 1.5, '#333'); continue; } ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.52, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.26, 0, TAU); ctx.fill(); if (ph === 3) { ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + sd * r * 2.1, y - r * 1.3); ctx.lineTo(x + sd * r * 0.5, y - r * 0.8); ctx.stroke(); } } };
+      ctx.fillStyle = 'rgba(30,20,30,.2)'; ctx.beginPath(); ctx.ellipse(6, 96, 86, 12, 0, 0, TAU); ctx.fill();
+      // un vieux serveur beige couvert de poussière, son petit écran cathodique posé dessus
+      const rattle = ph === 3 && !dying ? Math.sin(t * 45) * 1.8 : 0;
+      ctx.save(); ctx.translate(rattle, Math.sin(t * 1.8) * 1.5);
+      const beige = dying ? '#A9A397' : ph === 3 ? '#C9A78F' : '#D6CDB5';
+      // l'écran cathodique (dessus)
+      ctx.fillStyle = '#CFC6AE'; rr(-34, -86, 68, 50, 6); ctx.fill(); ctx.strokeStyle = 'rgba(80,70,50,.4)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = dying ? '#222' : '#0E2A17'; rr(-27, -80, 54, 36, 6); ctx.fill();
+      if (!dying) { T(ph === 3 ? 'SURCHAUFFE' : 'UPTIME', 0, -70, 8, ph === 3 ? '#FF6B5A' : '#7DFF9B', 400); T(ph === 3 ? '!!!' : '9862 J', 0, -56, 9, ph === 3 ? '#FF6B5A' : '#7DFF9B', 400); if (Math.floor(t * 3) % 2) { ctx.fillStyle = '#7DFF9B'; ctx.fillRect(14, -52, 5, 2); } }
+      ctx.fillStyle = '#B9B09A'; ctx.fillRect(-12, -36, 24, 6);
+      // le boîtier
+      ctx.fillStyle = beige; rr(-86, -30, 172, 96, 6); ctx.fill(); ctx.strokeStyle = 'rgba(80,70,50,.45)'; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-82, -26, 164, 4);
+      // la poussière
+      ctx.fillStyle = 'rgba(120,110,95,.35)'; for (let i = 0; i < 40; i++) { const x = -82 + ((i * 53) % 164), y = -28 + ((i * 29) % 90); ctx.fillRect(x, y, 2, 2); }
+      ctx.fillStyle = 'rgba(160,150,135,.4)'; rr(-86, -30, 172, 8, 4); ctx.fill();
+      // toile d'araignée dans le coin
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(-86, -30); ctx.lineTo(-86 + 26 * Math.cos(k * 0.5), -30 + 26 * Math.sin(k * 0.5)); ctx.stroke(); } for (let r = 8; r <= 24; r += 8) { ctx.beginPath(); ctx.arc(-86, -30, r, 0, Math.PI / 2); ctx.stroke(); }
+      // les deux lecteurs de disquette (canons)
+      for (const sd of [-1, 1]) { ctx.fillStyle = '#BDB49D'; rr(sd * 54 - 26, 12, 52, 16, 2); ctx.fill(); ctx.fillStyle = '#2B2F36'; ctx.fillRect(sd * 54 - 20, 18, 40, 3); ctx.fillStyle = (Math.floor(t * 4 + sd) % 2 && !dying) ? '#3DDC84' : '#4A4F44'; ctx.fillRect(sd * 54 + 16, 24, 4, 2); }
+      // visage : deux voyants pour les yeux, la grille d'aération pour la bouche
+      eyes(0, -6, 8, ph === 3 ? '#E03030' : '#6B7C8F');
+      ctx.fillStyle = 'rgba(60,55,45,.55)'; for (let i = 0; i < 6; i++) ctx.fillRect(-22 + i * 8, 38, 4, 18);
+      ctx.fillStyle = '#fff'; rr(-60, 42, 40, 12, 2); ctx.fill(); T('NE PAS ÉTEINDRE', -40, 48, 6, '#D23B3B');
+      ctx.fillStyle = dying ? '#555' : (Math.floor(t * 9) % 2 ? '#FFB020' : '#5A4A20'); ctx.beginPath(); ctx.arc(70, 50, 3.5, 0, TAU); ctx.fill();   // voyant disque dur
+      if (ph >= 2 && !dying) for (let i = 0; i < 2; i++) { const k = (t * 0.6 + i / 2) % 1; ctx.fillStyle = `rgba(170,160,140,${0.5 * (1 - k)})`; ctx.beginPath(); ctx.arc(-70 + i * 140 + Math.sin(t) * 6, -30 - k * 30, 8 + k * 12, 0, TAU); ctx.fill(); }   // nuages de poussière
+      ctx.restore();
+      if (ph === 3 && !dying) smoke(0, -90, 5);
+    },
     look: { body: '#39424E', trim: '#FBC303', seat: '#6B7C8F', seatLine: '#22282F', turret: '🗄️', turretBg: '#6B7C8F', props: ['📺', '💾'], tie: null,
       heads: ['🤖', '😠', '👾'], dead: '💤',
       screen: ['UPTIME 9862 J', 'ERREUR 0x0042', 'NE PAS ÉTEINDRE'], screenBg: ['#1C4A2A', '#1C4A2A', '#CC3366'], screenFg: ['#7DFF9B', '#7DFF9B', '#fff'] },

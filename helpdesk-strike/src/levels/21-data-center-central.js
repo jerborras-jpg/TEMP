@@ -279,76 +279,71 @@ HDS.registerLevel({
     intro: ['LE BUG ORIGINEL', 'Version 0.0.1 · ligne 1 · le premier de tous'],
     firstSay: 'Compilation… erreur. Encore.',
     hp: 1000,
-    y: 150,
-    hit: { w: 105, top: 78, bottom: 95 },
-    turrets: [[-62, 62], [62, 62]],
-    mouthY: 72,
+    y: 160,
+    hit: { w: 88, top: 84, bottom: 80 },
+    turrets: [[-58, 34], [58, 34]],
+    mouthY: 46,
     draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr, TAU = api.TAU;
-      const glitch = !dying && ph >= 2 && Math.floor(t * 9) % 5 === 0;
-      // écran bleu général : voile bleu plein écran
-      if (b.mem.bsod && t < b.mem.bsod && !dying) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, TAU = api.TAU, rr = api.rr, C = api.C;
+      const T = (s, x, y, sz, col, w = 800) => { ctx.font = `${w} ${sz}px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+      const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; ctx.fillStyle = `rgba(80,80,92,${0.38 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * 12 * k, y - k * 50, 6 + k * 13, 0, TAU); ctx.fill(); } };
+      const eyes = (x, y, r, col) => { const ex = Math.max(-r * 0.4, Math.min(r * 0.4, (api.player.x - b.x) / 60)); for (const sd of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.25, y, r, r * 1.1, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,20,40,.6)'; ctx.lineWidth = 2; ctx.stroke(); if (dying) { T('×', x + sd * r * 1.25, y + 1, r * 1.5, '#333'); continue; } ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.52, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.26, 0, TAU); ctx.fill(); if (ph === 3) { ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + sd * r * 2.1, y - r * 1.3); ctx.lineTo(x + sd * r * 0.5, y - r * 0.8); ctx.stroke(); } } };
+      ctx.fillStyle = 'rgba(30,20,30,.2)'; ctx.beginPath(); ctx.ellipse(6, 96, 86, 12, 0, 0, TAU); ctx.fill();
+      // le Bug originel : un insecte de code, plus ramassé, néon, qui se dédouble en glitchant et finit en écran bleu
+      if (b.mem.bsod && t < b.mem.bsod && !dying) {   // écran bleu général : voile bleu plein écran
         const k = Math.min(1, (b.mem.bsod - t) / 0.8);
         ctx.save(); ctx.globalAlpha = 0.16 * k; ctx.fillStyle = '#1E5BD6'; ctx.fillRect(-b.x, -b.y, 480, api.H);
-        ctx.globalAlpha = 0.5 * k; ctx.fillStyle = '#fff'; ctx.font = `800 70px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.fillText(':(', 0, 300);
-        ctx.font = `800 13px ${api.F_UI}`; ctx.fillText('VOTRE SYSTÈME A RENCONTRÉ UN PROBLÈME', 0, 340); ctx.restore();
+        ctx.globalAlpha = 0.5 * k; ctx.fillStyle = '#fff'; ctx.font = `800 70px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.fillText(':(', 0, 300 - b.y + 150);
+        ctx.font = `800 13px ${api.F_UI}`; ctx.fillText('VOTRE SYSTÈME A RENCONTRÉ UN PROBLÈME', 0, 340 - b.y + 150); ctx.restore();
       }
-      ctx.fillStyle = 'rgba(51,51,51,.15)'; ctx.beginPath(); ctx.ellipse(10, 120, 105, 12, 0, 0, TAU); ctx.fill();
-      const body = (ox, col, alpha) => {
+      const glitch = !dying && ph >= 2 && Math.floor(t * 9) % 5 === 0;
+      const col = dying ? '#555' : ph === 3 ? '#3A1030' : ph === 2 ? '#241848' : '#2B2B52', neon = dying ? '#aaa' : ph === 3 ? '#FF3B6B' : '#00E5FF';
+      const body = (ox, c, alpha) => {
         ctx.save(); ctx.translate(ox, 0); ctx.globalAlpha = alpha;
-        // pattes
-        ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) {
-          const w = Math.sin(t * (ph === 3 ? 9 : 5) + i * 1.3 + (sd > 0 ? 1.2 : 0)) * 8;
-          const by = 18 + i * 26;
-          ctx.beginPath(); ctx.moveTo(sd * 42, by); ctx.lineTo(sd * (84 + i * 6), by - 22 + w); ctx.lineTo(sd * (104 - i * 8), by + 36 + w * 0.5); ctx.stroke();
+        ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) {   // pattes
+          const w = Math.sin(t * (ph === 3 ? 9 : 5) + i * 1.3 + (sd > 0 ? 1.2 : 0)) * 6, by = 4 + i * 20;
+          ctx.beginPath(); ctx.moveTo(sd * 34, by); ctx.lineTo(sd * (62 + i * 4), by - 16 + w); ctx.lineTo(sd * (80 - i * 6), by + 26 + w * 0.5); ctx.stroke();
         }
-        // antennes
-        for (const sd of [-1, 1]) { ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sd * 14, -62); ctx.quadraticCurveTo(sd * 46, -104 + Math.sin(t * 3 + sd) * 8, sd * 70, -92 + Math.cos(t * 4) * 8); ctx.stroke(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(sd * 70, -92 + Math.cos(t * 4) * 8, 6, 0, TAU); ctx.fill(); }
+        for (const sd of [-1, 1]) { ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(sd * 10, -58); ctx.quadraticCurveTo(sd * 34, -84 + Math.sin(t * 3 + sd) * 6, sd * 52, -76 + Math.cos(t * 4) * 6); ctx.stroke(); }   // antennes
         ctx.lineCap = 'butt';
-        // abdomen
-        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 72, 54, 46, 0, 0, TAU); ctx.fill();
-        // thorax
-        ctx.beginPath(); ctx.ellipse(0, 14, 48, 36, 0, 0, TAU); ctx.fill();
-        // tête
-        ctx.beginPath(); ctx.ellipse(0, -42, 38, 30, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = c;
+        ctx.beginPath(); ctx.ellipse(0, 48, 42, 34, 0, 0, TAU); ctx.fill();   // abdomen
+        ctx.beginPath(); ctx.ellipse(0, 2, 38, 28, 0, 0, TAU); ctx.fill();    // thorax
+        ctx.beginPath(); ctx.ellipse(0, -40, 30, 24, 0, 0, TAU); ctx.fill();  // tête
         ctx.restore();
       };
-      if (glitch) { body(-9, '#00E5FF', 0.55); body(9, '#FF3DCB', 0.55); }
-      body(0, dying ? '#555' : ph === 3 ? '#3A1030' : ph === 2 ? '#241848' : '#2B2B52', 1);
-      // contour néon
-      ctx.strokeStyle = dying ? '#aaa' : ph === 3 ? '#FF3B6B' : '#00E5FF'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 72, 54, 46, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, 14, 48, 36, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(0, -42, 38, 30, 0, 0, TAU); ctx.stroke();
-      // texte de code sur le corps
-      ctx.font = `700 9px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const code = ['if (x = 1) {', 'while(true){', 'NULL->next', 'goto 10;', '}} //?', 'int i = "a";', '0x00DEAD', 'return;'];
-      for (let r = 0; r < 4; r++) { ctx.fillStyle = r % 2 ? '#3DDC84' : '#7FE9FF'; ctx.globalAlpha = 0.85; ctx.fillText(code[(r * 2 + Math.floor(t * (ph + 1) * 0.7)) % 8], 0, 2 + r * 12); }
-      ctx.globalAlpha = 1;
-      // ventre : écran bleu (phases 2-3)
-      if (ph >= 2 || dying) {
-        ctx.fillStyle = dying ? '#FBC303' : '#1E5BD6'; rr(-32, 56, 64, 38, 5); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = `800 22px ${api.F_UI}`; ctx.fillText(dying ? ';' : ':(', -8, 72);
-        ctx.font = `700 7px ${api.F_UI}`; ctx.fillText(dying ? 'point-virgule' : 'ERR 0x0001', 0, 86);
-      } else { ctx.fillStyle = '#3DDC84'; ctx.font = `800 12px ${api.F_UI}`; ctx.fillText('v0.0.1', 0, 80); }
-      // yeux
-      const ex = Math.max(-4, Math.min(4, (api.player.x - b.x) / 50));
-      for (const sd of [-1, 1]) {
-        ctx.fillStyle = dying ? '#ccc' : '#fff'; ctx.beginPath(); ctx.ellipse(sd * 17, -46, 13, 15, 0, 0, TAU); ctx.fill();
-        if (dying) { ctx.fillStyle = '#333'; ctx.font = `800 16px ${api.F_UI}`; ctx.fillText('×', sd * 17, -45); }
-        else { ctx.fillStyle = ph === 3 ? '#FF2D55' : ph === 2 ? '#FFB020' : '#00B7D5'; ctx.beginPath(); ctx.arc(sd * 17 + ex, -44, 7, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sd * 17 + ex, -44, 3, 0, TAU); ctx.fill(); }
-      }
-      // mâchoires
-      ctx.fillStyle = '#FF3DCB'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 8, -20); ctx.lineTo(sd * 22, -8 + Math.sin(t * 6) * 3); ctx.lineTo(sd * 15, -20); ctx.fill(); }
+      if (glitch) { body(-8, '#00E5FF', 0.55); body(8, '#FF3DCB', 0.55); }
+      body(0, col, 1);
+      ctx.strokeStyle = neon; ctx.lineWidth = 2.5;
+      for (const [y, rx, ry] of [[48, 42, 34], [2, 38, 28], [-40, 30, 24]]) { ctx.beginPath(); ctx.ellipse(0, y, rx, ry, 0, 0, TAU); ctx.stroke(); }
       // ailes de pixels
       if (!dying) for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) {
         const on = (Math.floor(t * 6) + i + (sd > 0 ? 2 : 0)) % 3;
         ctx.fillStyle = on === 0 ? '#00E5FF' : on === 1 ? '#FF3DCB' : '#7C6BFF'; ctx.globalAlpha = 0.8;
-        ctx.fillRect(sd * (50 + (i % 3) * 14) - 6, -4 - Math.floor(i / 3) * 14 - Math.sin(t * 8) * 3, 12, 12);
+        ctx.fillRect(sd * (40 + (i % 3) * 11) - 5, -14 - Math.floor(i / 3) * 11 - Math.sin(t * 8) * 3, 10, 10);
       }
       ctx.globalAlpha = 1;
-      // fissures (phase 3)
-      if (ph === 3 && !dying) { ctx.strokeStyle = '#FF3B6B'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-30, -10); ctx.lineTo(-8, 8); ctx.lineTo(-24, 26); ctx.moveTo(30, 40); ctx.lineTo(10, 54); ctx.lineTo(26, 66); ctx.stroke(); }
-      if (glitch) { ctx.fillStyle = 'rgba(0,229,255,.5)'; ctx.fillRect(-100, -20 + (t * 70) % 120, 200, 6); }
+      // le code qui défile sur le thorax
+      const code = ['if (x = 1) {', 'while(true){', 'NULL->next', 'goto 10;', '}} //?', 'int i = "a";', '0x00DEAD', 'return;'];
+      for (let r = 0; r < 3; r++) { ctx.globalAlpha = 0.85; T(code[(r * 2 + Math.floor(t * (ph + 1) * 0.7)) % 8], 0, -10 + r * 10, 7, r % 2 ? '#3DDC84' : '#7FE9FF', 700); }
+      ctx.globalAlpha = 1;
+      // ventre : version, puis écran bleu
+      if (ph >= 2 || dying) { ctx.fillStyle = dying ? '#FBC303' : '#1E5BD6'; rr(-26, 34, 52, 30, 5); ctx.fill(); T(dying ? ';' : ':(', -8, 47, 16, '#fff'); T(dying ? 'point-virgule' : 'ERR 0x0001', 0, 58, 6, '#fff', 700); }
+      else T('v0.0.1', 0, 50, 10, '#3DDC84');
+      // yeux qui suivent l'avion
+      const ex = Math.max(-3, Math.min(3, (api.player.x - b.x) / 50));
+      for (const sd of [-1, 1]) {
+        ctx.fillStyle = dying ? '#ccc' : '#fff'; ctx.beginPath(); ctx.ellipse(sd * 13, -43, 10, 12, 0, 0, TAU); ctx.fill();
+        if (dying) { T('×', sd * 13, -42, 13, '#333'); continue; }
+        ctx.fillStyle = ph === 3 ? '#FF2D55' : ph === 2 ? '#FFB020' : '#00B7D5'; ctx.beginPath(); ctx.arc(sd * 13 + ex, -41, 5.5, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(sd * 13 + ex, -41, 2.5, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = '#FF3DCB'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 6, -22); ctx.lineTo(sd * 18, -12 + Math.sin(t * 6) * 3); ctx.lineTo(sd * 12, -22); ctx.fill(); }   // mâchoires
+      // canons : deux nœuds lumineux sous les ailes
+      for (const sd of [-1, 1]) { ctx.fillStyle = neon; ctx.beginPath(); ctx.arc(sd * 58, 34, 7, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sd * 58, 34, 3, 0, TAU); ctx.fill(); }
+      if (ph === 3 && !dying) { ctx.strokeStyle = '#FF3B6B'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-26, -6); ctx.lineTo(-8, 8); ctx.lineTo(-20, 22); ctx.moveTo(26, 30); ctx.lineTo(8, 42); ctx.stroke(); smoke(0, -80, 4); }
+      if (glitch) { ctx.fillStyle = 'rgba(0,229,255,.5)'; ctx.fillRect(-84, -20 + (t * 70) % 100, 168, 5); }
     },
     says: ['Je suis le premier bug. Le tout premier.', 'Tous vos bugs sont mes enfants.', "Ça marche sur ma machine !", 'Avez-vous essayé de m\'éteindre et de me rallumer ?',
       "J'étais déjà là avant le premier ticket.", 'Reproductible ? Jamais. Présent ? Toujours.', 'Je suis dans chaque programme. Ligne 1.', 'Redémarrer ne me fait pas peur.'],

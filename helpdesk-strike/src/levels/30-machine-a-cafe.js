@@ -193,6 +193,50 @@ HDS.registerLevel({
     intro: ['LA MACHINE À CAFÉ CONNECTÉE', 'Firmware 3.2 · Café : en option'],
     firstSay: 'Bienvenue ! Créez un compte pour commander un café.',
     hp: 560,
+    y: 175,
+    hit: { w: 76, top: 84, bottom: 80 },
+    turrets: [[-52, 40], [52, 40]],
+    mouthY: 40,
+    draw(ctx, b, api) {
+      const ph = b.phase, dying = b.dying > 0, t = b.t, TAU = api.TAU, rr = api.rr, C = api.C;
+      const T = (s, x, y, sz, col, w = 800) => { ctx.font = `${w} ${sz}px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+      const smoke = (x, y, n) => { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; ctx.fillStyle = `rgba(80,80,92,${0.38 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.sin(i * 2.1 + t) * 12 * k, y - k * 50, 6 + k * 13, 0, TAU); ctx.fill(); } };
+      const eyes = (x, y, r, col) => { const ex = Math.max(-r * 0.4, Math.min(r * 0.4, (api.player.x - b.x) / 60)); for (const sd of [-1, 1]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + sd * r * 1.25, y, r, r * 1.1, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,20,40,.6)'; ctx.lineWidth = 2; ctx.stroke(); if (dying) { T('×', x + sd * r * 1.25, y + 1, r * 1.5, '#333'); continue; } ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.52, 0, TAU); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + sd * r * 1.25 + ex, y + r * 0.15, r * 0.26, 0, TAU); ctx.fill(); if (ph === 3) { ctx.strokeStyle = '#2A1020'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + sd * r * 2.1, y - r * 1.3); ctx.lineTo(x + sd * r * 0.5, y - r * 0.8); ctx.stroke(); } } };
+      ctx.fillStyle = 'rgba(30,20,30,.2)'; ctx.beginPath(); ctx.ellipse(6, 96, 86, 12, 0, 0, TAU); ctx.fill();
+      // la machine à café « connectée » : écran tactile, buses, gobelet qui se remplit… ou déborde
+      ctx.save(); ctx.translate(0, Math.sin(t * 2) * 2);
+      const body = dying ? '#5A4F49' : ph === 3 ? '#5A2A26' : '#3B2A22';
+      ctx.fillStyle = body; rr(-72, -84, 144, 168, 10); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(-66, -78, 8, 156);
+      // l'écran tactile
+      const red = ph === 3 && !dying;
+      ctx.fillStyle = dying ? '#2E7D4F' : red ? '#B3203A' : '#DDEBFF'; rr(-54, -74, 108, 54, 5); ctx.fill();
+      if (dying) T('Votre café est prêt ✔', 0, -48, 9, '#fff');
+      else {
+        eyes(0, -62, 6, red ? '#fff' : '#2F6FE0');
+        T(ph === 1 ? 'Créez un compte' : ph === 2 ? 'Mise à jour 12 %' : 'ERREUR 404 CAFÉ', 0, -45, 8, red ? '#fff' : '#1C4BA8');
+        if (ph === 2) { ctx.fillStyle = '#B9C8E6'; ctx.fillRect(-32, -34, 64, 5); ctx.fillStyle = '#2F6FE0'; ctx.fillRect(-32, -34, 8 + (t * 4) % 10, 5); }
+        // Wi-Fi qui clignote
+        if (Math.floor(t * 2) % 2) { ctx.strokeStyle = red ? '#fff' : '#2F6FE0'; ctx.lineWidth = 1.5; for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(42, -32, k * 3.5, -Math.PI * 0.75, -Math.PI * 0.25); ctx.stroke(); } }
+      }
+      // boutons
+      [['☕', 0], ['🥛', 1], ['🍫', 2]].forEach(([e, i]) => { ctx.fillStyle = '#6B5045'; ctx.beginPath(); ctx.arc(-34 + i * 34, -6, 10, 0, TAU); ctx.fill(); api.emoji(e, -34 + i * 34, -6, 12); });
+      // la niche, le gobelet et le café qui coule
+      ctx.fillStyle = '#1B120E'; rr(-30, 12, 60, 60, 6); ctx.fill();
+      ctx.fillStyle = '#8A8F99'; rr(-10, 12, 20, 8, 2); ctx.fill();
+      if (!dying) { ctx.fillStyle = '#6B3E26'; ctx.fillRect(-2, 20, 4, 30 + Math.sin(t * 20) * 2); }
+      ctx.fillStyle = '#F4F1E6'; ctx.beginPath(); ctx.moveTo(-13, 46); ctx.lineTo(13, 46); ctx.lineTo(10, 70); ctx.lineTo(-10, 70); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#6B3E26'; ctx.fillRect(-12, 48, 24, 4);
+      if (red) { ctx.fillStyle = '#6B3E26'; ctx.beginPath(); ctx.ellipse(0, 76, 30, 6, 0, 0, TAU); ctx.fill(); }   // ça déborde
+      ctx.fillStyle = '#8A8F99'; ctx.fillRect(-30, 72, 60, 6);
+      // les deux buses (canons), avec de la vapeur
+      for (const sd of [-1, 1]) {
+        ctx.fillStyle = '#8A8F99'; rr(sd * 52 - 7, 22, 14, 18, 3); ctx.fill(); ctx.fillStyle = '#2B2F36'; ctx.fillRect(sd * 52 - 3, 38, 6, 6);
+        if (ph >= 2 && !dying) for (let i = 0; i < 3; i++) { const k = (t * 1.2 + i / 3) % 1; ctx.fillStyle = `rgba(255,255,255,${0.55 * (1 - k)})`; ctx.beginPath(); ctx.arc(sd * (52 + k * 10), 20 - k * 40, 4 + k * 8, 0, TAU); ctx.fill(); }
+      }
+      ctx.restore();
+      if (red) smoke(-50, -88, 4);
+    },
     look: { body: '#3B2A22', trim: '#FBC303', seat: '#6B5045', seatLine: '#22170F', turret: '☕', turretBg: '#CC3366', props: ['🥤', '🟤'], tie: null,
       heads: ['☕', '😤', '🤬'], dead: '😌',
       screen: ['MISE À JOUR 12 %', 'DÉTARTRAGE', 'CAFÉ : REFUSÉ'], screenBg: ['#B8E0A8', '#B8E0A8', '#CC3366'], screenFg: ['#1F3A16', '#1F3A16', '#fff'] },
