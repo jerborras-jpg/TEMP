@@ -860,7 +860,7 @@ function buildBg(def) {
   // the furniture is drawn on its own transparent layer, raised in perspective by drawBackground (relief)
   const [cProps, gProps] = mk();
   g = gProps;
-  const em = (ch, x, y, s) => { g.font = s + 'px ' + EMO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y); };
+  const em = (ch, x, y, s) => { g.save(); g.globalAlpha = 1; g.fillStyle = '#000'; g.font = s + 'px ' + EMO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y); g.restore(); };   // opaque whatever was filled before
   const label = (s, x, y, col = C.prune, size = 9) => { g.font = `800 ${size}px ${F_UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); };
 
   // ---- realistic office kit (seen from above): flat room floors on the floor layer, walls and furniture on the
@@ -924,6 +924,10 @@ function buildBg(def) {
     }
     return { x: x0, y: y0, w, h: hh };
   }
+  function floorLabel(s, x, y, col = C.prune, size = 9) {   // legend painted on the flat floor (stays sharp: not raised by the relief)
+    F.save(); F.font = `800 ${size}px ${F_UI}`; F.textAlign = 'center'; F.textBaseline = 'middle';
+    F.lineWidth = 3; F.strokeStyle = 'rgba(255,255,255,.75)'; F.strokeText(s, x, y); F.fillStyle = col; F.fillText(s, x, y); F.restore();
+  }
   function chair(x, y, a = 0, col = '#3A3F4A') {      // office chair: 5-star base, seat, backrest
     P.save(); P.translate(x, y); P.rotate(a);
     P.strokeStyle = '#2A2D33'; P.lineWidth = 2; P.beginPath(); for (let k = 0; k < 5; k++) { const b = k * TAU / 5; P.moveTo(0, 0); P.lineTo(Math.cos(b) * 11, Math.sin(b) * 11); } P.stroke();
@@ -983,14 +987,14 @@ function buildBg(def) {
     for (let i = 0; i < 4; i++) { chair(x + 34, y + 78 + i * 28, Math.PI / 2); chair(x + 142, y + 78 + i * 28, -Math.PI / 2); }   // facing the table
     em('☕', x + 74, y + 96, 14); em('💻', x + 100, y + 128, 16); em('🥐', x + 86, y + 156, 14);
     P.fillStyle = '#F4F4F6'; P.fillRect(x + 50, y + 18, 76, 5);   // whiteboard on the wall
-    label('« 5 min » (depuis 9h)', x + 88, y + 34, C.rose, 9);
+    floorLabel('« 5 min » (depuis 9h)', x + 88, y + 34, C.rose, 9);
     plant(x + 26, y + 194, 0.9);
   }
   function serverRoom(x, y) {
     room(x, y, { floor: 'tech', name: 'SALLE SERVEUR', col: '#2F6FE0', windows: false });
     for (let i = 0; i < 4; i++) rack(x + 18 + i * 38, y + 46, 28, 116);
-    label('NE PAS DÉBRANCHER POUR', x + 88, y + 180, C.rose, 8);
-    label('CHARGER SON TÉLÉPHONE', x + 88, y + 192, C.rose, 8);
+    floorLabel('NE PAS DÉBRANCHER POUR', x + 88, y + 180, C.rose, 8);
+    floorLabel('CHARGER SON TÉLÉPHONE', x + 88, y + 192, C.rose, 8);
   }
   function coffee(x, y) {   // coffee corner: counter with the machine, a high table, a plant, a desk
     roomFloor(x + 2, y + 10, 120, 110, 'tile');
@@ -999,8 +1003,8 @@ function buildBg(def) {
     P.fillStyle = C.prune; rr(x + 22, y + 16, 34, 26, 4, P); P.fill(); P.fillStyle = '#2B2F36'; P.fillRect(x + 28, y + 22, 22, 8);   // machine
     em('☕', x + 70, y + 30, 16);
     table(x + 62, y + 84, 34, 34, 'oval', '#E6E2DA');
-    label('MACHINE À CAFÉ', x + 62, y + 124, C.prune, 9);
-    label('(service critique)', x + 62, y + 136, C.rose, 8);
+    floorLabel('MACHINE À CAFÉ', x + 62, y + 124, C.prune, 9);
+    floorLabel('(service critique)', x + 62, y + 136, C.rose, 8);
     plant(x + 146, y + 40, 1.2);
     desk(x + 90, y + 160, false);
   }
@@ -1015,7 +1019,7 @@ function buildBg(def) {
   }
   const plan = def.plan || [['i', 'i'], ['m', 'i'], ['i', 'c'], ['s', 'i'], ['i', 'p'], ['i', 'm']];
   const h = { g, R, C, TAU, em, label, desk, island, meeting, serverRoom, coffee, printer, rr: (x, y, w, hh, r) => rr(x, y, w, hh, r, g), F_UI, F_TITLE, F_FUN,
-    room, roomFloor, chair, plant, cabinet, table, rack, floorG: F };
+    room, roomFloor, chair, plant, cabinet, table, rack, floorLabel, floorG: F };
   const fns = Object.assign({ i: island, m: meeting, s: serverRoom, c: coffee, p: printer, _: () => {} }, def.props || {});
   plan.forEach((row, b) => {
     for (let k = 0; k < 2; k++) {
