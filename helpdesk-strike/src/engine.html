@@ -980,7 +980,7 @@ function buildBg(def) {
   function meeting(x, y) {
     room(x, y, { floor: 'carpet', name: 'SALLE DE RÉUNION', col: C.prune });
     table(x + 88, y + 118, 84, 120, 'oval');
-    for (let i = 0; i < 4; i++) { chair(x + 34, y + 78 + i * 28, -Math.PI / 2); chair(x + 142, y + 78 + i * 28, Math.PI / 2); }
+    for (let i = 0; i < 4; i++) { chair(x + 34, y + 78 + i * 28, Math.PI / 2); chair(x + 142, y + 78 + i * 28, -Math.PI / 2); }   // facing the table
     em('☕', x + 74, y + 96, 14); em('💻', x + 100, y + 128, 16); em('🥐', x + 86, y + 156, 14);
     P.fillStyle = '#F4F4F6'; P.fillRect(x + 50, y + 18, 76, 5);   // whiteboard on the wall
     label('« 5 min » (depuis 9h)', x + 88, y + 34, C.rose, 9);
