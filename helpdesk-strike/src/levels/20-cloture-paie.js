@@ -40,6 +40,11 @@ function recalcul(b, api) {
   api.bossSay('RECALCUL AUTOMATIQUE !');
   return 2.8;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 20,
   name: 'Vendredi 18h : la clôture de la paie',
@@ -58,14 +63,13 @@ HDS.registerLevel({
     plan: [['tableur', 'calculs'], ['i', 'erp'], ['bdd', 'bulletins'], ['calculs', 'i'], ['erp', 'tableur'], ['bulletins', 'bdd']],
     props: {
       tableur(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#1F7A4D'; h.rr(x, y + 10, 176, 22, 10); g.fill(); g.fillRect(x, y + 22, 176, 10);
-        h.label('PAIE_DÉCEMBRE_FINAL_v27', x + 88, y + 21, '#fff', 9);
-        const cols = 5, rows = 8;
+        h.room(x, y, { floor: 'carpet', name: 'BUREAU PAIE', col: h.C.prune });
+        g.fillStyle = '#2F3350'; h.rr(x + 7, y + 25, 162, 156, 4); g.fill();   // the big screen with THE spreadsheet
+        g.fillStyle = '#1F7A4D'; g.fillRect(x + 10, y + 28, 156, 18);
+        h.label('PAIE_DÉCEMBRE_FINAL_v27', x + 88, y + 37, '#fff', 9);
+        const cols = 5, rows = 6;
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-          const cx = x + 10 + c * 31, cy = y + 40 + r * 20;
+          const cx = x + 11 + c * 31, cy = y + 48 + r * 21;
           const bad = (r * 3 + c * 5) % 11 === 0, bad2 = (r * 7 + c) % 13 === 0;
           g.fillStyle = bad ? '#FFD6DE' : bad2 ? '#FFF0B3' : (r === 0 ? '#E6E1F0' : '#fff');
           g.fillRect(cx, cy, 30, 19); g.strokeStyle = '#D9D2E6'; g.lineWidth = 1; g.strokeRect(cx, cy, 30, 19);
@@ -73,12 +77,12 @@ HDS.registerLevel({
           else if (bad2) h.label('#DIV/0!', cx + 15, cy + 10, '#B07A00', 6);
           else if (r > 0) h.label(String(Math.floor(h.R() * 900 + 100)), cx + 15, cy + 10, '#555', 7);
         }
-        h.label('10 000 lignes (il en manque une)', x + 88, y + 206, h.C.rose, 8);
+        floorLabel(h, '10 000 lignes (il en manque une)', x + 88, y + 194, h.C.rose, 8);
       },
       bdd(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#F4F1FA'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'tech', name: 'BASE PAIE', col: h.C.prune, windows: false });
+        g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(x + 21, y + 35, 138, 144, 4); g.fill(); g.fillStyle = '#2B2840'; h.rr(x + 18, y + 32, 138, 144, 4); g.fill();   // the database server
+        
         for (let i = 0; i < 5; i++) {
           const yy = y + 40 + i * 28;
           g.fillStyle = '#3A3550'; h.rr(x + 22, yy, 132, 24, 4); g.fill();
@@ -86,37 +90,32 @@ HDS.registerLevel({
           g.fillStyle = (i % 3 === 0) ? '#FBC303' : '#3DDC84'; g.beginPath(); g.arc(x + 140, yy + 12, 4, 0, h.TAU); g.fill();
         }
         h.em('🗄️', x + 36, y + 186, 20); h.em('〰️', x + 120, y + 186, 18);
-        h.label('BASE PAIE', x + 88, y + 26, h.C.prune, 11);
-        h.label('« hmmmmmmm… »', x + 88, y + 204, h.C.rose, 8);
+        floorLabel(h, '« hmmmmmmm… »', x + 88, y + 196, h.C.rose, 8);
       },
       calculs(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#FFF9E3'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.jaune; g.lineWidth = 3; g.stroke();
-        h.em('🧮', x + 40, y + 70, 36); h.em('🧮', x + 120, y + 84, 30); h.em('🧾', x + 84, y + 130, 34);
-        h.em('🔢', x + 36, y + 150, 24); h.em('📏', x + 130, y + 150, 20); h.em('✏️', x + 150, y + 112, 18);
+        h.room(x, y, { floor: 'carpet', name: 'SERVICE CALCULS', col: h.C.prune });
+        h.table(x + 88, y + 106, 150, 116, 'rect'); h.chair(x + 30, y + 40, Math.PI); h.chair(x + 146, y + 40, Math.PI);
+        
+        h.em('🧮', x + 44, y + 76, 30); h.em('🧮', x + 120, y + 84, 26); h.em('🧾', x + 84, y + 122, 30);
+        h.em('🔢', x + 40, y + 146, 22); h.em('📏', x + 128, y + 146, 18); h.em('✏️', x + 146, y + 112, 16);
         g.fillStyle = '#fff'; h.rr(x + 20, y + 168, 136, 24, 6); g.fill(); g.strokeStyle = h.C.rose; g.lineWidth = 2; g.stroke();
         h.label('ON REFAIT À LA MAIN ?', x + 88, y + 180, h.C.rose, 9);
-        h.label('SERVICE CALCULS', x + 88, y + 28, h.C.prune, 10);
       },
       erp(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#2F3350'; h.rr(x + 14, y + 36, 148, 104, 8); g.fill();
-        g.fillStyle = '#2F6FE0'; g.fillRect(x + 20, y + 42, 136, 92);
-        h.label('TRAITEMENT EN COURS…', x + 88, y + 62, '#fff', 9);
-        g.fillStyle = 'rgba(255,255,255,.3)'; h.rr(x + 30, y + 80, 108, 12, 6); g.fill();
-        g.fillStyle = '#fff'; h.rr(x + 30, y + 80, 99, 12, 6); g.fill();
-        h.label('97 %  (depuis 11h)', x + 88, y + 110, '#fff', 9);
-        h.em('⏳', x + 88, y + 158, 22);
-        h.label('PROGICIEL DE PAIE', x + 88, y + 26, h.C.prune, 10);
-        h.label('ne pas fermer la fenêtre', x + 88, y + 192, h.C.rose, 8);
+        h.room(x, y, { floor: 'carpet', name: 'PROGICIEL DE PAIE', col: h.C.prune });
+        h.desk(x + 49, y + 150, true);
+        g.fillStyle = '#2F3350'; h.rr(x + 14, y + 26, 148, 104, 6); g.fill();   // wall screen
+        g.fillStyle = '#2F6FE0'; g.fillRect(x + 20, y + 32, 136, 92);
+        h.label('TRAITEMENT EN COURS…', x + 88, y + 52, '#fff', 9);
+        g.fillStyle = 'rgba(255,255,255,.3)'; h.rr(x + 30, y + 70, 108, 12, 6); g.fill();
+        g.fillStyle = '#fff'; h.rr(x + 30, y + 70, 99, 12, 6); g.fill();
+        h.label('97 %  (depuis 11h)', x + 88, y + 100, '#fff', 9);
+        h.em('⏳', x + 150, y + 150, 18);
+        floorLabel(h, 'ne pas fermer la fenêtre', x + 88, y + 140, h.C.rose, 8);
       },
       bulletins(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.1)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'vinyl', name: 'BULLETINS DE PAIE', col: h.C.prune });
+        h.table(x + 80, y + 96, 140, 90, 'rect', '#D7D2C8'); h.cabinet(x + 104, y + 140, 56, 28, '#9AA0A8');
         for (let i = 0; i < 4; i++) {
           g.save(); g.translate(x + 50 + i * 24, y + 90); g.rotate(-0.2 + i * 0.12);
           g.fillStyle = '#fff'; g.fillRect(-22, -34, 44, 64); g.strokeStyle = h.C.prune; g.lineWidth = 1.5; g.strokeRect(-22, -34, 44, 64);
@@ -124,8 +123,7 @@ HDS.registerLevel({
           g.restore();
         }
         h.em('🖨️', x + 130, y + 150, 30); h.em('✉️', x + 40, y + 160, 22);
-        h.label('BULLETINS DE PAIE', x + 88, y + 26, h.C.prune, 10);
-        h.label('(merci les RH !)', x + 88, y + 196, h.C.rose, 9);
+        floorLabel(h, '(merci les RH !)', x + 88, y + 192, h.C.rose, 9);
       },
     },
     signs: [['VERS LA PAIE →', 120, '#2F6FE0'], ['ÉCHÉANCE 18H', 560, '#CC3366'], ['#REF! PAR ICI', 1040]],

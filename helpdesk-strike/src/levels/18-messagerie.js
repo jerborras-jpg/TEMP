@@ -16,6 +16,11 @@ function pieceJointe(b, api) {
   api.SFX.printer();
   return 2.2;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 18,
   name: 'Le serveur de messagerie : boîte pleine',
@@ -33,33 +38,32 @@ HDS.registerLevel({
     plan: [['casiers', 'file'], ['quota', 'casiers'], ['file', 'spam'], ['relais', 'quota'], ['casiers', 'file'], ['spam', 'relais']],
     props: {
       casiers(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 8); g.fill();
-        g.fillStyle = '#E4E8F2'; h.rr(x, y + 10, 176, 200, 8); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'vinyl', name: 'BOÎTES AUX LETTRES', col: h.C.prune });
+        h.table(x + 88, y + 196, 120, 18, 'rect', '#D7D2C8');   // sorting counter
+        g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(x + 9, y + 31, 162, 172, 4); g.fill();
+        g.fillStyle = '#9AA3B2'; h.rr(x + 6, y + 28, 164, 172, 4); g.fill();   // the metal pigeon-hole unit
         for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
-          const bx = x + 10 + c * 40, by = y + 34 + r * 42, full = h.R() < 0.4;
-          g.fillStyle = full ? '#FBE6EF' : '#fff'; h.rr(bx, by, 36, 38, 4); g.fill();
+          const bx = x + 10 + c * 40, by = y + 32 + r * 40, full = h.R() < 0.4;
+          g.fillStyle = full ? '#FBE6EF' : '#fff'; h.rr(bx, by, 36, 36, 4); g.fill();
           g.strokeStyle = full ? h.C.rose : '#B7BED0'; g.lineWidth = 2; g.stroke();
           g.fillStyle = full ? h.C.rose : '#8B93AA'; g.fillRect(bx + 8, by + 6, 20, 3);
           if (full) h.em('✉️', bx + 18, by + 25, 14);
         }
-        h.label('BOÎTES AUX LETTRES', x + 88, y + 24, h.C.prune, 10);
       },
       file(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'vinyl', name: 'FILE D’ATTENTE', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 10, y + 94, 160, 36); g.fillStyle = '#5C6370'; g.fillRect(x + 8, y + 92, 160, 34);   // the conveyor
+        h.cabinet(x + 14, y + 30, 40, 22); h.plant(x + 152, y + 40, 0.9);
         g.fillStyle = '#E9E3F2'; g.fillRect(x + 8, y + 110, 160, 16);
         g.fillStyle = '#C9BEDD'; for (let i = 0; i < 8; i++) g.fillRect(x + 10 + i * 20, y + 126, 8, 4);
         for (let i = 0; i < 6; i++) h.em('✉️', x + 24 + i * 25, y + 104 + (i % 2) * 2, 20);
         h.em('📬', x + 88, y + 62, 30);
-        h.label("FILE D'ATTENTE", x + 88, y + 28, h.C.prune, 11);
-        h.label('1 842 messages en attente', x + 88, y + 160, h.C.rose, 9);
-        h.label('(ils arrivent. lentement.)', x + 88, y + 176, h.C.texte, 8);
+        floorLabel(h, '1 842 messages en attente', x + 88, y + 160, h.C.rose, 9);
+        floorLabel(h, '(ils arrivent. lentement.)', x + 88, y + 176, h.C.texte, 8);
       },
       quota(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
-        h.label('QUOTA DE BOÎTE', x + 88, y + 28, h.C.prune, 11);
+        h.room(x, y, { floor: 'carpet', name: 'QUOTA DE BOÎTE', col: h.C.prune });
+        g.fillStyle = '#F4F4F6'; h.rr(x + 12, y + 32, 152, 146, 4); g.fill();   // the whiteboard
         const rows = [['Compta', 0.98], ['Direction', 0.995], ['Accueil', 0.6], ['Atelier', 0.35]];
         rows.forEach((r, i) => {
           const by = y + 50 + i * 36;
@@ -68,21 +72,21 @@ HDS.registerLevel({
           g.fillStyle = r[1] > 0.9 ? h.C.rose : '#3DDC84'; h.rr(x + 76, by - 2, 88 * r[1], 16, 5); g.fill();
           h.label(Math.round(r[1] * 100) + ' %', x + 120, by + 6, '#fff', 8);
         });
-        h.em('🚫', x + 140, y + 190, 18);
-        h.label('BOÎTE PLEINE', x + 70, y + 190, h.C.rose, 10);
+        h.em('🚫', x + 140, y + 194, 18);
+        floorLabel(h, 'BOÎTE PLEINE', x + 70, y + 194, h.C.rose, 10);
       },
       spam(g, x, y, h) {
-        g.fillStyle = '#FFF8E1'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#D9B84A'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'tile', name: 'COURRIERS INDÉSIRABLES', col: h.C.prune, windows: false });
+        h.cabinet(x + 12, y + 26, 30, 50, '#C9A24A'); h.cabinet(x + 134, y + 26, 30, 50, '#C9A24A');   // full mail bins
+        
         h.em('🗑️', x + 88, y + 90, 46);
         h.em('📰', x + 36, y + 56, 22); h.em('📰', x + 140, y + 62, 22); h.em('📢', x + 52, y + 150, 20); h.em('📰', x + 128, y + 150, 20);
-        h.label('COURRIERS INDÉSIRABLES', x + 88, y + 28, h.C.prune, 10);
-        h.label('« Vous avez gagné un lot ! »', x + 88, y + 184, h.C.rose, 8);
-        h.label('(non)', x + 88, y + 198, h.C.texte, 8);
+        floorLabel(h, '« Vous avez gagné un lot ! »', x + 88, y + 184, h.C.rose, 8);
+        floorLabel(h, '(non)', x + 88, y + 198, h.C.texte, 8);
       },
       relais(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'tech', name: 'SERVEUR RELAIS', col: h.C.prune, windows: false });
+        g.fillStyle = 'rgba(0,0,0,.22)'; h.rr(x + 25, y + 43, 132, 120, 6); g.fill();
         g.fillStyle = '#2B2B3A'; h.rr(x + 22, y + 40, 132, 120, 6); g.fill();
         for (let i = 0; i < 5; i++) {
           g.fillStyle = '#44445A'; g.fillRect(x + 30, y + 48 + i * 22, 116, 16);
@@ -90,8 +94,7 @@ HDS.registerLevel({
           g.fillStyle = h.R() < 0.2 ? '#FF5A5A' : '#3DDC84'; g.fillRect(x + 48, y + 53 + i * 22, 6, 6);
         }
         h.em('📡', x + 130, y + 180, 20);
-        h.label('SERVEUR RELAIS', x + 88, y + 26, h.C.prune, 10);
-        h.label('(il fait de son mieux)', x + 70, y + 196, h.C.rose, 8);
+        floorLabel(h, '(il fait de son mieux)', x + 70, y + 196, h.C.rose, 8);
       },
     },
     signs: [['REÇU ✔', 120], ['À : TOUS', 420, '#CC3366'], ['BOÎTE PLEINE', 760], ['CC : 400', 1060, '#CC3366'], ['SPAM →', 1300]],

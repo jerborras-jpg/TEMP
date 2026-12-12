@@ -21,6 +21,11 @@ function echo(b, api) {
   api.bossSay('Vous m\'entendez ? entendez ? entendez ?');
   return 2.8;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 15,
   name: 'La salle de visio : « Vous m\'entendez ? »',
@@ -37,29 +42,25 @@ HDS.registerLevel({
     plan: [['ecran', 'table'], ['hdmi', 'cam'], ['table', 'micro'], ['cam', 'ecran'], ['micro', 'hdmi'], ['table', 'cam']],
     props: {
       ecran(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#2B2D3A'; h.rr(x, y + 10, 176, 150, 8); g.fill();
+        h.room(x, y, { floor: 'carpet', name: 'ÉCRAN DE LA SALLE', col: h.C.prune });
+        h.table(x + 88, y + 176, 118, 30, 'rect'); for (let i = 0; i < 3; i++) h.chair(x + 48 + i * 40, y + 202, 0);
+        g.fillStyle = '#2B2D3A'; h.rr(x + 8, y + 20, 160, 128, 6); g.fill();   // the big wall screen (video call grid)
         const cols = ['#CC3366', '#2F6FE0', '#3DDC84', '#FBC303', '#973A73', '#FF8A3D'];
         for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
-          g.fillStyle = cols[(r * 3 + c) % 6]; h.rr(x + 8 + c * 55, y + 18 + r * 66, 51, 60, 4); g.fill();
-          h.em(['🙂', '😶', '🥶', '🙋', '🎤', '😴'][(r * 3 + c) % 6], x + 33 + c * 55, y + 48 + r * 66, 24);
+          g.fillStyle = cols[(r * 3 + c) % 6]; h.rr(x + 13 + c * 51, y + 25 + r * 60, 48, 56, 4); g.fill();
+          h.em(['🙂', '😶', '🥶', '🙋', '🎤', '😴'][(r * 3 + c) % 6], x + 37 + c * 51, y + 53 + r * 60, 22);
         }
-        g.fillStyle = '#555B68'; g.fillRect(x + 78, y + 160, 20, 22); h.rr(x + 54, y + 180, 68, 8, 3); g.fill();
-        h.label('ÉCRAN DE LA SALLE', x + 88, y + 202, h.C.prune, 9);
       },
       table(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#D5CBE3'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#C9A77C'; h.rr(x + 14, y + 60, 148, 90, 22); g.fill();
-        g.strokeStyle = '#8B6B45'; g.lineWidth = 3; g.stroke();
-        for (let i = 0; i < 6; i++) { g.fillStyle = '#973A73'; h.rr(x + 22 + (i % 3) * 52, y + (i < 3 ? 36 : 158), 34, 22, 6); g.fill(); }
+        h.room(x, y, { floor: 'carpet', name: 'SALLE JUPITER', col: h.C.prune });
+        for (let i = 0; i < 6; i++) h.chair(x + 38 + (i % 3) * 50, y + (i < 3 ? 50 : 162), i < 3 ? Math.PI : 0, '#973A73');
+        h.table(x + 88, y + 106, 140, 84, 'rect', '#C9A77C');
         h.em('☕', x + 50, y + 100, 20); h.em('📋', x + 128, y + 104, 20); h.em('🍪', x + 88, y + 110, 16);
-        h.label('SALLE JUPITER', x + 88, y + 26, h.C.prune, 10);
-        h.label('(réservée par 3 personnes)', x + 88, y + 196, h.C.rose, 8);
+        floorLabel(h, '(réservée par 3 personnes)', x + 88, y + 194, h.C.rose, 8);
       },
       hdmi(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#D5CBE3'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'wood' });
+        h.table(x + 88, y + 110, 150, 150, 'rect', '#D7D2C8');   // the meeting table where the cables pile up
         g.strokeStyle = '#333'; g.lineWidth = 5; g.lineCap = 'round';
         g.beginPath(); g.moveTo(x + 20, y + 190); g.bezierCurveTo(x + 20, y + 100, x + 150, y + 140, x + 120, y + 70); g.stroke();
         g.lineCap = 'butt';
@@ -68,31 +69,29 @@ HDS.registerLevel({
         h.label('HDMI', x + 60, y + 50, h.C.texte, 9);
         h.label('USB-C', x + 120, y + 58, '#fff', 8);
         h.em('🔌', x + 88, y + 120, 28);
-        h.label('« ça ne rentre dans aucun port »', x + 88, y + 26, h.C.rose, 9);
-        h.label('(retournez-le. Non, l\'autre sens.)', x + 88, y + 204, h.C.prune, 7);
+        floorLabel(h, '« ça ne rentre dans aucun port »', x + 88, y + 28, h.C.rose, 9);
+        floorLabel(h, '(retournez-le. Non, l\'autre sens.)', x + 88, y + 198, h.C.prune, 8);
       },
       cam(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#D5CBE3'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'carpet', name: 'WEBCAM', col: h.C.prune });
+        h.table(x + 88, y + 92, 130, 76, 'rect'); h.chair(x + 50, y + 140, 0); h.chair(x + 126, y + 140, 0); h.plant(x + 24, y + 196, 0.9);
         g.fillStyle = '#2B2D3A'; h.rr(x + 56, y + 50, 64, 50, 10); g.fill();
         g.fillStyle = '#7B5BD6'; g.beginPath(); g.arc(x + 88, y + 75, 16, 0, h.TAU); g.fill();
         g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 88, y + 75, 6, 0, h.TAU); g.fill();
         g.fillStyle = '#FF5A5A'; g.beginPath(); g.arc(x + 108, y + 58, 3, 0, h.TAU); g.fill();
         g.fillStyle = '#555B68'; g.fillRect(x + 84, y + 100, 8, 30); h.rr(x + 62, y + 128, 52, 8, 3); g.fill();
-        h.label('WEBCAM', x + 88, y + 26, h.C.prune, 11);
-        h.label('« on ne me voit pas ? »', x + 88, y + 160, h.C.rose, 9);
-        h.label('(le cache est fermé)', x + 88, y + 176, h.C.texte, 8);
+        floorLabel(h, '« on ne me voit pas ? »', x + 88, y + 168, h.C.rose, 9);
+        floorLabel(h, '(le cache est fermé)', x + 88, y + 184, h.C.texte, 8);
       },
       micro(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#D5CBE3'; g.lineWidth = 2; g.stroke();
-        h.em('🎤', x + 88, y + 90, 40);
+        h.room(x, y, { floor: 'carpet', name: 'MICRO / HAUT-PARLEUR', col: h.C.prune });
+        h.table(x + 88, y + 90, 110, 84, 'oval'); for (let i = 0; i < 6; i++) { const a = i / 6 * h.TAU; h.chair(x + 88 + Math.cos(a) * 70, y + 90 + Math.sin(a) * 50, a + Math.PI / 2); }
+        h.em('🎤', x + 88, y + 90, 32);
         g.strokeStyle = '#CC3366'; g.lineWidth = 3; g.lineCap = 'round';
         for (let r = 1; r <= 3; r++) { g.beginPath(); g.arc(x + 88, y + 90, 36 + r * 14, -0.8, 0.8); g.stroke(); g.beginPath(); g.arc(x + 88, y + 90, 36 + r * 14, Math.PI - 0.8, Math.PI + 0.8); g.stroke(); }
         g.lineCap = 'butt';
-        h.label('MICRO / HAUT-PARLEUR', x + 88, y + 26, h.C.prune, 9);
-        h.label('IIIIIIIIIIIIIII !', x + 88, y + 176, h.C.rose, 11);
-        h.label('(le Larsen, ça se partage)', x + 88, y + 196, h.C.texte, 8);
+        floorLabel(h, 'IIIIIIIIIIIIIII !', x + 88, y + 176, h.C.rose, 11);
+        floorLabel(h, '(le Larsen, ça se partage)', x + 88, y + 196, h.C.texte, 8);
       },
     },
     signs: [['VOUS M\'ENTENDEZ ?', 140, '#7B5BD6'], ['EN SOURDINE', 560], ['PARTAGE D\'ÉCRAN', 980, '#7B5BD6']],

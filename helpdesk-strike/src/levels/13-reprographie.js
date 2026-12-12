@@ -20,6 +20,11 @@ function rectoVerso(b, api) {
   }
   api.SFX.mail(); return 2.3;
 }
+/* caption painted flat on the room floor (stays sharp under the relief of the furniture), with a light outline */
+function floorLabel(h, s, x, y, col, size = 9) {
+  const g = h.floorG; g.save(); g.font = '800 ' + size + 'px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.restore();
+}
 HDS.registerLevel({
   id: 13,
   name: "Le local reprographie : l'imprimante possédée",
@@ -37,22 +42,21 @@ HDS.registerLevel({
     plan: [['copieuse', 'ramettes'], ['toner', 'bac2'], ['ramettes', 'copieuse'], ['bac2', 'toner'], ['copieuse', 'bac2'], ['toner', 'ramettes']],
     props: {
       copieuse(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'tile', name: 'COPIEUR MULTIFONCTION', col: h.C.prune });
+        g.fillStyle = 'rgba(0,0,0,.2)'; h.rr(x + 24, y + 66, 136, 84, 6); g.fill();   // shadow of the copier
         g.fillStyle = '#D9DEE4'; h.rr(x + 20, y + 62, 136, 84, 6); g.fill();
         g.strokeStyle = '#7C8896'; g.lineWidth = 2.5; g.stroke();
         g.fillStyle = '#EEF1F4'; h.rr(x + 14, y + 44, 148, 24, 5); g.fill(); g.stroke();
         g.fillStyle = '#2B2B2B'; h.rr(x + 100, y + 76, 44, 22, 3); g.fill();
         g.fillStyle = '#FBC303'; g.font = '800 8px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BOURRAGE', x + 122, y + 87);
-        g.fillStyle = '#fff'; h.rr(x + 30, y + 150, 116, 30, 3); g.fill(); g.stroke();
+        g.fillStyle = '#C9A27A'; h.rr(x + 30, y + 150, 116, 30, 3); g.fill(); g.strokeStyle = '#9C7652'; g.stroke();   // sorting table
         h.em('📄', x + 56, y + 165, 16); h.em('📄', x + 88, y + 165, 16); h.em('📄', x + 120, y + 165, 16);
-        h.label('COPIEUR MULTIFONCTION', x + 88, y + 28, h.C.prune, 9);
-        h.label('(ne pas ouvrir le capot)', x + 88, y + 196, h.C.rose, 8);
+        floorLabel(h, '(ne pas ouvrir le capot)', x + 88, y + 196, h.C.rose, 8);
       },
       ramettes(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'tile', name: 'STOCK PAPIER', col: h.C.prune, windows: false });
+        g.fillStyle = '#8B97A6'; g.fillRect(x + 10, y + 36, 156, 2); g.fillRect(x + 10, y + 172, 156, 2);   // shelving rails
+        h.plant(x + 150, y + 190, 0.8);
         for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
           if (r === 0 && c === 2) continue;
           const px = x + 16 + c * 50 + (r % 2) * 6, py = y + 44 + r * 34;
@@ -60,33 +64,31 @@ HDS.registerLevel({
           g.fillStyle = '#2F6FE0'; g.fillRect(px, py + 10, 46, 9);
           h.label('A4 · 500', px + 23, py + 15, '#fff', 6);
         }
-        h.label('STOCK PAPIER', x + 88, y + 28, h.C.prune, 10);
-        h.label('« il en reste ». Non.', x + 88, y + 196, h.C.rose, 8);
+        floorLabel(h, '« il en reste ». Non.', x + 88, y + 196, h.C.rose, 8);
       },
       toner(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#D8C7A6'; g.fillRect(x + 12, y + 50, 152, 6); g.fillRect(x + 12, y + 110, 152, 6); g.fillRect(x + 12, y + 170, 152, 6);
+        h.room(x, y, { floor: 'tile', name: 'ÉTAGÈRE TONER', col: h.C.prune, windows: false });
+        g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 14, y + 34, 152, 150);
+        g.fillStyle = '#B9C0CA'; g.fillRect(x + 12, y + 30, 152, 156); g.fillStyle = '#8B95A3'; g.fillRect(x + 12, y + 50, 152, 6); g.fillRect(x + 12, y + 110, 152, 6); g.fillRect(x + 12, y + 170, 152, 6);   // metal shelves
         const cols = ['#2B2B2B', '#2FB6D6', '#E0489A', '#FBC303'];
         for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
           const px = x + 20 + c * 36, py = y + 26 + r * 60;
           g.fillStyle = cols[(c + r) % 4]; h.rr(px, py + 8, 28, 24, 4); g.fill();
           g.fillStyle = '#fff'; g.fillRect(px + 4, py + 18, 20, 5);
         }
-        h.label('ÉTAGÈRE TONER', x + 88, y + 20, h.C.prune, 9);
-        h.em('☁️', x + 150, y + 196, 16);
+        h.em('☁️', x + 150, y + 198, 14);
       },
       bac2(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill();
-        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.stroke();
+        h.room(x, y, { floor: 'tile', name: 'IMPRIMANTE D’ÉTAGE', col: h.C.prune });
+        h.cabinet(x + 8, y + 94, 16, 62, '#8B97A6');   // the cupboard (where the paper is)
         g.fillStyle = '#EEF1F4'; h.rr(x + 20, y + 40, 136, 44, 5); g.fill(); g.strokeStyle = '#7C8896'; g.lineWidth = 2; g.stroke();
         g.fillStyle = '#2B2B2B'; h.rr(x + 30, y + 50, 116, 24, 3); g.fill();
         g.fillStyle = '#FF5A5A'; g.font = '800 11px ' + h.F_UI; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BAC 2 VIDE', x + 88, y + 62);
         g.fillStyle = '#E3E8EE'; h.rr(x + 28, y + 96, 120, 54, 4); g.fill(); g.stroke();
         h.em('💨', x + 88, y + 124, 26);
-        h.label('« Ajouter du papier »', x + 88, y + 170, h.C.rose, 10);
-        h.label('(il y en a, dans le placard)', x + 88, y + 188, h.C.prune, 8);
-        h.em('📎', x + 24, y + 28, 14); h.em('🖇️', x + 152, y + 28, 14);
+        floorLabel(h, '« Ajouter du papier »', x + 88, y + 170, h.C.rose, 10);
+        floorLabel(h, '(il y en a, dans le placard)', x + 88, y + 188, h.C.prune, 8);
+        h.em('📎', x + 22, y + 30, 14); h.em('🖇️', x + 154, y + 30, 14);
       },
     },
     signs: [['BAC 2 VIDE', 130, '#CC3366'], ['COPIES : 0,03 €', 520], ['BOURRAGE ZONE F', 880, '#CC3366'], ['MERCI DE REMETTRE DU PAPIER', 1250]],
