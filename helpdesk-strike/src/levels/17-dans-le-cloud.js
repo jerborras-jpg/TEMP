@@ -220,30 +220,36 @@ HDS.registerLevel({
     intro: ['LE NUAGE', 'Statut : synchronisation en attente (depuis 2019)'],
     firstSay: 'Synchronisation… en attente.',
     hp: 740,
-    y: 150,
-    hit: { w: 125, top: 60, bottom: 75 },
-    turrets: [[-100, 40], [100, 40]],
+    y: 165,
+    hit: { w: 92, top: 56, bottom: 58 },   // compact : il circule dans tout l'écran
+    turrets: [[-78, 36], [78, 36]],
     mouthY: 30,
     sway: 0.9,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t;
-      const dark = dying ? 0 : ph === 1 ? 0.15 : ph === 2 ? 0.4 : 0.7;
-      const base = (a) => { const v = Math.round(255 - dark * a); return 'rgb(' + v + ',' + v + ',' + Math.min(255, v + 12) + ')'; };
-      ctx.fillStyle = 'rgba(51,51,51,.15)'; ctx.beginPath(); ctx.ellipse(10, 95, 125, 12, 0, 0, api.TAU); ctx.fill();
-      const puffs = [[-95, 30, 42], [-55, -2, 52], [0, -20, 62], [58, -4, 52], [98, 28, 42], [-52, 48, 40], [0, 52, 46], [52, 48, 40]];
-      ctx.strokeStyle = ph === 3 ? '#4B5A7A' : '#9FB4D8'; ctx.lineWidth = 4;
-      for (const p of puffs) { ctx.fillStyle = base(120); ctx.beginPath(); ctx.arc(p[0] + Math.sin(t * 1.5 + p[0]) * 2, p[1], p[2], 0, api.TAU); ctx.fill(); ctx.stroke(); }
-      for (const p of puffs) { ctx.fillStyle = base(120); ctx.beginPath(); ctx.arc(p[0] + Math.sin(t * 1.5 + p[0]) * 2, p[1], p[2] - 3, 0, api.TAU); ctx.fill(); }
-      // visage
-      api.emoji(dying ? '😌' : ph === 1 ? '😒' : ph === 2 ? '😠' : '😡', 0, 0, 52);
-      // jauge « espace »
-      ctx.fillStyle = '#fff'; api.rr(-70, 36, 140, 14, 7); ctx.fill();
-      const pc = dying ? 0.1 : ph === 1 ? 0.7 : ph === 2 ? 0.9 : 1;
-      ctx.fillStyle = pc > 0.95 ? '#FF3B3B' : '#2F6FE0'; api.rr(-70, 36, 140 * pc, 14, 7); ctx.fill();
-      api.txt(dying ? 'Espace libéré' : Math.floor(pc * 100) + ' % plein', 0, 43, 8, pc > 0.95 && !dying ? '#fff' : '#12306B', { align: 'center' });
-      // éclairs
-      if (ph >= 2 && !dying && Math.floor(t * 6) % 3 === 0) api.emoji('⚡', -90 + (Math.floor(t * 6) % 5) * 12, 72, 22);
-      if (ph === 3 && !dying) { api.emoji('⚡', 80, 74, 22); api.emoji('🌧️', 0, 82, 22); }
+    draw(ctx, b, api) {   // le nuage : gros cumulus endormi, flèches de synchro qui tournent dans le vide, pluie de fichiers, orage
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(40,40,40,.18)'; ctx.beginPath(); ctx.ellipse(10, 82, 88, 12, 0, 0, T); ctx.fill();
+      if (ph >= 2 && !dying) for (let i = 0; i < 6; i++) {   // pluie de fichiers (phase 2) / grêle (phase 3)
+        const k = (t * (0.7 + ph * 0.3) + i / 6) % 1;
+        ctx.globalAlpha = 1 - k; api.emoji(ph === 3 ? '📁' : '📄', -60 + i * 24, 40 + k * 40, 12); ctx.globalAlpha = 1;
+      }
+      const col = dying ? '#E8F4FF' : ph === 3 ? '#7E8796' : ph === 2 ? '#C9D3E0' : '#F4F8FC';
+      const puff = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y + Math.sin(t * 1.5 + x) * 1.5, r, 0, T); ctx.fill(); };
+      ctx.fillStyle = 'rgba(0,0,0,.08)'; for (const [x, y, r] of [[-56, 14, 30], [-20, -14, 40], [24, -10, 38], [60, 14, 30], [0, 22, 34]]) puff(x + 3, y + 5, r);
+      ctx.fillStyle = col; for (const [x, y, r] of [[-56, 14, 30], [-20, -14, 40], [24, -10, 38], [60, 14, 30], [0, 22, 34]]) puff(x, y, r);
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; puff(-26, -26, 16);
+      for (const sd of [-1, 1]) { ctx.fillStyle = col; puff(sd * 78, 36, 14); ctx.strokeStyle = 'rgba(80,90,110,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sd * 78, 36, 14, 0, T); ctx.stroke(); }   // petits nuages-tourelles
+      const eyeY = 2;   // visage
+      ctx.strokeStyle = '#3B4252'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      if (dying) { for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 18, eyeY, 6, 0.2, Math.PI - 0.2); ctx.stroke(); } }
+      else if (ph === 1) { for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 18 - 7, eyeY); ctx.lineTo(sd * 18 + 7, eyeY); ctx.stroke(); } }   // yeux mi-clos
+      else { ctx.fillStyle = '#3B4252'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 18, eyeY, 4, 0, T); ctx.fill(); ctx.beginPath(); ctx.moveTo(sd * 18 - 8, eyeY - 9 + (ph === 3 ? sd * 3 : 0)); ctx.lineTo(sd * 18 + 8, eyeY - 9 - (ph === 3 ? sd * 3 : 0)); ctx.stroke(); } }
+      ctx.beginPath(); ph === 3 && !dying ? ctx.arc(0, 22, 8, Math.PI + 0.3, -0.3) : ctx.arc(0, 16, 7, 0.3, Math.PI - 0.3); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.save(); ctx.translate(46, -38); ctx.rotate(dying ? 0 : t * (1 + ph));   // les flèches de synchro
+      ctx.strokeStyle = dying ? '#3DDC84' : C.prune; ctx.lineWidth = 4;
+      for (const a0 of [0, Math.PI]) { ctx.beginPath(); ctx.arc(0, 0, 12, a0 + 0.3, a0 + 2.6); ctx.stroke(); const ax = Math.cos(a0 + 2.6) * 12, ay = Math.sin(a0 + 2.6) * 12; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(ax, ay, 3.5, 0, T); ctx.fill(); }
+      ctx.restore();
+      api.txt(dying ? 'SYNCHRONISÉ ✔' : 'en attente…', 0, 46, 8, dying ? '#2E7D4F' : '#5A6170', { stroke: false });
+      if (ph === 3 && !dying && Math.floor(t * 6) % 4 === 0) api.emoji('⚡', -40 + (Math.floor(t * 3) % 3) * 40, 52, 22);
     },
     says: ['Synchronisation en attente…', 'Je garde vos fichiers. Tous. Pour toujours.', "Connexion expirée. Reconnectez-vous.", 'Votre espace est plein. Achetez-en plus.',
       'Quelle version ? Je ne sais plus non plus.', 'Je suis le cloud. Je suis partout. Sauf ici.', 'Dernière synchro : jamais.', 'Mot de passe incorrect. Essayez le précédent.'],

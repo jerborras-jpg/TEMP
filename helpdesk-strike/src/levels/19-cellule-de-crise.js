@@ -266,41 +266,32 @@ HDS.registerLevel({
     intro: ['LE CADENAS', 'Rançongiciel · compte à rebours : 02:00:00'],
     firstSay: 'Vos fichiers sont à moi. Bonjour.',
     hp: 740,
-    y: 150,
-    hit: { w: 100, top: 90, bottom: 85 },
-    turrets: [[-85, 65], [85, 65]],
-    mouthY: 70,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
-      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.beginPath(); ctx.ellipse(14, 104, 100, 15, 0, 0, api.TAU); ctx.fill();
-      // anse
-      ctx.strokeStyle = dying ? '#B8B0BC' : '#6E6676'; ctx.lineWidth = 20; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-52, -20); ctx.lineTo(-52, -76); ctx.arc(0, -76, 52, Math.PI, 0); ctx.lineTo(52, dying ? -50 : -20); ctx.stroke();
-      ctx.strokeStyle = '#A59DAE'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-52, -70); ctx.arc(0, -76, 52, Math.PI, Math.PI * 1.5); ctx.stroke();
-      ctx.lineCap = 'butt';
-      // corps
-      ctx.fillStyle = ph === 3 ? '#B01E48' : ph === 2 ? '#8F1D3A' : '#6E2754'; ctx.strokeStyle = '#2B2530'; ctx.lineWidth = 4;
-      rr(-92, -24, 184, 130, 14); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(-86, -18, 22, 118, 8); ctx.fill();
-      // compte à rebours
-      const left = dying ? 0 : Math.max(0, 7200 - b.t * 90);
-      const hh = Math.floor(left / 3600), mm = Math.floor(left % 3600 / 60), ss = Math.floor(left % 60);
-      const pad = v => (v < 10 ? '0' : '') + v;
-      ctx.fillStyle = '#16121A'; rr(-62, 14, 124, 30, 5); ctx.fill();
-      ctx.fillStyle = dying ? '#3DDC84' : (Math.floor(t * 2) % 2 && ph === 3 ? '#FF7A7A' : '#FF3B3B');
-      ctx.font = `800 20px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(dying ? 'RESTAURÉ' : pad(hh) + ':' + pad(mm) + ':' + pad(ss), 0, 30);
-      // trou de serrure + visage
-      api.emoji(dying ? '😵' : ph === 1 ? '😏' : ph === 2 ? '😈' : '🤬', 0, -44, 42);
-      ctx.fillStyle = '#16121A'; ctx.beginPath(); ctx.arc(0, 70, 11, 0, api.TAU); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(-6, 76); ctx.lineTo(6, 76); ctx.lineTo(9, 98); ctx.lineTo(-9, 98); ctx.fill();
-      // rivets
-      ctx.fillStyle = '#C9BEDD'; for (const [rx, ry] of [[-78, -10], [78, -10], [-78, 92], [78, 92]]) { ctx.beginPath(); ctx.arc(rx, ry, 4, 0, api.TAU); ctx.fill(); }
-      // petits cadenas en orbite
-      for (let i = 0; i < ph + 1; i++) api.emoji('🔒', Math.cos(t * 1.8 + i * 2.1) * 125, 30 + Math.sin(t * 1.8 + i * 2.1) * 30, 20, 0);
-      // note de rançon
-      ctx.save(); ctx.translate(-78, 88); ctx.rotate(-0.1); ctx.fillStyle = '#FFF4CF'; ctx.fillRect(-1, -1, 52, 24);
-      ctx.fillStyle = '#CC3366'; ctx.font = `800 8px ${api.F_UI}`; ctx.fillText('NE PAS PAYER', 25, 7); ctx.fillText('(note du support)', 25, 17); ctx.restore();
+    y: 175,
+    hit: { w: 88, top: 84, bottom: 74 },   // compact : il circule dans tout l'écran
+    turrets: [[-76, 42], [76, 42]],
+    mouthY: 10,
+    draw(ctx, b, api) {   // le cadenas du rançongiciel : anse, corps doré, serrure-œil, chaînes, compte à rebours qui accélère
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 82, 80, 12, 0, 0, T); ctx.fill();
+      for (const sd of [-1, 1]) {   // chaînes jusqu'aux maillons-tourelles
+        for (let i = 0; i < 3; i++) { ctx.strokeStyle = '#8A8F99'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(sd * (50 + i * 9), 40 + Math.sin(t * 3 + i) * 2, 6, 4, i % 2 ? 0 : 1.2, 0, T); ctx.stroke(); }
+        ctx.fillStyle = '#5A606B'; ctx.beginPath(); ctx.arc(sd * 76, 42, 13, 0, T); ctx.fill(); ctx.strokeStyle = '#C9CCD2'; ctx.lineWidth = 3; ctx.stroke();
+      }
+      const open = dying ? 18 : 0;   // l'anse (s'ouvre à la fin)
+      ctx.strokeStyle = '#9AA0A8'; ctx.lineWidth = 13; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-32, -20); ctx.lineTo(-32, -50 - open); ctx.arc(0, -50 - open, 32, Math.PI, 0); ctx.lineTo(32, -20 - (dying ? 30 : 0)); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -50 - open, 34, Math.PI + 0.3, -0.6); ctx.stroke(); ctx.lineCap = 'butt';
+      const gold = ph === 3 && !dying ? '#E0A030' : '#F2C230';
+      ctx.fillStyle = gold; ctx.strokeStyle = '#A07A10'; ctx.lineWidth = 4; rr(-52, -24, 104, 96, 14); ctx.fill(); ctx.stroke();   // corps
+      ctx.fillStyle = 'rgba(255,255,255,.3)'; rr(-46, -18, 12, 82, 6); ctx.fill();
+      ctx.fillStyle = dying ? '#3B3B3B' : '#1C1F26'; ctx.beginPath(); ctx.arc(0, 10, 14, 0, T); ctx.fill(); ctx.fillRect(-5, 14, 10, 22);   // serrure
+      if (!dying) { const lx = Math.sin(t * 2) * 4; ctx.fillStyle = ph === 3 ? '#FF3B3B' : '#FF8A3B'; ctx.beginPath(); ctx.arc(lx, 8, 4.5, 0, T); ctx.fill(); }   // l'œil dans la serrure
+      const left = Math.max(0, 7200 - Math.floor(t * (ph === 1 ? 60 : ph === 2 ? 240 : 900)) % 7200), hh = String(Math.floor(left / 3600)).padStart(2, '0'), mm = String(Math.floor(left / 60) % 60).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+      ctx.fillStyle = '#1B1B1B'; rr(-40, 44, 80, 20, 4); ctx.fill();
+      api.txt(dying ? 'DÉCHIFFRÉ ✔' : `${hh}:${mm}:${ss}`, 0, 54, 11, dying ? '#3DDC84' : Math.floor(t * 4) % 2 && ph === 3 ? '#FFD23F' : '#FF5A5A', { stroke: false });
+      api.txt('RANÇON', 0, -12, 8, '#7A5A00', { stroke: false });
+      if (ph >= 2 && !dying) for (let i = 0; i < 2; i++) api.emoji('💰', -60 + i * 120, -40 + Math.sin(t * 4 + i) * 4, 14);
+      if (dying) api.emoji('💾', 0, -50, 22);
     },
     says: ['Vos fichiers sont verrouillés. Cordialement.', 'Payez avant la fin du compte à rebours !', "J'ai une extension à moi, regardez.", 'Je suis très, très méchant. Très.', 'Vous avez des sauvegardes ? Non ? …Si ?', 'Allô ? Mon compte à rebours est trop lent.', 'Même le café est chiffré ici.', 'Mes pirates sont en pause. Tant pis.'],
     phaseLines: [null, ['PHASE 2', 'Le Cadenas accélère le compte à rebours', 'Il reste PEU de temps !'], ['PHASE 3', 'Restauration en cours : 90 %', 'Ça va mal… pour moi ?!']],

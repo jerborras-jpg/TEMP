@@ -214,62 +214,46 @@ HDS.registerLevel({
     intro: ['LE COPIEUR POSSÉDÉ', 'MFP-9000 · bac 2 vide, rancune pleine'],
     firstSay: 'IMPRESSION DE 4 000 PAGES…',
     hp: 650,
-    y: 150,
-    hit: { w: 120, top: 78, bottom: 92 },
-    turrets: [[-95, 60], [95, 60]],
-    mouthY: 40,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
-      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.beginPath(); ctx.ellipse(14, 114, 125, 16, 0, 0, api.TAU); ctx.fill();
-      // bac de sortie, feuilles qui volent
-      for (let i = 0; i < 4; i++) {
-        const k = (t * 0.8 + i / 4) % 1;
-        ctx.save(); ctx.translate(-130 - k * 30, 20 - k * 70); ctx.rotate(k * 4 + i);
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#ccc'; ctx.lineWidth = 1.5; ctx.fillRect(-9, -12, 18, 24); ctx.strokeRect(-9, -12, 18, 24); ctx.restore();
+    y: 170,
+    hit: { w: 92, top: 70, bottom: 86 },   // compact : il circule dans tout l'écran
+    turrets: [[-78, 42], [78, 42]],
+    mouthY: 60,
+    draw(ctx, b, api) {   // le copieur possédé : vitre aux yeux rouges, panneau « BOURRAGE », feuilles qui sortent en rafale
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 82, 88, 13, 0, 0, T); ctx.fill();
+      for (const sd of [-1, 1]) {   // bacs papier latéraux (tourelles)
+        ctx.fillStyle = '#BFC4CC'; rr(sd * 78 - 16, 30, 32, 26, 4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(sd * 78 - 12, 34, 24, 8);
+        ctx.fillStyle = C.prune; ctx.fillRect(sd * 78 - 12, 47, 24, 3);
       }
-      // corps
-      ctx.fillStyle = ph === 3 ? '#D9CFD6' : '#E6E9EE'; ctx.strokeStyle = '#6B6376'; ctx.lineWidth = 4;
-      rr(-115, -30, 230, 140, 12); ctx.fill(); ctx.stroke();
-      // chargeur / capot scanner
-      ctx.fillStyle = '#CDD3DB'; rr(-122, -62, 244, 36, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#B3BAC4'; rr(-108, -54, 216, 12, 4); ctx.fill();
-      // vitre du scanner (lumière qui balaie)
-      const sw = (Math.sin(t * (1 + ph)) * 0.5 + 0.5);
-      ctx.fillStyle = ph === 3 ? 'rgba(255,60,60,.7)' : 'rgba(80,220,255,.7)'; ctx.fillRect(-100 + sw * 190, -52, 10, 8);
-      // écran avec visage
-      ctx.fillStyle = '#1B1B1B'; rr(-60, -14, 120, 46, 6); ctx.fill();
-      ctx.fillStyle = dying ? '#3DDC84' : ph === 3 ? '#FF3B3B' : '#FBC303';
-      ctx.font = `800 11px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(dying ? 'PAPIER OK ✔' : ph === 1 ? 'BAC 2 VIDE' : ph === 2 ? 'BOURRAGE F' : 'ERREUR 666', 0, 16);
-      // yeux
-      for (const sd of [-1, 1]) {
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sd * 22, -2, 8, 0, api.TAU); ctx.fill();
-        ctx.fillStyle = ph === 1 ? '#222' : '#E00'; ctx.beginPath(); ctx.arc(sd * 22 + Math.sin(t * 2) * 2, -2, dying ? 2 : 4, 0, api.TAU); ctx.fill();
-      }
-      // bacs
-      for (let i = 0; i < 3; i++) {
-        ctx.fillStyle = '#D5DAE1'; rr(-100, 42 + i * 22, 200, 18, 3); ctx.fill(); ctx.strokeStyle = '#8A8296'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#6B6376'; ctx.fillRect(-14, 48 + i * 22, 28, 5);
-        ctx.fillStyle = '#888'; ctx.font = `700 7px ${api.F_UI}`; ctx.fillText('BAC ' + (i + 1), -70, 51 + i * 22);
-      }
-      // voyants
-      for (let i = 0; i < 4; i++) {
-        const on = Math.floor(t * (ph * 3 + 1) + i * 1.3) % 2 === 0;
-        ctx.fillStyle = on ? (ph === 3 ? '#FF3B3B' : ['#3DDC84', '#FBC303', '#FF5A5A', '#2F6FE0'][i]) : '#9C97A4';
-        ctx.beginPath(); ctx.arc(72 + i * 11, -8 + (i % 2) * 8, 3.5, 0, api.TAU); ctx.fill();
-      }
-      // auréole possédée (phase 2/3)
-      if (ph >= 2 && !dying) {
-        ctx.strokeStyle = ph === 3 ? 'rgba(204,51,102,.55)' : 'rgba(151,58,115,.35)'; ctx.lineWidth = 3;
-        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 30, 130 + i * 8 + Math.sin(t * 4 + i) * 4, -2.9 + i * 0.4, -0.3 - i * 0.3); ctx.stroke(); }
-        api.emoji('👻', 100 + Math.sin(t * 3) * 6, -70, 26);
-      }
-      if (ph === 3 || dying) for (let i = 0; i < 6; i++) {
-        const k = (t * 0.6 + i / 6) % 1;
-        ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = '#777';
-        ctx.beginPath(); ctx.arc(Math.sin(i * 2.1 + t) * 50 + (i - 3) * 14, -70 - k * 60, 10 + k * 14, 0, api.TAU); ctx.fill();
+      ctx.fillStyle = dying ? '#C9CCD2' : '#E4E6EA'; ctx.strokeStyle = '#7C828C'; ctx.lineWidth = 4;   // corps
+      rr(-64, -40, 128, 112, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#C8CCD3'; rr(-58, -2, 116, 34, 5); ctx.fill();   // tiroirs
+      ctx.strokeStyle = '#9AA0A8'; ctx.lineWidth = 2; for (const y of [12, 26]) { ctx.beginPath(); ctx.moveTo(-50, y); ctx.lineTo(50, y); ctx.stroke(); }
+      const lid = dying ? 0 : Math.max(0, Math.sin(t * (ph === 3 ? 9 : 3))) * (ph === 1 ? 4 : 10);   // couvercle qui claque
+      ctx.save(); ctx.translate(0, -40); ctx.rotate(-lid * 0.02);
+      ctx.fillStyle = '#5A606B'; rr(-66, -26 - lid, 132, 24, 6); ctx.fill();
+      const glow = ph === 3 ? '#FF3B3B' : ph === 2 ? '#FF8A3B' : '#6FD3FF';   // la vitre d'exposition et ses « yeux »
+      ctx.fillStyle = '#1E2230'; rr(-52, -22 - lid, 104, 14, 3); ctx.fill();
+      ctx.fillStyle = dying ? '#555' : glow; const sc = (t * 70) % 100;
+      ctx.fillRect(-50 + sc, -21 - lid, 4, 12);
+      if (!dying) { ctx.beginPath(); ctx.ellipse(-20, -15 - lid, 8, 4, 0, 0, T); ctx.ellipse(20, -15 - lid, 8, 4, 0, 0, T); ctx.fill(); }
+      ctx.restore();
+      ctx.fillStyle = '#2B2F36'; rr(-56, -34, 50, 26, 4); ctx.fill();   // panneau de commande
+      const blink = Math.floor(t * (ph * 3)) % 2 === 0;
+      api.txt(dying ? 'VEILLE' : ph === 1 ? 'COPIE…' : 'BOURRAGE', -31, -21, 8, dying ? '#8FD3FF' : blink && ph > 1 ? '#FF5A5A' : '#3DDC84', { stroke: false });
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = [C.jaune, C.rose, '#3DDC84'][i]; ctx.beginPath(); ctx.arc(10 + i * 14, -22, 4, 0, T); ctx.fill(); }
+      api.txt('ZONE F', 40, -8, 7, C.rose, { stroke: false });
+      ctx.fillStyle = '#9AA0A8'; ctx.fillRect(-44, 64, 88, 8);   // bac de sortie + feuilles qui sortent
+      if (!dying) for (let i = 0; i < 2 + ph; i++) {
+        const k = (t * (0.8 + ph * 0.5) + i / (2 + ph)) % 1;
+        ctx.save(); ctx.translate(-30 + i * 22, 60 + k * 26); ctx.rotate(Math.sin(k * 6 + i) * 0.4); ctx.globalAlpha = 1 - k;
+        ctx.fillStyle = '#fff'; ctx.fillRect(-9, -12, 18, 24); ctx.strokeStyle = '#B0B4BA'; ctx.lineWidth = 1; ctx.strokeRect(-9, -12, 18, 24);
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
+      if (ph === 3 && !dying) for (let i = 0; i < 4; i++) { const k = (t * 0.7 + i / 4) % 1; ctx.globalAlpha = (1 - k) * 0.6; ctx.fillStyle = '#2B2B2B'; ctx.beginPath(); ctx.arc(-40 + i * 26, -70 - k * 30, 6 + k * 10, 0, T); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      if (dying) { ctx.strokeStyle = '#3A3F48'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-40, -2); ctx.lineTo(-12, 30); ctx.lineTo(10, 10); ctx.lineTo(36, 50); ctx.stroke(); }
     },
     says: ['IMPRESSION EN COURS… (4 000 pages)', 'Bourrage papier en zone F.', 'Veuillez ajouter du papier. Veuillez.', "J'imprime ce que je veux.", 'Recto-verso ? Verso-recto.', 'Votre document est dans la file. Depuis 2019.', 'Je suis possédée. Ou juste en panne.', 'Cartouche non reconnue. Je boude.'],
     phaseLines: [null, ['PHASE 2', 'Elle imprime des feuilles en boucle', 'COPIES : 9 999 !'],

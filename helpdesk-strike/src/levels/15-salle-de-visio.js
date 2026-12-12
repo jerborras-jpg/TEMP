@@ -259,35 +259,35 @@ HDS.registerLevel({
     intro: ['LA RÉUNION INTERMINABLE', 'Qui aurait pu être un mail'],
     firstSay: 'Bonjour ! On attend encore deux personnes.',
     hp: 650,
-    y: 150,
-    hit: { w: 120, top: 75, bottom: 85 },
-    turrets: [[-100, 50], [100, 50]],
-    mouthY: 30,
+    y: 170,
+    hit: { w: 94, top: 64, bottom: 78 },   // compact : il circule dans tout l'écran
+    turrets: [[-82, 26], [82, 26]],
+    mouthY: 40,
     sway: 0.8,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, R = api.TAU;
-      ctx.fillStyle = 'rgba(51,51,51,.15)'; ctx.beginPath(); ctx.ellipse(14, 122, 120, 16, 0, 0, R); ctx.fill();
-      ctx.fillStyle = '#555B68'; ctx.fillRect(-10, 70, 20, 40); api.rr(-48, 104, 96, 12, 4); ctx.fill();
-      ctx.fillStyle = '#1F2029'; ctx.strokeStyle = '#7B5BD6'; ctx.lineWidth = 5;
-      api.rr(-118, -66, 236, 140, 10); ctx.fill(); ctx.stroke();
-      const cols = ['#CC3366', '#2F6FE0', '#3DDC84', '#FBC303', '#973A73', '#FF8A3D', '#2F6FE0', '#CC3366', '#3DDC84'];
-      const faces = ['🙂', '😶', '🥶', '🙋', '🎤', '😴', '🙂', '😶', '🤐'];
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {          // grille de participants
-        const i = r * 3 + c, x = -110 + c * 74, y = -58 + r * 44;
-        ctx.fillStyle = dying ? '#444' : cols[i]; api.rr(x, y, 70, 40, 4); ctx.fill();
-        const frozen = ph >= 2 && (Math.floor(t * 1.2 + i * 0.7) % 4 === 0);
-        api.emoji(dying ? '😵' : frozen ? '🥶' : ph === 3 ? '😩' : faces[i], x + 35, y + 21, 24);
-        if (i % 3 === 1 && !dying) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 52, y + 32); ctx.lineTo(x + 64, y + 8); ctx.stroke(); }  // micro barré
+    draw(ctx, b, api) {   // la réunion qui aurait pu être un mail : écran de visio, mosaïque de participants en sourdine, minuteur qui déborde
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 82, 90, 12, 0, 0, T); ctx.fill();
+      ctx.fillStyle = '#5A606B'; ctx.fillRect(-6, 50, 12, 22); rr(-36, 68, 72, 8, 4); ctx.fill();   // pied
+      for (const sd of [-1, 1]) {   // enceintes (tourelles)
+        ctx.fillStyle = '#2E333B'; rr(sd * 82 - 12, 6, 24, 40, 6); ctx.fill();
+        ctx.fillStyle = '#4A515C'; ctx.beginPath(); ctx.arc(sd * 82, 34, 7 + (ph > 1 && !dying ? Math.abs(Math.sin(t * 14)) * 2 : 0), 0, T); ctx.fill();
+        ctx.beginPath(); ctx.arc(sd * 82, 16, 4, 0, T); ctx.fill();
       }
-      ctx.fillStyle = '#fff'; ctx.font = '800 9px ' + api.F_UI; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const msg = dying ? 'RÉUNION TERMINÉE' : ph === 1 ? 'EN ATTENTE DE 2 PERS.' : ph === 2 ? 'VOUS ÊTES EN SOURDINE' : 'CONNEXION INSTABLE…';
-      ctx.fillStyle = 'rgba(0,0,0,.6)'; api.rr(-84, 76 - 14, 168, 14, 3); ctx.fill();
-      ctx.fillStyle = ph === 3 && Math.floor(t * 6) % 2 ? '#FF5A5A' : '#fff'; ctx.fillText(msg, 0, 69);
-      if (ph >= 2 && !dying) { api.emoji('🔇', -118, -66, 24); api.emoji('📶', 118, -66, 22); }
-      for (const sd of [-1, 1]) {                                       // haut-parleurs
-        ctx.fillStyle = '#3B3F4A'; api.rr(sd * 138 - 12, -20, 24, 56, 6); ctx.fill();
-        const pulse = 3 + Math.abs(Math.sin(t * (ph === 3 ? 14 : 6))) * 3;
-        ctx.fillStyle = '#7B5BD6'; ctx.beginPath(); ctx.arc(sd * 138, 8, 5 + pulse, 0, R); ctx.fill();
+      ctx.fillStyle = '#1C1F26'; ctx.strokeStyle = C.prune; ctx.lineWidth = 4; rr(-70, -62, 140, 114, 10); ctx.fill(); ctx.stroke();   // l'écran
+      ctx.fillStyle = '#2E333B'; ctx.beginPath(); ctx.arc(0, -56, 5, 0, T); ctx.fill(); ctx.fillStyle = dying ? '#555' : '#FF4A4A'; ctx.beginPath(); ctx.arc(0, -56, 2, 0, T); ctx.fill();   // webcam
+      const faces = dying ? ['😴', '😴', '😴', '😴'] : ph === 3 ? ['😩', '🥱', '😵', '🤯'] : ph === 2 ? ['🥱', '😐', '😶', '🙄'] : ['🙂', '😐', '🥱', '😶'];
+      for (let i = 0; i < 4; i++) {   // la mosaïque
+        const x = -64 + (i % 2) * 65, y = -48 + Math.floor(i / 2) * 44;
+        ctx.fillStyle = ['#3B4A63', '#4A3B57', '#3B5745', '#5A4A3B'][i]; rr(x, y, 61, 40, 4); ctx.fill();
+        api.emoji(faces[i], x + 30, y + 18, 22);
+        api.emoji('🔇', x + 52, y + 32, 10);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(-64, 38, 128, 12, 3); ctx.fill();   // barre du bas : durée qui déborde
+      const mins = dying ? 'TERMINÉE ✔' : ['1 h 12 / 5 min', '2 h 40 / 5 min', '4 h 03 / 5 min'][ph - 1];
+      api.txt(mins, 0, 44, 8, dying ? '#3DDC84' : ph === 3 ? '#FF5A5A' : '#fff', { stroke: false });
+      if (!dying && Math.floor(t * 1.5) % 3 === 0) {   // « Vous m'entendez ? »
+        ctx.fillStyle = '#fff'; rr(-50, -84, 100, 18, 9); ctx.fill();
+        api.txt('Vous m’entendez ?', 0, -75, 9, C.prune, { stroke: false });
       }
     },
     says: ['On attend encore deux personnes.', 'Vous m\'entendez ? Vous m\'entendez ?', 'Je partage mon écran… vous le voyez ?',

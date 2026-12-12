@@ -268,108 +268,55 @@ HDS.registerLevel({
     intro: ['LE SERVEUR DE 2009', 'SRV-2009 · uptime : 5 800 jours'],
     firstSay: 'ZZZZZZZZZZZZ… (ventilateur)',
     hp: 600,
-    y: 152,
-    hit: { w: 103, top: 85, bottom: 135 },
-    turrets: [[-85, 62], [85, 62]],
-    mouthY: 88,
+    y: 170,
+    hit: { w: 86, top: 80, bottom: 92 },   // compact : il circule dans tout l'écran
+    turrets: [[-78, 40], [78, 40]],
+    mouthY: 30,
     sway: 0.8,
     // final boss: drawing enlarged by 25 %
-    draw(ctx, b, api) { ctx.save(); ctx.scale(1.25, 1.25); this.drawTower(ctx, b, api); ctx.restore(); },
-    drawTower(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t;
-      const rr = api.rr;
+    draw(ctx, b, api) {   // la vieille tour beige de 2009 : gros ventilateur, lecteurs, uptime, post-it « NE PAS ÉTEINDRE »
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
       const spin = t * (ph === 1 ? 7 : ph === 2 ? 15 : 28) * (dying ? 0.3 : 1);
-      // ombre
-      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.beginPath(); ctx.ellipse(18, 125, 100, 18, 0, 0, api.TAU); ctx.fill();
-      // câbles
-      ctx.strokeStyle = '#333'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      for (const sd of [-1, 1]) {
-        ctx.beginPath(); ctx.moveTo(sd * 70, 70); ctx.bezierCurveTo(sd * 130, 60 + Math.sin(t * 2) * 6, sd * 150, 110, sd * 200, 100); ctx.stroke();
-        ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(sd * 200, 100, 8, 0, api.TAU); ctx.fill();
-      }
-      ctx.strokeStyle = api.C.jaune; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(-60, 110); ctx.bezierCurveTo(-120, 130, -160, 120, -190, 135); ctx.stroke();
-      ctx.lineCap = 'butt';
-      // tour beige
-      ctx.fillStyle = ph === 3 ? '#D9C9A8' : '#E6D8B8'; ctx.strokeStyle = '#8B7A57'; ctx.lineWidth = 4;
-      rr(-78, -68, 156, 192, 8); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(-72, -62, 18, 180, 6); ctx.fill();
-      ctx.fillStyle = 'rgba(139,122,87,.25)'; ctx.fillRect(60, -60, 12, 180);
-      // lecteur de disquettes + CD
-      ctx.fillStyle = '#C9B98F'; rr(-56, -54, 112, 20, 3); ctx.fill(); ctx.strokeStyle = '#8B7A57'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#333'; ctx.fillRect(-46, -46, 60, 5);
-      ctx.fillStyle = '#B5A57C'; rr(-56, -28, 112, 20, 3); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#333'; ctx.fillRect(-46, -20, 44, 4);
-      ctx.fillStyle = '#E6D8B8'; ctx.fillRect(14, -22, 30, 8); ctx.strokeRect(14, -22, 30, 8);
-      // afficheur d'uptime
-      ctx.fillStyle = '#1B1B1B'; rr(-50, -2, 100, 22, 3); ctx.fill();
-      ctx.fillStyle = dying ? '#FBC303' : ph === 3 ? '#FF5A5A' : '#3DDC84';
-      ctx.font = `800 11px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(dying ? 'BIOS… OK ✔' : ph === 3 ? 'ERR 0x2009' : 'UP 5800 j', 0, 10);
-      // ventilo principal
-      const fx = 0, fy = 62, fr = 36;
-      ctx.fillStyle = '#2B2B2B'; ctx.beginPath(); ctx.arc(fx, fy, fr, 0, api.TAU); ctx.fill();
-      ctx.strokeStyle = '#8B7A57'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.save(); ctx.translate(fx, fy); ctx.rotate(spin);
-      ctx.fillStyle = ph === 3 ? '#CC3366' : '#bbb';
-      for (let i = 0; i < 5; i++) {
-        ctx.save(); ctx.rotate(i / 5 * api.TAU);
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -10, 30, -4); ctx.quadraticCurveTo(20, 8, 0, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 86, 86, 13, 0, 0, T); ctx.fill();
+      for (const sd of [-1, 1]) {   // ventilateurs latéraux (les tourelles)
+        ctx.strokeStyle = '#8B7A57'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sd * 56, 40); ctx.lineTo(sd * 66, 40); ctx.stroke();
+        ctx.fillStyle = '#3E434E'; ctx.beginPath(); ctx.arc(sd * 78, 40, 15, 0, T); ctx.fill();
+        ctx.strokeStyle = ph === 3 ? C.rose : '#8B7A57'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.save(); ctx.translate(sd * 78, 40); ctx.rotate(spin * 1.3 * sd); ctx.fillStyle = '#DADADA';
+        for (let i = 0; i < 3; i++) { ctx.rotate(T / 3); ctx.fillRect(0, -2.5, 11, 5); }
         ctx.restore();
       }
-      ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, api.TAU); ctx.fill();
-      ctx.restore();
-      // grille du ventilo
-      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5;
-      for (let r = 12; r <= 34; r += 11) { ctx.beginPath(); ctx.arc(fx, fy, r, 0, api.TAU); ctx.stroke(); }
-      // petits ventilos latéraux (accélèrent aussi)
-      for (const sd of [-1, 1]) {
-        const cx = sd * 60, cy = 50;
-        ctx.fillStyle = '#2B2B2B'; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, api.TAU); ctx.fill();
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(spin * 1.3 * sd);
-        ctx.fillStyle = '#ddd';
-        for (let i = 0; i < 3; i++) { ctx.rotate(api.TAU / 3); ctx.fillRect(0, -2, 10, 4); }
-        ctx.restore();
-      }
-      // LED qui clignotent
-      const cols = ['#3DDC84', '#FBC303', '#CC3366', '#3DDC84', '#2F6FE0'];
+      ctx.fillStyle = ph === 3 ? '#D3C09A' : '#E6D8B8'; ctx.strokeStyle = '#8B7A57'; ctx.lineWidth = 4;
+      rr(-56, -72, 112, 150, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; rr(-51, -67, 11, 140, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(139,122,87,.22)'; ctx.fillRect(42, -66, 9, 138);
+      ctx.fillStyle = '#C9B98F'; rr(-42, -62, 84, 14, 3); ctx.fill(); ctx.fillStyle = '#333'; ctx.fillRect(-34, -57, 44, 4);   // lecteur de disquettes
+      ctx.fillStyle = '#B5A57C'; rr(-42, -44, 84, 14, 3); ctx.fill(); ctx.fillStyle = '#333'; ctx.fillRect(-34, -39, 30, 3);   // lecteur CD
+      ctx.fillStyle = '#1B1B1B'; rr(-40, -25, 80, 18, 3); ctx.fill();   // afficheur d'uptime
+      api.txt(dying ? 'BIOS… OK' : ph === 3 ? 'ERR 0x2009' : ph === 2 ? 'UP 5800 j !' : 'UP 5800 j', 0, -16, 10, dying ? C.jaune : ph === 3 ? '#FF5A5A' : '#3DDC84', { stroke: false });
+      const fy = 26;   // le gros ventilateur
+      ctx.fillStyle = '#2B2B2B'; ctx.beginPath(); ctx.arc(0, fy, 27, 0, T); ctx.fill(); ctx.strokeStyle = '#8B7A57'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.save(); ctx.translate(0, fy); ctx.rotate(spin); ctx.fillStyle = ph === 3 ? C.rose : '#BBBBBB';
+      for (let i = 0; i < 5; i++) { ctx.save(); ctx.rotate(i / 5 * T); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(11, -8, 23, -3); ctx.quadraticCurveTo(15, 6, 0, 3); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, T); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.2; for (const r of [10, 18, 25]) { ctx.beginPath(); ctx.arc(0, fy, r, 0, T); ctx.stroke(); }
+      const cols = ['#3DDC84', '#FBC303', '#CC3366', '#3DDC84', '#2F6FE0'];   // LED
       for (let i = 0; i < 5; i++) {
-        const on = dying ? Math.floor(t * 10) % 2 === 0 : (Math.floor(t * (ph === 1 ? 3 : ph === 2 ? 6 : 12) + i * 1.7) % 2 === 0);
-        ctx.fillStyle = on ? (ph === 3 && !dying ? '#FF3B3B' : cols[i]) : '#6b6b55';
-        ctx.beginPath(); ctx.arc(-50 + i * 14, 108, 4, 0, api.TAU); ctx.fill();
+        const on = dying ? Math.floor(t * 10) % 2 === 0 : Math.floor(t * (ph === 1 ? 3 : ph === 2 ? 6 : 12) + i * 1.7) % 2 === 0;
+        ctx.fillStyle = on ? (ph === 3 && !dying ? '#FF3B3B' : cols[i]) : '#6B6B55'; ctx.beginPath(); ctx.arc(-34 + i * 12, 64, 3.5, 0, T); ctx.fill();
       }
-      // bouton power
-      ctx.fillStyle = '#8B7A57'; ctx.beginPath(); ctx.arc(46, 108, 7, 0, api.TAU); ctx.fill();
-      ctx.strokeStyle = '#E6D8B8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(46, 108, 4, -2.4, 0.9 + 3.14 - 0.3 + 0.0, false); ctx.stroke();
-      // étiquette "Windows 2000 / Pentium"
-      ctx.fillStyle = '#fff'; rr(-70, -66, 0.1, 0.1, 1); 
-      // Post-it NE PAS ÉTEINDRE
-      ctx.save(); ctx.translate(50, -20 + (dying ? 20 : 0)); ctx.rotate(0.14);
-      ctx.fillStyle = 'rgba(51,51,51,.15)'; ctx.fillRect(-28, -22, 62, 52);
-      ctx.fillStyle = api.C.jaune; ctx.fillRect(-30, -24, 62, 52);
-      ctx.fillStyle = api.C.rose; ctx.font = `800 9px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('NE PAS', 1, -10); ctx.fillText('ÉTEINDRE', 1, 2);
-      ctx.fillStyle = api.C.texte; ctx.font = `700 7px ${api.F_UI}`; ctx.fillText('(sérieux) – 2009', 1, 16);
+      ctx.fillStyle = '#8B7A57'; ctx.beginPath(); ctx.arc(36, 64, 6, 0, T); ctx.fill();   // bouton power
+      ctx.save(); ctx.translate(36, -54 + (dying ? 22 : 0)); ctx.rotate(0.16 + (ph === 3 ? Math.sin(t * 12) * 0.08 : 0));   // le post-it
+      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.fillRect(-20, -15, 44, 36); ctx.fillStyle = C.jaune; ctx.fillRect(-22, -17, 44, 36);
+      api.txt('NE PAS', 0, -6, 8, C.rose, { stroke: false }); api.txt('ÉTEINDRE', 0, 4, 8, C.rose, { stroke: false }); api.txt('(2009)', 0, 13, 6, '#555', { stroke: false });
       ctx.restore();
-      // aspiration visuelle en phase 2/3 : petits traits vers le ventilo
-      if (ph >= 2 && !dying) {
-        ctx.strokeStyle = 'rgba(151,58,115,.28)'; ctx.lineWidth = 2;
-        for (let i = 0; i < 6; i++) {
-          const a = i / 6 * api.TAU + t * 3, r1 = 50 + ((t * 60 + i * 20) % 50);
-          ctx.beginPath(); ctx.arc(fx, fy, r1, a, a + 0.5); ctx.stroke();
-        }
-      }
-      // fumée (phase 3)
-      if (ph === 3 || dying) {
-        for (let i = 0; i < 7; i++) {
-          const k = (t * 0.6 + i / 7) % 1, sx = Math.sin(i * 2.3 + t) * 18 + (i - 3) * 8;
-          ctx.globalAlpha = (1 - k) * 0.55; ctx.fillStyle = i % 2 ? '#8a8a8a' : '#b8b0a8';
-          ctx.beginPath(); ctx.arc(sx, -70 - k * 60, 10 + k * 16, 0, api.TAU); ctx.fill();
-        }
+      if (ph >= 2 && !dying) { ctx.strokeStyle = 'rgba(151,58,115,.3)'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const a = i / 6 * T + t * 3, r1 = 34 + ((t * 50 + i * 15) % 30); ctx.beginPath(); ctx.arc(0, fy, r1, a, a + 0.5); ctx.stroke(); } }
+      if (ph === 3 || dying) {   // fumée
+        for (let i = 0; i < 6; i++) { const k = (t * 0.6 + i / 6) % 1; ctx.globalAlpha = (1 - k) * 0.55; ctx.fillStyle = i % 2 ? '#8A8A8A' : '#B8B0A8'; ctx.beginPath(); ctx.arc(Math.sin(i * 2.3 + t) * 14 + (i - 3) * 7, -76 - k * 46, 8 + k * 12, 0, T); ctx.fill(); }
         ctx.globalAlpha = 1;
       }
-      // tremblements d'étincelles
-      if (ph >= 2 && !dying && Math.floor(t * 8) % 3 === 0) api.emoji('⚡', -84 + (Math.floor(t * 8) % 5) * 6, -30, 18);
+      if (dying) { ctx.strokeStyle = '#4A3A2A'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-30, -70); ctx.lineTo(-10, -30); ctx.lineTo(-24, 0); ctx.lineTo(4, 40); ctx.stroke(); }
+      else if (ph >= 2 && Math.floor(t * 8) % 3 === 0) api.emoji('⚡', -62 + (Math.floor(t * 8) % 5) * 5, -40, 16);
     },
     says: ['ZZZZZZZZZZZZZZZZZZZZZZ', 'Personne ne sait ce que je fais.', "Si on m'éteint, TOUT s'arrête.",
       "Uptime : 5 800 jours. Respectez ça.", "J'ai survécu à 4 DSI et 2 déménagements.", 'Je tourne sous un Windows dont on tait le nom.',

@@ -241,33 +241,35 @@ HDS.registerLevel({
     intro: ['MISE À JOUR 1 SUR 248', 'Temps restant estimé : plusieurs jours'],
     firstSay: 'Préparation de la mise à jour… 0 %',
     hp: 660,
-    y: 150,
-    hit: { w: 118, top: 70, bottom: 85 },
-    turrets: [[-95, 50], [95, 50]],
-    mouthY: 40,
+    y: 170,
+    hit: { w: 94, top: 68, bottom: 76 },   // compact : il circule dans tout l'écran
+    turrets: [[-88, 50], [88, 50]],
+    mouthY: 30,
     sway: 0.7,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
-      const pct = dying ? 100 : ph === 1 ? 40 + 30 * Math.min(1, (t % 8) / 8) : ph === 2 ? 70 + 20 * Math.min(1, (t % 6) / 6) : 99;
-      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.beginPath(); ctx.ellipse(12, 100, 120, 14, 0, 0, api.TAU); ctx.fill();
-      ctx.fillStyle = ph === 3 ? '#0E2757' : '#1A4AA8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
-      rr(-125, -75, 250, 165, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = ph === 3 ? '#CC3366' : '#2F6FE0'; rr(-125, -75, 250, 14, 12); ctx.fill(); ctx.fillRect(-125, -68, 250, 7);
-      api.txt('Mise à jour 1 sur 248', -112, -68, 8, '#fff', { align: 'left' });
-      ctx.fillStyle = '#fff'; ctx.fillRect(100, -71, 6, 6); ctx.fillRect(110, -71, 6, 6);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(0, -22, 24, t * (ph + 2), t * (ph + 2) + 4.2); ctx.stroke(); ctx.lineCap = 'butt';
-      api.emoji(dying ? '😌' : ph === 1 ? '😐' : ph === 2 ? '😬' : '😈', 0, -22, 26);
-      api.txt(dying ? 'Terminé.' : 'Ne pas éteindre', 0, 20, 12, '#fff', { align: 'center' });
-      api.txt(dying ? 'Vous pouvez éteindre.' : 'votre ordinateur', 0, 36, 12, '#fff', { align: 'center' });
-      ctx.fillStyle = '#0A1B3F'; rr(-100, 52, 200, 14, 7); ctx.fill();
-      ctx.fillStyle = dying ? '#3DDC84' : ph === 3 ? '#FF5A5A' : '#9FC1FF'; rr(-100, 52, Math.max(8, 200 * pct / 100), 14, 7); ctx.fill();
-      api.txt(Math.floor(pct) + ' % — redémarrage dans ' + (ph === 3 ? Math.max(1, 10 - Math.floor(t % 10)) + ' s' : '… min'), 0, 78, 8, '#CFE0FF', { align: 'center' });
-      for (const sd of [-1, 1]) {
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#CC3366'; ctx.lineWidth = 2; rr(sd * 108 - 22, 85, 44, 26, 4); ctx.fill(); ctx.stroke();
-        api.txt(sd < 0 ? 'Plus tard' : 'OK', sd * 108, 98, 7, '#CC3366', { align: 'center' });
+    draw(ctx, b, api) {   // la mise à jour 1 sur 248 : un portable ouvert, écran bleu de mise à jour, barre qui recule
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 82, 90, 12, 0, 0, T); ctx.fill();
+      ctx.fillStyle = '#B8BEC7'; ctx.strokeStyle = '#7C828C'; ctx.lineWidth = 3;   // le clavier du portable (en bas)
+      ctx.beginPath(); ctx.moveTo(-82, 46); ctx.lineTo(82, 46); ctx.lineTo(94, 74); ctx.lineTo(-94, 74); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#9AA0A8'; for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) ctx.fillRect(-74 + i * 12.5 - r * 2, 50 + r * 7, 10, 5);
+      ctx.fillStyle = '#8A9099'; rr(-18, 66, 36, 6, 2); ctx.fill();
+      for (const sd of [-1, 1]) {   // clés USB plantées sur les côtés (tourelles)
+        ctx.fillStyle = sd < 0 ? C.rose : C.jaune; rr(sd * 88 - 9, 44, 18, 26, 3); ctx.fill();
+        ctx.fillStyle = '#C9CCD2'; ctx.fillRect(sd * 88 - 5, 38, 10, 8);
       }
-      if (ph === 3 && !dying && Math.floor(t * 6) % 4 === 0) { ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(-125, -75, 250, 165, 12); ctx.fill(); }
+      ctx.fillStyle = '#2B2F36'; rr(-80, -66, 160, 114, 8); ctx.fill();   // l'écran
+      const blue = dying ? '#2E7D4F' : ph === 3 ? '#8B1E2E' : '#1F5FBF';
+      ctx.fillStyle = blue; rr(-72, -58, 144, 98, 4); ctx.fill();
+      ctx.save(); ctx.translate(0, -30);   // les points qui tournent
+      for (let i = 0; i < 6; i++) { const a = t * (3 + ph) - i * 0.45; ctx.globalAlpha = 1 - i * 0.14; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(Math.cos(a) * 12, Math.sin(a) * 12, 2.6, 0, T); ctx.fill(); }
+      ctx.restore(); ctx.globalAlpha = 1;
+      const pct = dying ? 100 : ph === 1 ? 99 : ph === 2 ? Math.round(60 + Math.sin(t * 0.8) * 30) : Math.max(1, Math.round(40 - (t * 9) % 39));
+      api.txt(dying ? 'Terminé ! Redémarrage…' : `Mise à jour 1 sur 248 — ${pct} %`, 0, -2, 9, '#fff', { stroke: false });
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; rr(-56, 10, 112, 8, 4); ctx.fill();
+      ctx.fillStyle = dying ? '#3DDC84' : '#fff'; rr(-56, 10, Math.max(4, 112 * pct / 100), 8, 4); ctx.fill();
+      api.txt(dying ? '' : 'Ne pas éteindre votre ordinateur', 0, 30, 8, 'rgba(255,255,255,.85)', { stroke: false });
+      if (ph === 3 && !dying) api.emoji('🔥', 66, -60, 18);
+      if (dying) api.emoji('✅', 0, -30, 26);
     },
     says: ['Téléchargement : 99 %…', 'Ne pas éteindre votre ordinateur.', 'Je vais redémarrer. Pendant votre réunion.', 'Temps restant : environ 3 jours.',
       'Je suis la mise à jour 1. Il en reste 247.', 'Redémarrage dans 15 minutes. Ou maintenant.', 'Configuration du système en cours…', 'Vous avez 3 documents non enregistrés ? Parfait.'],

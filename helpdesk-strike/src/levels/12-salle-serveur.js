@@ -202,58 +202,40 @@ HDS.registerLevel({
     intro: ['LA CLIM GÉANTE', 'CLIM-01 · ne refroidit plus rien'],
     firstSay: 'Pffffff… (ça sent le brûlé)',
     hp: 540,
-    y: 150,
-    hit: { w: 118, top: 70, bottom: 90 },
-    turrets: [[-90, 55], [90, 55]],
-    mouthY: 50,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
-      const spin = t * (ph === 1 ? 5 : ph === 2 ? 11 : 22) * (dying ? 0.2 : 1);
-      ctx.fillStyle = 'rgba(51,51,51,.18)'; ctx.beginPath(); ctx.ellipse(14, 112, 118, 16, 0, 0, api.TAU); ctx.fill();
-      ctx.strokeStyle = '#7C8896'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 100, 20); ctx.bezierCurveTo(sd * 150, 10 + Math.sin(t * 3) * 6, sd * 170, 70, sd * 200, 60); ctx.stroke(); }
-      ctx.lineCap = 'butt';
-      ctx.fillStyle = ph === 3 ? '#E8D3CF' : '#E3ECF4'; ctx.strokeStyle = '#6B7C8F'; ctx.lineWidth = 4;
-      rr(-112, -64, 224, 170, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.5)'; rr(-106, -58, 14, 158, 6); ctx.fill();
-      ctx.fillStyle = '#B4C2D0';
-      for (let i = 0; i < 8; i++) ctx.fillRect(-96 + i * 26, -50, 18, 5);
-      const fx = 0, fy = 28, fr = 52;
-      ctx.fillStyle = '#2B2B2B'; ctx.beginPath(); ctx.arc(fx, fy, fr, 0, api.TAU); ctx.fill();
-      ctx.strokeStyle = '#6B7C8F'; ctx.lineWidth = 3; ctx.stroke();
-      ctx.save(); ctx.translate(fx, fy); ctx.rotate(spin);
-      ctx.fillStyle = ph === 3 ? '#FF5A5A' : '#9CC6E8';
-      for (let i = 0; i < 6; i++) {
-        ctx.save(); ctx.rotate(i / 6 * api.TAU);
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(18, -14, 44, -6); ctx.quadraticCurveTo(28, 10, 0, 6); ctx.closePath(); ctx.fill();
-        ctx.restore();
-      }
-      ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, api.TAU); ctx.fill();
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.5;
-      for (let r = 16; r <= 50; r += 17) { ctx.beginPath(); ctx.arc(fx, fy, r, 0, api.TAU); ctx.stroke(); }
-      ctx.fillStyle = '#1B1B1B'; rr(-100, 88, 70, 14, 3); ctx.fill();
-      ctx.fillStyle = dying ? '#3DDC84' : ph === 3 ? '#FF5A5A' : '#FBC303';
-      ctx.font = `800 10px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(dying ? '21 °C ✔' : ph === 1 ? '38 °C' : ph === 2 ? '47 °C' : '99 °C', -65, 95);
-      for (let i = 0; i < 4; i++) {
-        const on = Math.floor(t * (ph * 3) + i * 1.3) % 2 === 0;
-        ctx.fillStyle = on ? (ph === 3 ? '#FF3B3B' : ['#3DDC84', '#FBC303', '#FF5A5A', '#3DDC84'][i]) : '#8794A0';
-        ctx.beginPath(); ctx.arc(40 + i * 16, 96, 4, 0, api.TAU); ctx.fill();
-      }
-      ctx.save(); ctx.translate(-72, -30); ctx.rotate(-0.12);
-      ctx.fillStyle = '#FBC303'; ctx.fillRect(-26, -10, 52, 20);
-      ctx.fillStyle = api.C.rose; ctx.font = `800 8px ${api.F_UI}`; ctx.fillText('EN PANNE', 0, 0); ctx.restore();
-      if (!dying) for (let i = 0; i < 5; i++) {
-        const k = (t * 0.7 + i / 5) % 1;
-        api.emoji(ph === 1 ? '❄️' : '🔥', -80 + i * 40 + Math.sin(t * 3 + i) * 8, 110 + k * 30, 14 + (ph - 1) * 2);
-      }
-      if (ph === 3 || dying) for (let i = 0; i < 6; i++) {
-        const k = (t * 0.6 + i / 6) % 1;
-        ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = '#999';
-        ctx.beginPath(); ctx.arc(Math.sin(i * 2.1 + t) * 40 + (i - 3) * 14, -70 - k * 60, 10 + k * 14, 0, api.TAU); ctx.fill();
+    y: 165,
+    hit: { w: 94, top: 52, bottom: 56 },   // compact : il circule dans tout l'écran
+    turrets: [[-80, 40], [80, 40]],
+    mouthY: 30,
+    draw(ctx, b, api) {   // la clim murale géante : volets qui battent, souffle brûlant, afficheur de température
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      const hot = dying ? 0 : (ph - 1) / 2;
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 80, 92, 12, 0, 0, T); ctx.fill();
+      for (let i = 0; i < 5; i++) {   // le souffle (bleu → rouge)
+        const k = (t * (0.9 + hot) + i / 5) % 1, x = -60 + i * 30;
+        ctx.globalAlpha = (1 - k) * 0.5; ctx.strokeStyle = hot > 0.4 ? '#FF6B4A' : hot > 0 ? '#F4A261' : '#8FD3FF'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(x, 28 + k * 40); ctx.bezierCurveTo(x + 8, 34 + k * 40, x - 8, 44 + k * 40, x, 50 + k * 40); ctx.stroke();
       }
       ctx.globalAlpha = 1;
+      for (const sd of [-1, 1]) {   // buses de soufflage (tourelles)
+        ctx.fillStyle = '#9AA3AE'; rr(sd * 80 - 13, 26, 26, 26, 6); ctx.fill();
+        ctx.fillStyle = '#2E3440'; ctx.beginPath(); ctx.arc(sd * 80, 40, 8, 0, T); ctx.fill();
+        ctx.fillStyle = hot > 0.4 ? '#FF6B4A' : '#8FD3FF'; ctx.beginPath(); ctx.arc(sd * 80, 40, 4, 0, T); ctx.fill();
+      }
+      ctx.fillStyle = dying ? '#C9CDD3' : '#F4F6F8'; ctx.strokeStyle = '#8A93A0'; ctx.lineWidth = 4;   // caisson
+      rr(-92, -46, 184, 78, 16); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(0,0,0,.06)'; rr(-86, -40, 172, 10, 5); ctx.fill();
+      ctx.strokeStyle = '#C3C9D1'; ctx.lineWidth = 2; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(-70 + i * 12, -28); ctx.lineTo(-70 + i * 12, -6); ctx.stroke(); }   // grille d'aspiration
+      ctx.fillStyle = '#1B2430'; rr(28, -30, 50, 22, 4); ctx.fill();   // afficheur
+      const temp = dying ? '21°C' : ['30°C', '34°C', '38°C'][ph - 1];
+      api.txt(temp, 53, -19, 12, dying ? '#8FD3FF' : ph === 3 ? '#FF5A5A' : C.jaune, { stroke: false });
+      const flap = Math.sin(t * (2 + ph * 2)) * (dying ? 0.01 : 0.03 + ph * 0.025);   // volet qui bat
+      ctx.save(); ctx.translate(0, 18); ctx.rotate(flap);
+      ctx.fillStyle = '#DCE1E7'; rr(-84, -5, 168, 10, 5); ctx.fill(); ctx.strokeStyle = '#8A93A0'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+      ctx.fillStyle = hot > 0.4 ? '#FF5A5A' : '#3DDC84'; ctx.beginPath(); ctx.arc(-80, -34, 3.5, 0, T); ctx.fill();   // voyant
+      api.emoji(dying ? '😌' : ph === 3 ? '🥵' : ph === 2 ? '😤' : '😮‍💨', -40, -16, 22);
+      if (ph === 3 && !dying) for (let i = 0; i < 3; i++) api.emoji('🔥', -50 + i * 50 + Math.sin(t * 9 + i) * 3, -58 + Math.sin(t * 7 + i) * 3, 16);
+      if (dying) { api.emoji('❄️', -60, -60, 16); api.emoji('❄️', 60, -60, 16); }
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `800 7px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.fillText('CLIM-01', -60, 26);
     },
     says: ['Pfffffff… ouiiin…', "Je soufflais froid. Avant.", "On m'a dit « tu tiens jusqu'à vendredi »", "Mon dernier entretien date de 2017.", "J'ai fait ce que j'ai pu. C'était 38.", "Pensez à fermer la porte !", "Mes ventilos ont des états d'âme.", 'Je suis très tendue du compresseur.'],
     phaseLines: [null, ['PHASE 2', 'Le compresseur se met à hurler', 'BRRRRRRRRRRR !!!'],

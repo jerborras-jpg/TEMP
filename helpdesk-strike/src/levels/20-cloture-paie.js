@@ -270,63 +270,36 @@ HDS.registerLevel({
     intro: ['LE TABLEUR GÉANT', 'PAIE_DÉCEMBRE_FINAL_v27_VRAIMENT'],
     firstSay: 'Ouverture du fichier… (3 min)',
     hp: 760,
-    y: 150,
-    hit: { w: 125, top: 72, bottom: 82 },
-    turrets: [[-112, 62], [112, 62]],
-    mouthY: 60,
-    draw(ctx, b, api) {
-      const ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
-      ctx.fillStyle = 'rgba(51,51,51,.16)'; ctx.beginPath(); ctx.ellipse(10, 112, 120, 14, 0, 0, api.TAU); ctx.fill();
-      // fenêtre
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1F7A4D'; ctx.lineWidth = 4; rr(-128, -76, 256, 170, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = ph === 3 ? '#B01E3F' : '#1F7A4D'; rr(-128, -76, 256, 24, 10); ctx.fill(); ctx.fillRect(-128, -62, 256, 10);
-      ctx.fillStyle = '#fff'; ctx.font = `800 10px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(dying ? 'paie_FINAL_enregistré ✔' : 'PAIE_DÉCEMBRE_FINAL_v27_VRAIMENT', -8, -64);
-      for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#FBC303', '#fff', '#CC3366'][i]; ctx.beginPath(); ctx.arc(94 + i * 12, -64, 4, 0, api.TAU); ctx.fill(); }
-      // barre de formule
-      ctx.fillStyle = '#EEE9F6'; ctx.fillRect(-122, -48, 244, 14);
-      ctx.fillStyle = '#555'; ctx.font = `700 9px ${api.F_UI}`; ctx.textAlign = 'left';
-      ctx.fillText(dying ? 'fx  =FIN' : ph === 1 ? 'fx  =SOMME(A1:A10000)' : ph === 2 ? 'fx  =A1/B1+#REF!' : 'fx  =SI(PANIQUE;1;1)', -116, -41);
-      // grille
-      const cols = 7, rows = 6, cw = 34, ch = 19, gx = -119, gy = -30;
+    y: 170,
+    hit: { w: 94, top: 60, bottom: 68 },   // compact : il circule dans tout l'écran
+    turrets: [[-82, 41], [82, 41]],
+    mouthY: 30,
+    draw(ctx, b, api) {   // le tableur géant : fenêtre de tableur, barre de formule, cellules qui passent en #REF!, sablier de recalcul
+      const C = api.C, T = api.TAU, ph = b.phase, dying = b.dying > 0, t = b.t, rr = api.rr;
+      ctx.fillStyle = 'rgba(40,40,40,.22)'; ctx.beginPath(); ctx.ellipse(10, 78, 92, 12, 0, 0, T); ctx.fill();
+      for (const sd of [-1, 1]) {   // cellules volantes (tourelles)
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1E7A45'; ctx.lineWidth = 2; rr(sd * 82 - 13, 32, 26, 18, 2); ctx.fill(); ctx.stroke();
+        api.txt(ph === 3 && !dying ? '#!' : 'Σ', sd * 82, 41, 10, ph === 3 && !dying ? '#E03030' : '#1E7A45', { stroke: false });
+      }
+      ctx.fillStyle = '#F4F6F4'; ctx.strokeStyle = '#1E7A45'; ctx.lineWidth = 4; rr(-76, -58, 152, 124, 6); ctx.fill(); ctx.stroke();   // la fenêtre
+      ctx.fillStyle = '#1E7A45'; rr(-76, -58, 152, 16, 5); ctx.fill(); ctx.fillRect(-76, -48, 152, 6);
+      api.txt('PAIE_FINAL_v27.xlsx', -14, -50, 8, '#fff', { stroke: false });
+      ctx.fillStyle = '#fff'; ctx.fillRect(-70, -38, 140, 12); ctx.strokeStyle = '#B8C4BC'; ctx.lineWidth = 1; ctx.strokeRect(-70, -38, 140, 12);   // barre de formule
+      api.txt(dying ? '=ENREGISTRÉ()' : ph === 3 ? '=SI(ERREUR;ERREUR;ERREUR)' : '=SOMME(A1:Z10000)', 0, -32, 7, '#333', { stroke: false });
+      const cols = 5, rows = 6, cw = 26, ch = 13, x0 = -66, y0 = -22;   // la grille
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const x = gx + c * cw, y = gy + r * ch, seed = (r * 7 + c * 3 + Math.floor(t * (ph === 1 ? 0.6 : ph === 2 ? 1.5 : 3))) % 11;
-        let fill = r === 0 || c === 0 ? '#E6E1F0' : '#fff', txt = '', tc = '#555';
-        if (r > 0 && c > 0 && !dying) {
-          if (seed === 0) { fill = '#FFD6DE'; txt = '#REF!'; tc = '#CC1F45'; }
-          else if (seed === 5 && ph >= 2) { fill = '#FFE5A8'; txt = '#DIV/0!'; tc = '#9A6200'; }
-          else if (ph === 3 && seed === 8) { fill = '#CC1F45'; txt = '#####'; tc = '#fff'; }
-        }
-        ctx.fillStyle = fill; ctx.fillRect(x, y, cw - 1, ch - 1);
-        ctx.strokeStyle = '#D5CDE5'; ctx.lineWidth = 1; ctx.strokeRect(x, y, cw - 1, ch - 1);
-        ctx.textAlign = 'center';
-        if (r === 0 && c > 0) { ctx.fillStyle = '#777'; ctx.font = `800 8px ${api.F_UI}`; ctx.fillText('ABCDEF'[c - 1], x + cw / 2, y + ch / 2); }
-        else if (c === 0 && r > 0) { ctx.fillStyle = '#777'; ctx.font = `800 8px ${api.F_UI}`; ctx.fillText(String(r * 1666), x + cw / 2, y + ch / 2); }
-        else if (txt) { ctx.fillStyle = tc; ctx.font = `800 7px ${api.F_UI}`; ctx.fillText(txt, x + cw / 2, y + ch / 2); }
+        const x = x0 + c * cw, y = y0 + r * ch, seed = (r * 7 + c * 13) % 11;
+        const err = !dying && ((ph === 2 && seed < 3) || (ph === 3 && seed < 7)) && Math.floor(t * 2 + seed) % 3 !== 0;
+        ctx.fillStyle = err ? '#FFD9D9' : r === 0 ? '#E3EFE7' : '#fff'; ctx.fillRect(x, y, cw, ch);
+        ctx.strokeStyle = '#C9D4CC'; ctx.strokeRect(x, y, cw, ch);
+        api.txt(r === 0 ? 'ABCDE'[c] : err ? '#REF!' : String((seed * 137 + r * 11) % 999), x + cw / 2, y + ch / 2, 6.5, err ? '#E03030' : '#333', { stroke: false });
       }
-      // visage : deux cellules-yeux et une bouche
-      const ex = Math.max(-5, Math.min(5, (api.player.x - b.x) / 40));
-      for (const sx of [-48, 14]) {
-        ctx.fillStyle = dying ? '#bbb' : '#fff'; ctx.strokeStyle = '#1F7A4D'; ctx.lineWidth = 3; rr(sx, -9, 36, 30, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = dying ? '#555' : ph === 3 ? '#CC1F45' : '#333';
-        if (dying) { ctx.font = `800 16px ${api.F_UI}`; ctx.textAlign = 'center'; ctx.fillText('×', sx + 18, 7); }
-        else { ctx.beginPath(); ctx.arc(sx + 18 + ex, 6, ph === 3 ? 6 : 8, 0, api.TAU); ctx.fill(); }
-      }
-      ctx.fillStyle = ph === 3 ? '#CC1F45' : '#1F7A4D'; rr(-40, 36, 80, 18, 6); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = `800 9px ${api.F_UI}`; ctx.textAlign = 'center';
-      ctx.fillText(dying ? '=OK' : ph === 3 ? '=PAS DE PANIQUE' : '=GRR()', 0, 46);
-      // barre de défilement
-      ctx.fillStyle = '#EEE9F6'; ctx.fillRect(114, -28, 10, 118); ctx.fillStyle = '#B5A9D1'; rr(114, -28 + ((Math.sin(t * 1.3) + 1) / 2) * 90, 10, 24, 4); ctx.fill();
-      // calculatrices (bras)
-      for (const sd of [-1, 1]) {
-        const ax = sd * 150, ay = 30 + Math.sin(t * 2 + sd) * 8;
-        ctx.strokeStyle = '#8A7FA8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(sd * 126, 40); ctx.quadraticCurveTo(sd * 140, 56, ax, ay + 10); ctx.stroke(); ctx.lineCap = 'butt';
-        api.emoji('🧮', ax, ay, 34);
-      }
-      if (ph >= 2 && !dying) { api.emoji('⚠️', -100, -90 + Math.sin(t * 6) * 3, 18); api.emoji('⚠️', 100, -90 + Math.cos(t * 6) * 3, 18); }
-      if (ph === 3 || dying) for (let i = 0; i < 5; i++) { const k = (t * 0.7 + i / 5) % 1; ctx.globalAlpha = (1 - k) * 0.6; ctx.fillStyle = '#9a9a9a'; ctx.beginPath(); ctx.arc(-80 + i * 40, -80 - k * 50, 8 + k * 14, 0, api.TAU); ctx.fill(); }
-      ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(56, 40); ctx.rotate(dying ? 0 : Math.floor(t * 2) % 2 ? Math.PI : 0);   // sablier de recalcul
+      ctx.fillStyle = '#5A606B'; ctx.fillRect(-9, -13, 18, 3); ctx.fillRect(-9, 10, 18, 3);
+      ctx.fillStyle = dying ? '#3DDC84' : C.jaune; ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(7, -10); ctx.lineTo(0, 0); ctx.lineTo(7, 10); ctx.lineTo(-7, 10); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      api.txt(dying ? 'Enregistré ✔' : 'Recalcul…', 26, 58, 8, dying ? '#1E7A45' : '#5A606B', { stroke: false });
+      if (ph === 3 && !dying && Math.floor(t * 3) % 2) api.emoji('🔥', -60, -66, 16);
     },
     says: ['Je fais 10 000 lignes. Rien que ça.', '« Ctrl+S » ? Jamais entendu parler.', 'Je pèse 48 Mo de formules.', 'Chaque cellule compte. Moi aussi.',
       'Version FINAL_v27_VRAIMENT_ok.', "L'onglet 14 ? Personne n'y touche.", 'Fusionner des cellules ? Mon sport favori.', 'La paie, ça ne pardonne pas !'],
