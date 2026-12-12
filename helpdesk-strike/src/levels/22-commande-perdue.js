@@ -20,6 +20,44 @@ function avisDePassage(b, api) {
   api.bossSay('Vous étiez absent. (Vous étiez là.)'); scotch(api);
   return 1.9;
 }
+/* Décor « vrais lieux » vus d'en haut : petits objets en plus de la boîte à outils h (pièces, bureaux, chaises…) */
+const plate = (g, h, t, cx, cy, col = '#3B3F48', size = 9) => {   // plaque / panneau avec texte blanc
+  g.font = `800 ${size}px ${h.F_UI}`; const w = g.measureText(t).width + 12;
+  g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(cx - w / 2 + 2, cy - size * 0.85 + 2, w, size * 1.7, 3); g.fill();
+  g.fillStyle = col; h.rr(cx - w / 2, cy - size * 0.85, w, size * 1.7, 3); g.fill(); h.label(t, cx, cy, '#fff', size);
+};
+const boite = (g, x, y, w, hh, col = '#C9A26B') => {   // carton fermé, scotch au milieu
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + w / 2 - 3, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, 2); g.strokeStyle = 'rgba(80,56,24,.6)'; g.lineWidth = 1.2; g.strokeRect(x, y, w, hh);
+};
+const palette = (g, x, y, w, hh) => {   // palette en bois
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#B8935F'; for (let k = 0; k < 5; k++) g.fillRect(x, y + k * hh / 5, w, hh / 5 - 2);
+  g.fillStyle = '#9C7A48'; g.fillRect(x, y, 4, hh); g.fillRect(x + w / 2 - 2, y, 4, hh); g.fillRect(x + w - 4, y, 4, hh);
+};
+const rayonnage = (g, x, y, w, hh, n = 4) => {   // étagère métallique vue d'en haut : montants + planches
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#C7CBD1'; g.fillRect(x, y, w, hh);
+  g.fillStyle = '#8D939C'; for (let k = 0; k <= n; k++) g.fillRect(x, y + k * (hh - 3) / n, w, 3);
+  g.fillStyle = '#5E646D'; g.fillRect(x, y, 3, hh); g.fillRect(x + w - 3, y, 3, hh);
+};
+const potelet = (g, x, y) => {   // poteau de file d'attente
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 2, y + 2, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#7A808A'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#DDE1E6'; g.beginPath(); g.arc(x - 1, y - 1, 2.6, 0, Math.PI * 2); g.fill();
+};
+const canape = (g, x, y, w, hh, col = '#6D7FA6') => {   // canapé : assise + dossier + accoudoirs (dossier en haut)
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, y, w, hh * 0.32);
+  g.fillRect(x, y, 6, hh); g.fillRect(x + w - 6, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.14)'; for (let k = 1; k < 3; k++) g.fillRect(x + k * w / 3 - 1, y + hh * 0.35, 2, hh * 0.6);
+};
+const feuille = (g, x, y, a = 0, col = '#FFFDF6') => {   // feuille de papier posée
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-7, -9, 16, 20);
+  g.fillStyle = col; g.fillRect(-8, -10, 16, 20); g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) g.fillRect(-5, -6 + k * 3.5, 10, 1); g.restore();
+};
+
 HDS.registerLevel({
   id: 22,
   name: 'Lundi 9h : la commande de matériel perdue',
@@ -38,32 +76,37 @@ HDS.registerLevel({
     plan: [['quai', 'cartons'], ['bons', '_'], ['cartons', 'quai'], ['_', 'bons'], ['quai', 'cartons'], ['bons', 'quai']],
     props: {
       quai(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#D9C9A8'; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#E8E1D2'; g.fillRect(x + 10, y + 120, 156, 70);
-        for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#FBC303' : '#333'; g.fillRect(x + 10 + i * 26, y + 112, 26, 8); }
-        h.em('🚚', x + 60, y + 80, 40); h.em('📦', x + 130, y + 160, 26); h.em('📦', x + 100, y + 170, 20);
-        h.label('QUAI DE LIVRAISON', x + 88, y + 26, h.C.prune, 10);
+        const F = h.floorG;
+        // l'aire de manœuvre (bitume) avec la camionnette garée, le bord du quai, puis les palettes livrées
+        F.fillStyle = '#5F6266'; F.fillRect(x + 2, y + 6, 172, 76);
+        F.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 4; k++) F.fillRect(x + 10 + k * 50, y + 30, 3, 46);
+        h.em('🚚', x + 64, y + 54, 40);
+        for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#FBC303' : '#2B2B2B'; g.fillRect(x + 2 + i * 24.6, y + 82, 24.6, 8); }
+        g.fillStyle = '#4A4E55'; g.fillRect(x + 60, y + 90, 56, 14); g.fillStyle = 'rgba(255,255,255,.2)'; for (let k = 0; k < 6; k++) g.fillRect(x + 64 + k * 9, y + 92, 5, 10);
+        palette(g, x + 14, y + 124, 64, 56);
+        boite(g, x + 18, y + 128, 26, 22); boite(g, x + 48, y + 128, 26, 22); boite(g, x + 18, y + 153, 26, 23, '#D4B07A'); boite(g, x + 48, y + 153, 26, 23);
+        palette(g, x + 98, y + 146, 64, 56); boite(g, x + 104, y + 152, 52, 42, '#BF9760');
+        h.em('📦', x + 132, y + 124, 20);
+        plate(g, h, 'QUAI DE LIVRAISON', x + 88, y + 20, h.C.prune);
       },
       cartons(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        for (let r = 0; r < 3; r++) for (let c = 0; c < 4 - (r % 2); c++) {
-          const bx = x + 14 + c * 38 + (r % 2) * 19, by = y + 150 - r * 40;
-          g.fillStyle = '#D9B98A'; g.fillRect(bx, by, 34, 36); g.strokeStyle = '#A88554'; g.lineWidth = 2; g.strokeRect(bx, by, 34, 36);
-          g.fillStyle = '#C49A62'; g.fillRect(bx + 14, by, 6, 36);
+        const F = h.floorG;
+        F.strokeStyle = '#D9B21E'; F.lineWidth = 3; F.setLineDash([10, 6]); F.strokeRect(x + 8, y + 34, 160, 172); F.setLineDash([]);   // zone de stockage peinte au sol
+        const spots = [[14, 42], [92, 42], [14, 124], [92, 124]];
+        for (const [px, py] of spots) {
+          palette(g, x + px, y + py, 70, 74);
+          for (let r = 0; r < 2; r++) for (let c = 0; c < 2; c++) if (h.R() < 0.85) boite(g, x + px + 4 + c * 32, y + py + 4 + r * 34, 30, 32, h.R() < 0.3 ? '#D4B07A' : '#C9A26B');
         }
-        h.label('« ON NE SAIT PAS »', x + 88, y + 26, h.C.rose, 9);
+        plate(g, h, '« ON NE SAIT PAS »', x + 88, y + 20, h.C.rose);
       },
       bons(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        for (let i = 0; i < 3; i++) {
-          g.save(); g.translate(x + 50 + i * 40, y + 110); g.rotate(-0.15 + i * 0.12);
-          g.fillStyle = '#FFFBEA'; g.fillRect(-26, -40, 52, 74); g.strokeStyle = '#C9B98A'; g.strokeRect(-26, -40, 52, 74);
-          g.fillStyle = '#BBB'; for (let k = 0; k < 5; k++) g.fillRect(-18, -30 + k * 10, 36, 3);
-          g.restore();
-        }
-        h.label('SIGNÉ : PERSONNE', x + 88, y + 176, h.C.rose, 10);
-        h.label('BONS DE LIVRAISON', x + 88, y + 26, h.C.prune, 10);
+        h.room(x, y, { floor: 'vinyl', name: 'BONS DE LIVRAISON', col: h.C.prune });
+        h.cabinet(x + 14, y + 26, 44, 22);
+        h.desk(x + 80, y + 26, false);
+        plate(g, h, 'SIGNÉ : PERSONNE', x + 88, y + 110, h.C.rose, 9);
+        h.table(x + 88, y + 152, 124, 56, 'rect');
+        for (let i = 0; i < 3; i++) feuille(g, x + 52 + i * 36, y + 150, -0.15 + i * 0.12, '#FFFBEA');
+        h.chair(x + 88, y + 192, 0);
       },
     },
     signs: [['LIVRAISONS', 150], ['COLIS ?', 560, '#CC3366'], ['POINT RELAIS', 950], ['EN TRANSIT', 1290, '#973A73']],
