@@ -18,6 +18,44 @@ function detartrer(b, api) {
   detartrage(api); api.bossSay('DÉTARTRAGE REQUIS. Veuillez patienter 45 minutes.');
   return 2.4;
 }
+/* Décor « vrais lieux » vus d'en haut : petits objets en plus de la boîte à outils h (pièces, bureaux, chaises…) */
+const plate = (g, h, t, cx, cy, col = '#3B3F48', size = 9) => {   // plaque / panneau avec texte blanc
+  g.font = `800 ${size}px ${h.F_UI}`; const w = g.measureText(t).width + 12;
+  g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(cx - w / 2 + 2, cy - size * 0.85 + 2, w, size * 1.7, 3); g.fill();
+  g.fillStyle = col; h.rr(cx - w / 2, cy - size * 0.85, w, size * 1.7, 3); g.fill(); h.label(t, cx, cy, '#fff', size);
+};
+const boite = (g, x, y, w, hh, col = '#C9A26B') => {   // carton fermé, scotch au milieu
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + w / 2 - 3, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, 2); g.strokeStyle = 'rgba(80,56,24,.6)'; g.lineWidth = 1.2; g.strokeRect(x, y, w, hh);
+};
+const palette = (g, x, y, w, hh) => {   // palette en bois
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#B8935F'; for (let k = 0; k < 5; k++) g.fillRect(x, y + k * hh / 5, w, hh / 5 - 2);
+  g.fillStyle = '#9C7A48'; g.fillRect(x, y, 4, hh); g.fillRect(x + w / 2 - 2, y, 4, hh); g.fillRect(x + w - 4, y, 4, hh);
+};
+const rayonnage = (g, x, y, w, hh, n = 4) => {   // étagère métallique vue d'en haut : montants + planches
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#C7CBD1'; g.fillRect(x, y, w, hh);
+  g.fillStyle = '#8D939C'; for (let k = 0; k <= n; k++) g.fillRect(x, y + k * (hh - 3) / n, w, 3);
+  g.fillStyle = '#5E646D'; g.fillRect(x, y, 3, hh); g.fillRect(x + w - 3, y, 3, hh);
+};
+const potelet = (g, x, y) => {   // poteau de file d'attente
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 2, y + 2, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#7A808A'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#DDE1E6'; g.beginPath(); g.arc(x - 1, y - 1, 2.6, 0, Math.PI * 2); g.fill();
+};
+const canape = (g, x, y, w, hh, col = '#6D7FA6') => {   // canapé : assise + dossier + accoudoirs (dossier en haut)
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, y, w, hh * 0.32);
+  g.fillRect(x, y, 6, hh); g.fillRect(x + w - 6, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.14)'; for (let k = 1; k < 3; k++) g.fillRect(x + k * w / 3 - 1, y + hh * 0.35, 2, hh * 0.6);
+};
+const feuille = (g, x, y, a = 0, col = '#FFFDF6') => {   // feuille de papier posée
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-7, -9, 16, 20);
+  g.fillStyle = col; g.fillRect(-8, -10, 16, 20); g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) g.fillRect(-5, -6 + k * 3.5, 10, 1); g.restore();
+};
+
 HDS.registerLevel({
   id: 30,
   name: 'Vendredi 9h : la machine à café en panne',
@@ -36,30 +74,36 @@ HDS.registerLevel({
     plan: [['machine', 'detente'], ['_', 'file'], ['detente', 'machine'], ['file', '_'], ['machine', 'file'], ['detente', 'machine']],
     props: {
       machine(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#3B2A22'; h.rr(x + 44, y + 40, 88, 150, 8); g.fill();
-        g.fillStyle = '#B8E0A8'; h.rr(x + 54, y + 52, 68, 26, 3); g.fill();
-        h.label('MISE À JOUR', x + 88, y + 65, '#1F3A16', 8);
-        g.fillStyle = '#6B5045'; g.fillRect(x + 60, y + 120, 56, 46); g.fillStyle = '#ddd'; g.fillRect(x + 78, y + 146, 20, 20);
-        h.em('🚫', x + 140, y + 150, 18);
-        h.label('MACHINE À CAFÉ', x + 88, y + 26, h.C.prune, 10);
+        h.roomFloor(x + 4, y + 16, 168, 190, 'tile');
+        g.fillStyle = 'rgba(0,0,0,.25)'; h.rr(x + 47, y + 33, 88, 110, 8); g.fill();
+        g.fillStyle = '#3B2A22'; h.rr(x + 44, y + 30, 88, 110, 8); g.fill();   // la machine, vue d'en haut
+        g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 48, y + 32, 80, 3);
+        g.fillStyle = '#B8E0A8'; h.rr(x + 54, y + 44, 68, 26, 3); g.fill();
+        h.label('MISE À JOUR', x + 88, y + 57, '#1F3A16', 8);
+        g.fillStyle = '#6B5045'; g.fillRect(x + 60, y + 82, 56, 46); g.fillStyle = '#ddd'; g.fillRect(x + 78, y + 108, 20, 20);   // la buse… et le gobelet vide
+        h.em('🚫', x + 148, y + 96, 18);
+        g.fillStyle = '#7A808A'; g.beginPath(); g.arc(x + 26, y + 150, 12, 0, h.TAU); g.fill(); g.fillStyle = '#4A4F58'; g.beginPath(); g.arc(x + 26, y + 150, 8, 0, h.TAU); g.fill();   // la poubelle
+        h.em('🥤', x + 26, y + 150, 12);
+        plate(g, h, 'MACHINE À CAFÉ', x + 88, y + 170, h.C.prune);
+        h.plant(x + 150, y + 188, 0.9);
       },
       detente(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#F3E5EE'; g.beginPath(); g.ellipse(x + 88, y + 110, 60, 40, 0, 0, h.TAU); g.fill();
-        h.em('🥤', x + 64, y + 100, 18); h.em('🥤', x + 108, y + 118, 18); h.em('🍪', x + 88, y + 92, 16);
-        for (let i = 0; i < 4; i++) { const a = i / 4 * h.TAU; g.fillStyle = '#D8C2CF'; g.beginPath(); g.arc(x + 88 + Math.cos(a) * 76, y + 110 + Math.sin(a) * 56, 10, 0, h.TAU); g.fill(); }
-        h.label('ESPACE DÉTENTE', x + 88, y + 26, h.C.prune, 10);
-        h.label('(sans café)', x + 88, y + 186, h.C.rose, 9);
+        h.room(x, y, { floor: 'warm', name: 'ESPACE DÉTENTE', col: h.C.prune });
+        canape(g, x + 30, y + 26, 116, 34, '#B0657F');
+        h.table(x + 88, y + 104, 80, 52, 'oval', '#E6E2DA');
+        h.em('🥤', x + 70, y + 98, 18); h.em('🥤', x + 106, y + 110, 18); h.em('🍪', x + 88, y + 96, 16);
+        g.save(); g.translate(x + 148, y + 154); g.rotate(-Math.PI / 2); canape(g, -38, -15, 76, 30, '#6D7FA6'); g.restore();
+        h.plant(x + 28, y + 168, 1);
+        plate(g, h, '(sans café)', x + 88, y + 190, h.C.rose, 9);
       },
       file(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        h.roomFloor(x + 4, y + 16, 168, 190, 'tile');
+        g.strokeStyle = h.C.prune; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 20, y + 92); g.lineTo(x + 156, y + 92); g.moveTo(x + 20, y + 150); g.lineTo(x + 156, y + 150); g.stroke();   // les cordons
+        for (const [px, py] of [[20, 92], [88, 92], [156, 92], [20, 150], [88, 150], [156, 150]]) potelet(g, x + px, y + py);
         const ppl = ['😩', '🥱', '😴', '😩', '🥱'];
-        for (let i = 0; i < 5; i++) h.em(ppl[i], x + 30 + i * 29, y + 110 + (i % 2) * 10, 22);
-        g.strokeStyle = h.C.prune; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x + 18, y + 140); g.lineTo(x + 160, y + 140); g.stroke(); g.setLineDash([]);
-        h.label('FILE D’ATTENTE', x + 88, y + 26, h.C.prune, 10);
-        h.label('ATTENTE : 45 MIN', x + 88, y + 170, h.C.rose, 9);
+        for (let i = 0; i < 5; i++) h.em(ppl[i], x + 30 + i * 29, y + 118 + (i % 2) * 6, 22);
+        plate(g, h, 'FILE D’ATTENTE', x + 88, y + 40, h.C.prune);
+        plate(g, h, 'ATTENTE : 45 MIN', x + 88, y + 186, h.C.rose);
       },
     },
     signs: [['CAFÉ : EN PANNE', 140, '#CC3366'], ['DÉTARTRAGE', 540], ['MISE À JOUR 12 %', 930, '#973A73'], ['BOUILLOIRE ?', 1280]],

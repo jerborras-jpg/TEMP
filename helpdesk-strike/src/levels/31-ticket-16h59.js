@@ -32,6 +32,44 @@ function migration(b, api) {
   api.bossSay('Migration à chaud : terminée en 0,3 seconde.');
   return 2.0;
 }
+/* Décor « vrais lieux » vus d'en haut : petits objets en plus de la boîte à outils h (pièces, bureaux, chaises…) */
+const plate = (g, h, t, cx, cy, col = '#3B3F48', size = 9) => {   // plaque / panneau avec texte blanc
+  g.font = `800 ${size}px ${h.F_UI}`; const w = g.measureText(t).width + 12;
+  g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(cx - w / 2 + 2, cy - size * 0.85 + 2, w, size * 1.7, 3); g.fill();
+  g.fillStyle = col; h.rr(cx - w / 2, cy - size * 0.85, w, size * 1.7, 3); g.fill(); h.label(t, cx, cy, '#fff', size);
+};
+const boite = (g, x, y, w, hh, col = '#C9A26B') => {   // carton fermé, scotch au milieu
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + w / 2 - 3, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, 2); g.strokeStyle = 'rgba(80,56,24,.6)'; g.lineWidth = 1.2; g.strokeRect(x, y, w, hh);
+};
+const palette = (g, x, y, w, hh) => {   // palette en bois
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#B8935F'; for (let k = 0; k < 5; k++) g.fillRect(x, y + k * hh / 5, w, hh / 5 - 2);
+  g.fillStyle = '#9C7A48'; g.fillRect(x, y, 4, hh); g.fillRect(x + w / 2 - 2, y, 4, hh); g.fillRect(x + w - 4, y, 4, hh);
+};
+const rayonnage = (g, x, y, w, hh, n = 4) => {   // étagère métallique vue d'en haut : montants + planches
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#C7CBD1'; g.fillRect(x, y, w, hh);
+  g.fillStyle = '#8D939C'; for (let k = 0; k <= n; k++) g.fillRect(x, y + k * (hh - 3) / n, w, 3);
+  g.fillStyle = '#5E646D'; g.fillRect(x, y, 3, hh); g.fillRect(x + w - 3, y, 3, hh);
+};
+const potelet = (g, x, y) => {   // poteau de file d'attente
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 2, y + 2, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#7A808A'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#DDE1E6'; g.beginPath(); g.arc(x - 1, y - 1, 2.6, 0, Math.PI * 2); g.fill();
+};
+const canape = (g, x, y, w, hh, col = '#6D7FA6') => {   // canapé : assise + dossier + accoudoirs (dossier en haut)
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, y, w, hh * 0.32);
+  g.fillRect(x, y, 6, hh); g.fillRect(x + w - 6, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.14)'; for (let k = 1; k < 3; k++) g.fillRect(x + k * w / 3 - 1, y + hh * 0.35, 2, hh * 0.6);
+};
+const feuille = (g, x, y, a = 0, col = '#FFFDF6') => {   // feuille de papier posée
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-7, -9, 16, 20);
+  g.fillStyle = col; g.fillRect(-8, -10, 16, 20); g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) g.fillRect(-5, -6 + k * 3.5, 10, 1); g.restore();
+};
+
 HDS.registerLevel({
   id: 31,
   name: 'Vendredi 16h59 : le ticket de dernière minute',
@@ -50,26 +88,38 @@ HDS.registerLevel({
     plan: [['horloge', 'portemanteau'], ['_', 'pileTickets'], ['portemanteau', 'horloge'], ['pileTickets', '_'], ['horloge', 'pileTickets'], ['portemanteau', 'horloge']],
     props: {
       horloge(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 88, y + 110, 62, 0, h.TAU); g.fill(); g.strokeStyle = h.C.prune; g.lineWidth = 5; g.stroke();
-        g.fillStyle = h.C.prune; for (let k = 0; k < 12; k++) { const a = k / 12 * h.TAU; g.fillRect(x + 88 + Math.cos(a) * 50 - 2, y + 110 + Math.sin(a) * 50 - 2, 4, 4); }
-        g.strokeStyle = '#333'; g.lineCap = 'round'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 88, y + 110); g.lineTo(x + 82, y + 82); g.stroke();
-        g.lineWidth = 3; g.beginPath(); g.moveTo(x + 88, y + 110); g.lineTo(x + 84, y + 60); g.stroke(); g.lineCap = 'butt';
-        h.label('16H59', x + 88, y + 194, h.C.rose, 12);
-        h.label('HORLOGE DU SERVICE', x + 88, y + 26, h.C.prune, 10);
+        h.room(x, y, { floor: 'carpet', name: 'HORLOGE DU SERVICE', col: h.C.prune });
+        // la grande horloge du service, que tout le monde regarde
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.arc(x + 91, y + 81, 46, 0, h.TAU); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 88, y + 78, 46, 0, h.TAU); g.fill(); g.strokeStyle = h.C.prune; g.lineWidth = 5; g.stroke();
+        g.fillStyle = h.C.prune; for (let k = 0; k < 12; k++) { const a = k / 12 * h.TAU; g.fillRect(x + 88 + Math.cos(a) * 37 - 2, y + 78 + Math.sin(a) * 37 - 2, 4, 4); }
+        g.strokeStyle = '#333'; g.lineCap = 'round'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 88, y + 78); g.lineTo(x + 84, y + 58); g.stroke();
+        g.lineWidth = 3; g.beginPath(); g.moveTo(x + 88, y + 78); g.lineTo(x + 85, y + 42); g.stroke(); g.lineCap = 'butt';
+        plate(g, h, '16H59', x + 88, y + 136, h.C.rose, 11);
+        h.desk(x + 8, y + 158, true); h.desk(x + 90, y + 158, true);
       },
       portemanteau(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#8A6440'; g.fillRect(x + 84, y + 50, 8, 140); g.fillRect(x + 60, y + 184, 56, 8);
-        h.em('🧥', x + 64, y + 80, 30); h.em('🎒', x + 112, y + 96, 26); h.em('🔑', x + 88, y + 160, 16);
-        h.label('PRÊT À PARTIR', x + 88, y + 26, h.C.prune, 10);
+        h.roomFloor(x + 4, y + 14, 168, 194, 'vinyl');
+        plate(g, h, 'PRÊT À PARTIR', x + 88, y + 26, h.C.prune);
+        // le portemanteau sur pied, vu d'en haut : pied en croix, mât, et les affaires de chacun
+        g.strokeStyle = '#6B4A2E'; g.lineWidth = 4; g.beginPath(); for (let k = 0; k < 4; k++) { const a = k * h.TAU / 4 + 0.4; g.moveTo(x + 88, y + 106); g.lineTo(x + 88 + Math.cos(a) * 30, y + 106 + Math.sin(a) * 30); } g.stroke();
+        g.fillStyle = '#8A6440'; g.beginPath(); g.arc(x + 88, y + 106, 8, 0, h.TAU); g.fill();
+        h.em('🧥', x + 62, y + 92, 30); h.em('🎒', x + 116, y + 116, 26);
+        h.cabinet(x + 18, y + 166, 62, 22, '#C9A27A');   // la console de l'entrée
+        h.em('🔑', x + 50, y + 177, 16);
+        g.fillStyle = '#4A4E55'; h.rr(x + 104, y + 168, 56, 28, 3); g.fill(); g.fillStyle = 'rgba(255,255,255,.12)'; for (let k = 0; k < 6; k++) g.fillRect(x + 108 + k * 9, y + 172, 4, 20);   // le paillasson
       },
       pileTickets(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        for (let i = 0; i < 9; i++) { g.save(); g.translate(x + 88 + (h.R() - 0.5) * 30, y + 180 - i * 15); g.rotate((h.R() - 0.5) * 0.3);
-          g.fillStyle = ['#FFFBEA', '#FDE7B0', '#FFE0E8'][i % 3]; g.fillRect(-50, -8, 100, 16); g.strokeStyle = '#C9B98A'; g.strokeRect(-50, -8, 100, 16); g.restore(); }
-        h.label('« URGENT » × 47', x + 88, y + 26, h.C.rose, 10);
+        h.room(x, y, { floor: 'carpet', name: '« URGENT » × 47', col: h.C.rose });
+        h.table(x + 88, y + 72, 124, 76, 'rect', '#C9A27A');
+        for (let i = 0; i < 9; i++) {   // la pile de tickets, qui penche
+          g.save(); g.translate(x + 88 + (h.R() - 0.5) * 20, y + 98 - i * 7); g.rotate((h.R() - 0.5) * 0.3);
+          g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(-46, -6, 96, 14);
+          g.fillStyle = ['#FFFBEA', '#FDE7B0', '#FFE0E8'][i % 3]; g.fillRect(-48, -8, 96, 14); g.strokeStyle = '#C9B98A'; g.lineWidth = 1; g.strokeRect(-48, -8, 96, 14);
+          g.restore();
+        }
+        h.desk(x + 49, y + 128, false);
+        for (let i = 0; i < 4; i++) feuille(g, x + 22 + i * 40 + h.R() * 10, y + 196, (h.R() - 0.5) * 1.2, '#FFFBEA');
       },
     },
     signs: [['16H59', 140, '#CC3366'], ['VOUS PARTEZ DÉJÀ ?', 540], ['C’EST POUR HIER', 930, '#973A73'], ['WEEK-END →', 1280]],

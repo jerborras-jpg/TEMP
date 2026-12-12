@@ -16,6 +16,44 @@ function clapet(b, api) {
   polyphonique(api); api.bossSay('Clac ! (bruit de clapet très satisfaisant)');
   return 2.2;
 }
+/* Décor « vrais lieux » vus d'en haut : petits objets en plus de la boîte à outils h (pièces, bureaux, chaises…) */
+const plate = (g, h, t, cx, cy, col = '#3B3F48', size = 9) => {   // plaque / panneau avec texte blanc
+  g.font = `800 ${size}px ${h.F_UI}`; const w = g.measureText(t).width + 12;
+  g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(cx - w / 2 + 2, cy - size * 0.85 + 2, w, size * 1.7, 3); g.fill();
+  g.fillStyle = col; h.rr(cx - w / 2, cy - size * 0.85, w, size * 1.7, 3); g.fill(); h.label(t, cx, cy, '#fff', size);
+};
+const boite = (g, x, y, w, hh, col = '#C9A26B') => {   // carton fermé, scotch au milieu
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + w / 2 - 3, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, 2); g.strokeStyle = 'rgba(80,56,24,.6)'; g.lineWidth = 1.2; g.strokeRect(x, y, w, hh);
+};
+const palette = (g, x, y, w, hh) => {   // palette en bois
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#B8935F'; for (let k = 0; k < 5; k++) g.fillRect(x, y + k * hh / 5, w, hh / 5 - 2);
+  g.fillStyle = '#9C7A48'; g.fillRect(x, y, 4, hh); g.fillRect(x + w / 2 - 2, y, 4, hh); g.fillRect(x + w - 4, y, 4, hh);
+};
+const rayonnage = (g, x, y, w, hh, n = 4) => {   // étagère métallique vue d'en haut : montants + planches
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#C7CBD1'; g.fillRect(x, y, w, hh);
+  g.fillStyle = '#8D939C'; for (let k = 0; k <= n; k++) g.fillRect(x, y + k * (hh - 3) / n, w, 3);
+  g.fillStyle = '#5E646D'; g.fillRect(x, y, 3, hh); g.fillRect(x + w - 3, y, 3, hh);
+};
+const potelet = (g, x, y) => {   // poteau de file d'attente
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 2, y + 2, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#7A808A'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#DDE1E6'; g.beginPath(); g.arc(x - 1, y - 1, 2.6, 0, Math.PI * 2); g.fill();
+};
+const canape = (g, x, y, w, hh, col = '#6D7FA6') => {   // canapé : assise + dossier + accoudoirs (dossier en haut)
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, y, w, hh * 0.32);
+  g.fillRect(x, y, 6, hh); g.fillRect(x + w - 6, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.14)'; for (let k = 1; k < 3; k++) g.fillRect(x + k * w / 3 - 1, y + hh * 0.35, 2, hh * 0.6);
+};
+const feuille = (g, x, y, a = 0, col = '#FFFDF6') => {   // feuille de papier posée
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-7, -9, 16, 20);
+  g.fillStyle = col; g.fillRect(-8, -10, 16, 20); g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) g.fillRect(-5, -6 + k * 3.5, 10, 1); g.restore();
+};
+
 HDS.registerLevel({
   id: 26,
   name: "Mercredi 8h30 : le nouveau n'a pas de PC",
@@ -33,28 +71,37 @@ HDS.registerLevel({
     plan: [['bureauVide', 'accueil'], ['_', 'porteBadge'], ['accueil', 'bureauVide'], ['porteBadge', '_'], ['bureauVide', 'porteBadge'], ['accueil', 'bureauVide']],
     props: {
       bureauVide(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        h.desk(x + 49, y + 100, false);
-        h.em('🪴', x + 30, y + 170, 20); h.em('📝', x + 140, y + 90, 16);
-        g.fillStyle = '#FBC303'; g.save(); g.translate(x + 120, y + 160); g.rotate(-0.1); g.fillRect(-36, -12, 72, 24);
+        h.room(x, y, { floor: 'carpet', name: 'BUREAU DU NOUVEAU', col: h.C.prune });
+        // un bureau tout neuf… sans ordinateur
+        g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(x + 52, y + 74, 78, 46, 4); g.fill();
+        g.fillStyle = '#C9A27A'; h.rr(x + 49, y + 70, 78, 46, 4); g.fill(); g.strokeStyle = '#9C7652'; g.lineWidth = 1.5; g.stroke();
+        g.strokeStyle = 'rgba(80,60,40,.6)'; g.lineWidth = 1; g.setLineDash([3, 3]); g.strokeRect(x + 71, y + 76, 34, 14); g.setLineDash([]);   // la place du futur écran
+        h.chair(x + 88, y + 128, 0);
+        h.em('📝', x + 112, y + 102, 16);
+        h.plant(x + 30, y + 182, 1);
+        g.fillStyle = '#FBC303'; g.save(); g.translate(x + 120, y + 176); g.rotate(-0.1); g.fillRect(-36, -12, 72, 24);
         g.fillStyle = h.C.texte; g.font = `800 8px ${h.F_UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PC : BIENTÔT', 0, 0); g.restore();
-        h.label('BUREAU DU NOUVEAU', x + 88, y + 26, h.C.prune, 10);
       },
       accueil(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#F3E5EE'; h.rr(x + 20, y + 60, 136, 100, 8); g.fill();
-        h.em('🎉', x + 50, y + 90, 24); h.em('☕', x + 88, y + 120, 22); h.em('🥐', x + 126, y + 90, 22);
-        h.label('BIENVENUE ! (le PC arrive)', x + 88, y + 178, h.C.rose, 8);
-        h.label('LIVRET D’ACCUEIL', x + 88, y + 26, h.C.prune, 10);
+        h.room(x, y, { floor: 'warm', name: 'LIVRET D’ACCUEIL', col: h.C.prune });
+        for (const cx of [54, 88, 122]) { h.chair(x + cx, y + 52, Math.PI); h.chair(x + cx, y + 154, 0); }
+        h.table(x + 88, y + 103, 124, 78, 'rect', '#E6E2DA');
+        h.em('🎉', x + 50, y + 96, 22); h.em('☕', x + 88, y + 112, 20); h.em('🥐', x + 126, y + 96, 20);
+        plate(g, h, 'BIENVENUE ! (le PC arrive)', x + 88, y + 188, h.C.rose, 8);
       },
       porteBadge(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#D6CFE0'; h.rr(x + 50, y + 44, 76, 150, 4); g.fill(); g.strokeStyle = '#9C8FA8'; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#9C8FA8'; g.beginPath(); g.arc(x + 114, y + 120, 5, 0, h.TAU); g.fill();
-        g.fillStyle = '#333'; h.rr(x + 136, y + 100, 22, 34, 4); g.fill();
-        g.fillStyle = '#FF5A5A'; g.beginPath(); g.arc(x + 147, y + 110, 4, 0, h.TAU); g.fill();
-        h.label('ACCÈS REFUSÉ', x + 88, y + 26, h.C.rose, 10);
+        h.roomFloor(x + 4, y + 14, 168, 196, 'vinyl');
+        // la cloison, la porte (fermée) et le lecteur de badge
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 4, y + 112, 168, 6);
+        g.fillStyle = '#5A5F6A'; g.fillRect(x + 4, y + 104, 50, 8); g.fillRect(x + 122, y + 104, 50, 8);
+        g.fillStyle = '#80868F'; g.fillRect(x + 4, y + 104, 50, 2); g.fillRect(x + 122, y + 104, 50, 2);
+        g.fillStyle = '#9C7652'; g.fillRect(x + 54, y + 104, 68, 8); g.fillStyle = '#C9A27A'; g.fillRect(x + 54, y + 104, 68, 3);
+        g.fillStyle = '#D9DCE0'; g.beginPath(); g.arc(x + 112, y + 116, 3, 0, h.TAU); g.fill();
+        g.fillStyle = '#2B2F36'; h.rr(x + 134, y + 118, 18, 24, 3); g.fill();
+        g.fillStyle = '#FF5A5A'; g.beginPath(); g.arc(x + 143, y + 126, 4, 0, h.TAU); g.fill();
+        h.em('💳', x + 74, y + 156, 22);
+        plate(g, h, 'ACCÈS REFUSÉ', x + 88, y + 66, h.C.rose, 10);
+        h.plant(x + 26, y + 188, 0.9);
       },
     },
     signs: [['BIENVENUE', 140], ['ACCÈS REFUSÉ', 540, '#CC3366'], ['COMPTE : EN COURS', 930], ['PC : COMMANDÉ', 1280, '#973A73']],

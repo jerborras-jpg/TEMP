@@ -16,6 +16,44 @@ function listing(b, api) {
   matricielle(api); api.bossSay('Impression du rapport de 1994…');
   return 2.4;
 }
+/* Décor « vrais lieux » vus d'en haut : petits objets en plus de la boîte à outils h (pièces, bureaux, chaises…) */
+const plate = (g, h, t, cx, cy, col = '#3B3F48', size = 9) => {   // plaque / panneau avec texte blanc
+  g.font = `800 ${size}px ${h.F_UI}`; const w = g.measureText(t).width + 12;
+  g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(cx - w / 2 + 2, cy - size * 0.85 + 2, w, size * 1.7, 3); g.fill();
+  g.fillStyle = col; h.rr(cx - w / 2, cy - size * 0.85, w, size * 1.7, 3); g.fill(); h.label(t, cx, cy, '#fff', size);
+};
+const boite = (g, x, y, w, hh, col = '#C9A26B') => {   // carton fermé, scotch au milieu
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + w / 2 - 3, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, 2); g.strokeStyle = 'rgba(80,56,24,.6)'; g.lineWidth = 1.2; g.strokeRect(x, y, w, hh);
+};
+const palette = (g, x, y, w, hh) => {   // palette en bois
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#B8935F'; for (let k = 0; k < 5; k++) g.fillRect(x, y + k * hh / 5, w, hh / 5 - 2);
+  g.fillStyle = '#9C7A48'; g.fillRect(x, y, 4, hh); g.fillRect(x + w / 2 - 2, y, 4, hh); g.fillRect(x + w - 4, y, 4, hh);
+};
+const rayonnage = (g, x, y, w, hh, n = 4) => {   // étagère métallique vue d'en haut : montants + planches
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#C7CBD1'; g.fillRect(x, y, w, hh);
+  g.fillStyle = '#8D939C'; for (let k = 0; k <= n; k++) g.fillRect(x, y + k * (hh - 3) / n, w, 3);
+  g.fillStyle = '#5E646D'; g.fillRect(x, y, 3, hh); g.fillRect(x + w - 3, y, 3, hh);
+};
+const potelet = (g, x, y) => {   // poteau de file d'attente
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 2, y + 2, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#7A808A'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#DDE1E6'; g.beginPath(); g.arc(x - 1, y - 1, 2.6, 0, Math.PI * 2); g.fill();
+};
+const canape = (g, x, y, w, hh, col = '#6D7FA6') => {   // canapé : assise + dossier + accoudoirs (dossier en haut)
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, y, w, hh * 0.32);
+  g.fillRect(x, y, 6, hh); g.fillRect(x + w - 6, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.14)'; for (let k = 1; k < 3; k++) g.fillRect(x + k * w / 3 - 1, y + hh * 0.35, 2, hh * 0.6);
+};
+const feuille = (g, x, y, a = 0, col = '#FFFDF6') => {   // feuille de papier posée
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-7, -9, 16, 20);
+  g.fillStyle = col; g.fillRect(-8, -10, 16, 20); g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) g.fillRect(-5, -6 + k * 3.5, 10, 1); g.restore();
+};
+
 HDS.registerLevel({
   id: 29,
   name: 'Jeudi 17h : la benne du vieux matériel',
@@ -34,29 +72,35 @@ HDS.registerLevel({
     plan: [['benne', 'musee'], ['_', 'serveurMystere'], ['musee', 'benne'], ['serveurMystere', '_'], ['benne', 'serveurMystere'], ['musee', 'benne']],
     props: {
       benne(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#3D8C5A'; g.beginPath(); g.moveTo(x + 14, y + 90); g.lineTo(x + 162, y + 90); g.lineTo(x + 150, y + 190); g.lineTo(x + 26, y + 190); g.closePath(); g.fill();
-        const j = ['📺', '🖨️', '💾', '⌨️', '📟', '🖱️'];
-        for (let i = 0; i < 6; i++) h.em(j[i], x + 34 + i * 22, y + 80 - (i % 2) * 10, 20);
-        h.label('DEEE ♻', x + 88, y + 150, '#fff', 12);
-        h.label('BENNE DE RECYCLAGE', x + 88, y + 26, h.C.prune, 10);
+        h.roomFloor(x + 4, y + 30, 168, 178, '#7E807B');   // l'aire bétonnée
+        g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 20, y + 62, 144, 128);
+        g.fillStyle = '#3D8C5A'; g.fillRect(x + 16, y + 58, 144, 128);   // la benne, vue d'en haut
+        g.fillStyle = '#2E6E46'; for (let k = 0; k < 6; k++) g.fillRect(x + 16 + k * 28, y + 58, 4, 128);
+        g.fillStyle = '#26402F'; g.fillRect(x + 26, y + 68, 124, 108);
+        const j = ['📺', '🖨️', '💾', '⌨️', '📟', '🖱️', '💿', '🔌'];
+        for (let i = 0; i < 8; i++) h.em(j[i], x + 44 + (i % 4) * 30, y + 88 + Math.floor(i / 4) * 34 + (i % 2) * 6, 20);
+        plate(g, h, 'DEEE ♻', x + 88, y + 162, '#2E6E46', 11);
+        plate(g, h, 'BENNE DE RECYCLAGE', x + 88, y + 38, h.C.prune);
       },
       musee(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#C9C3B5'; h.rr(x + 30, y + 50, 116, 90, 8); g.fill(); g.fillStyle = '#1C4A2A'; h.rr(x + 42, y + 60, 92, 66, 6); g.fill();
-        h.label('C:\\> _', x + 88, y + 93, '#7DFF9B', 11);
-        g.fillStyle = '#B9B3A6'; g.fillRect(x + 60, y + 140, 56, 12);
-        h.label('« ÇA PEUT ENCORE SERVIR »', x + 88, y + 176, h.C.rose, 8);
-        h.label('MUSÉE DU SERVICE', x + 88, y + 26, h.C.prune, 10);
+        h.room(x, y, { floor: 'tile', name: 'MUSÉE DU SERVICE', col: h.C.prune });
+        h.table(x + 88, y + 94, 128, 86, 'rect', '#E6E2DA');   // la vitrine
+        g.fillStyle = '#C9C3B5'; h.rr(x + 40, y + 60, 96, 60, 6); g.fill(); g.fillStyle = '#1C4A2A'; h.rr(x + 50, y + 68, 76, 42, 4); g.fill();
+        h.label('C:\\> _', x + 88, y + 89, '#7DFF9B', 11);
+        g.fillStyle = '#B9B3A6'; g.fillRect(x + 60, y + 122, 56, 8);
+        g.strokeStyle = '#B03A4A'; g.lineWidth = 3; g.beginPath();   // le cordon de musée
+        g.moveTo(x + 24, y + 156); g.quadraticCurveTo(x + 44, y + 168, x + 64, y + 156); g.moveTo(x + 112, y + 156); g.quadraticCurveTo(x + 132, y + 168, x + 152, y + 156); g.stroke();
+        for (const px of [24, 64, 112, 152]) potelet(g, x + px, y + 156);
+        plate(g, h, '« ÇA PEUT ENCORE SERVIR »', x + 88, y + 188, h.C.rose, 8);
       },
       serveurMystere(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        g.fillStyle = '#39424E'; h.rr(x + 54, y + 44, 68, 150, 4); g.fill();
-        for (let i = 0; i < 6; i++) { g.fillStyle = '#56606D'; g.fillRect(x + 58, y + 52 + i * 22, 60, 16); g.fillStyle = i % 2 ? '#3DDC84' : '#FBC303'; g.fillRect(x + 62, y + 57 + i * 22, 4, 4); }
-        g.fillStyle = '#FBC303'; g.save(); g.translate(x + 88, y + 120); g.rotate(-0.12); g.fillRect(-60, -11, 120, 22);
+        h.roomFloor(x + 4, y + 30, 168, 178, 'dark');   // le fond du local, mal éclairé
+        h.rack(x + 58, y + 50, 60, 148);
+        for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(210,210,210,.35)'; g.beginPath(); g.arc(x + 18 + h.R() * 140, y + 56 + h.R() * 146, 3 + h.R() * 4, 0, h.TAU); g.fill(); }   // moutons de poussière
+        g.strokeStyle = 'rgba(235,235,235,.5)'; g.lineWidth = 1; g.beginPath(); for (let k = 0; k < 5; k++) { g.moveTo(x + 118, y + 50); g.lineTo(x + 142 - k * 5, y + 50 + k * 7); } g.stroke();   // toile d'araignée
+        g.fillStyle = '#FBC303'; g.save(); g.translate(x + 88, y + 124); g.rotate(-0.12); g.fillRect(-60, -11, 120, 22);
         g.fillStyle = h.C.texte; g.font = `800 8px ${h.F_UI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NE PAS ÉTEINDRE (?)', 0, 0); g.restore();
-        h.label('SERVEUR DU FOND', x + 88, y + 26, h.C.prune, 10);
+        plate(g, h, 'SERVEUR DU FOND', x + 88, y + 34, h.C.prune);
       },
     },
     signs: [['RECYCLAGE', 140], ['30 KG', 540, '#CC3366'], ['NE PAS ÉTEINDRE', 930], ['DEEE ♻', 1280, '#3D8C5A']],

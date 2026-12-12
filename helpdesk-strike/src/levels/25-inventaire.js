@@ -19,6 +19,44 @@ function fantomes(b, api) {
   bip(api); api.bossSay('Ces PC existent. Dans le fichier.');
   return 2.1;
 }
+/* Décor « vrais lieux » vus d'en haut : petits objets en plus de la boîte à outils h (pièces, bureaux, chaises…) */
+const plate = (g, h, t, cx, cy, col = '#3B3F48', size = 9) => {   // plaque / panneau avec texte blanc
+  g.font = `800 ${size}px ${h.F_UI}`; const w = g.measureText(t).width + 12;
+  g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(cx - w / 2 + 2, cy - size * 0.85 + 2, w, size * 1.7, 3); g.fill();
+  g.fillStyle = col; h.rr(cx - w / 2, cy - size * 0.85, w, size * 1.7, 3); g.fill(); h.label(t, cx, cy, '#fff', size);
+};
+const boite = (g, x, y, w, hh, col = '#C9A26B') => {   // carton fermé, scotch au milieu
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + w / 2 - 3, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, 2); g.strokeStyle = 'rgba(80,56,24,.6)'; g.lineWidth = 1.2; g.strokeRect(x, y, w, hh);
+};
+const palette = (g, x, y, w, hh) => {   // palette en bois
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#B8935F'; for (let k = 0; k < 5; k++) g.fillRect(x, y + k * hh / 5, w, hh / 5 - 2);
+  g.fillStyle = '#9C7A48'; g.fillRect(x, y, 4, hh); g.fillRect(x + w / 2 - 2, y, 4, hh); g.fillRect(x + w - 4, y, 4, hh);
+};
+const rayonnage = (g, x, y, w, hh, n = 4) => {   // étagère métallique vue d'en haut : montants + planches
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#C7CBD1'; g.fillRect(x, y, w, hh);
+  g.fillStyle = '#8D939C'; for (let k = 0; k <= n; k++) g.fillRect(x, y + k * (hh - 3) / n, w, 3);
+  g.fillStyle = '#5E646D'; g.fillRect(x, y, 3, hh); g.fillRect(x + w - 3, y, 3, hh);
+};
+const potelet = (g, x, y) => {   // poteau de file d'attente
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 2, y + 2, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#7A808A'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#DDE1E6'; g.beginPath(); g.arc(x - 1, y - 1, 2.6, 0, Math.PI * 2); g.fill();
+};
+const canape = (g, x, y, w, hh, col = '#6D7FA6') => {   // canapé : assise + dossier + accoudoirs (dossier en haut)
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, y, w, hh * 0.32);
+  g.fillRect(x, y, 6, hh); g.fillRect(x + w - 6, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.14)'; for (let k = 1; k < 3; k++) g.fillRect(x + k * w / 3 - 1, y + hh * 0.35, 2, hh * 0.6);
+};
+const feuille = (g, x, y, a = 0, col = '#FFFDF6') => {   // feuille de papier posée
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-7, -9, 16, 20);
+  g.fillStyle = col; g.fillRect(-8, -10, 16, 20); g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) g.fillRect(-5, -6 + k * 3.5, 10, 1); g.restore();
+};
+
 HDS.registerLevel({
   id: 25,
   name: "Mardi 15h : l'inventaire annuel",
@@ -36,33 +74,40 @@ HDS.registerLevel({
     plan: [['parc', 'fichier'], ['_', 'etiquettes'], ['fichier', 'parc'], ['etiquettes', '_'], ['parc', 'etiquettes'], ['fichier', 'parc']],
     props: {
       parc(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        for (let i = 0; i < 2; i++) h.desk(x + 10 + i * 80, y + 70, i === 1);
-        for (let i = 0; i < 2; i++) h.desk(x + 10 + i * 80, y + 140, i === 0);
-        h.em('🏷️', x + 50, y + 60, 16); h.em('❓', x + 130, y + 130, 18);
-        h.label('PARC INFORMATIQUE', x + 88, y + 26, h.C.prune, 10);
+        h.roomFloor(x + 2, y + 8, 172, 200, 'carpet');
+        plate(g, h, 'PARC INFORMATIQUE', x + 88, y + 22, h.C.prune);
+        for (let i = 0; i < 2; i++) h.desk(x + 6 + i * 86, y + 60, true);
+        for (let i = 0; i < 2; i++) h.desk(x + 6 + i * 86, y + 108, false);
+        g.fillStyle = '#7C828C'; g.fillRect(x + 6, y + 104, 164, 4);   // la cloison basse
+        h.em('🏷️', x + 50, y + 76, 16); h.em('❓', x + 132, y + 130, 18);
+        h.cabinet(x + 60, y + 186, 56, 18);
       },
       fichier(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#3DDC84'; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#1F7A45'; g.fillRect(x + 10, y + 40, 156, 16);
-        g.fillStyle = '#fff'; g.font = `800 8px ${h.F_UI}`; g.textAlign = 'left'; g.fillText('INVENTAIRE_FINAL_v12.xlsx', x + 14, y + 51);
+        h.room(x, y, { floor: 'vinyl', name: 'ÉCART : 12', col: h.C.rose });
+        h.table(x + 88, y + 110, 152, 142, 'rect', '#C9A27A');
+        // le tableur, imprimé sur six pages scotchées, étalé sur la table
+        g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x + 20, y + 48, 140, 128);
+        g.fillStyle = '#FFFFFF'; g.fillRect(x + 18, y + 46, 140, 128);
+        g.fillStyle = '#1F7A45'; g.fillRect(x + 18, y + 46, 140, 14);
+        g.fillStyle = '#fff'; g.font = `800 8px ${h.F_UI}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('INVENTAIRE_FINAL_v12.xlsx', x + 22, y + 53);
         g.strokeStyle = '#C9D8CE'; g.lineWidth = 1;
-        for (let r = 0; r < 8; r++) for (let c = 0; c < 5; c++) {
-          g.strokeRect(x + 10 + c * 31, y + 58 + r * 17, 31, 17);
-          if (h.R() < 0.18) { g.fillStyle = '#FFD7D7'; g.fillRect(x + 11 + c * 31, y + 59 + r * 17, 29, 15); }
+        for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) {
+          g.strokeRect(x + 18 + c * 28, y + 60 + r * 16, 28, 16);
+          if (h.R() < 0.18) { g.fillStyle = '#FFD7D7'; g.fillRect(x + 19 + c * 28, y + 61 + r * 16, 26, 14); }
         }
-        h.label('ÉCART : 12', x + 88, y + 26, h.C.rose, 10);
+        h.chair(x + 52, y + 192, 0); h.chair(x + 124, y + 192, 0);
       },
       etiquettes(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
+        h.room(x, y, { floor: 'vinyl', name: 'ÉTIQUETTES', col: h.C.prune });
+        h.table(x + 88, y + 106, 152, 150, 'rect', '#D9DCE0');   // l'établi
         for (let i = 0; i < 6; i++) {
-          const bx = x + 16 + (i % 2) * 76, by = y + 44 + Math.floor(i / 2) * 52;
-          g.fillStyle = '#FFFBEA'; h.rr(bx, by, 68, 40, 4); g.fill(); g.strokeStyle = '#C9B98A'; g.stroke();
-          g.fillStyle = '#333'; for (let k = 0; k < 14; k++) g.fillRect(bx + 6 + k * 4, by + 8, k % 3 ? 2 : 1, 18);
-          h.label('INV-' + (1000 + Math.floor(h.R() * 9000)), bx + 34, by + 33, '#333', 7);
+          const bx = x + 20 + (i % 2) * 74, by = y + 38 + Math.floor(i / 2) * 44;
+          g.fillStyle = '#FFFBEA'; h.rr(bx, by, 64, 38, 3); g.fill(); g.strokeStyle = '#C9B98A'; g.lineWidth = 1; g.stroke();
+          g.fillStyle = '#333'; for (let k = 0; k < 13; k++) g.fillRect(bx + 6 + k * 4, by + 7, k % 3 ? 2 : 1, 16);
+          h.label('INV-' + (1000 + Math.floor(h.R() * 9000)), bx + 32, by + 31, '#333', 8);
         }
-        h.label('ÉTIQUETTES', x + 88, y + 26, h.C.prune, 10);
+        g.fillStyle = '#3B3F48'; h.rr(x + 118, y + 168, 38, 22, 4); g.fill(); g.fillStyle = '#FFFBEA'; g.fillRect(x + 125, y + 164, 24, 6);   // l'étiqueteuse
+        h.chair(x + 60, y + 194, 0);
       },
     },
     signs: [['INVENTAIRE 2026', 140], ['ÉCART : 12', 540, '#CC3366'], ['BIP', 930], ['FICHIER FINAL ?', 1280, '#973A73']],

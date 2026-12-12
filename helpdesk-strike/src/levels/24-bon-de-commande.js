@@ -16,6 +16,44 @@ function rafaleTampons(b, api) {
   api.bossSay('À REVOIR. À REVOIR. À REVOIR.');
   return 2.0;
 }
+/* Décor « vrais lieux » vus d'en haut : petits objets en plus de la boîte à outils h (pièces, bureaux, chaises…) */
+const plate = (g, h, t, cx, cy, col = '#3B3F48', size = 9) => {   // plaque / panneau avec texte blanc
+  g.font = `800 ${size}px ${h.F_UI}`; const w = g.measureText(t).width + 12;
+  g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(cx - w / 2 + 2, cy - size * 0.85 + 2, w, size * 1.7, 3); g.fill();
+  g.fillStyle = col; h.rr(cx - w / 2, cy - size * 0.85, w, size * 1.7, 3); g.fill(); h.label(t, cx, cy, '#fff', size);
+};
+const boite = (g, x, y, w, hh, col = '#C9A26B') => {   // carton fermé, scotch au milieu
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + w / 2 - 3, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, 2); g.strokeStyle = 'rgba(80,56,24,.6)'; g.lineWidth = 1.2; g.strokeRect(x, y, w, hh);
+};
+const palette = (g, x, y, w, hh) => {   // palette en bois
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#B8935F'; for (let k = 0; k < 5; k++) g.fillRect(x, y + k * hh / 5, w, hh / 5 - 2);
+  g.fillStyle = '#9C7A48'; g.fillRect(x, y, 4, hh); g.fillRect(x + w / 2 - 2, y, 4, hh); g.fillRect(x + w - 4, y, 4, hh);
+};
+const rayonnage = (g, x, y, w, hh, n = 4) => {   // étagère métallique vue d'en haut : montants + planches
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = '#C7CBD1'; g.fillRect(x, y, w, hh);
+  g.fillStyle = '#8D939C'; for (let k = 0; k <= n; k++) g.fillRect(x, y + k * (hh - 3) / n, w, 3);
+  g.fillStyle = '#5E646D'; g.fillRect(x, y, 3, hh); g.fillRect(x + w - 3, y, 3, hh);
+};
+const potelet = (g, x, y) => {   // poteau de file d'attente
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 2, y + 2, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#7A808A'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#DDE1E6'; g.beginPath(); g.arc(x - 1, y - 1, 2.6, 0, Math.PI * 2); g.fill();
+};
+const canape = (g, x, y, w, hh, col = '#6D7FA6') => {   // canapé : assise + dossier + accoudoirs (dossier en haut)
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x + 3, y + 3, w, hh);
+  g.fillStyle = col; g.fillRect(x, y, w, hh); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x, y, w, hh * 0.32);
+  g.fillRect(x, y, 6, hh); g.fillRect(x + w - 6, y, 6, hh);
+  g.fillStyle = 'rgba(255,255,255,.14)'; for (let k = 1; k < 3; k++) g.fillRect(x + k * w / 3 - 1, y + hh * 0.35, 2, hh * 0.6);
+};
+const feuille = (g, x, y, a = 0, col = '#FFFDF6') => {   // feuille de papier posée
+  g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(-7, -9, 16, 20);
+  g.fillStyle = col; g.fillRect(-8, -10, 16, 20); g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 5; k++) g.fillRect(-5, -6 + k * 3.5, 10, 1); g.restore();
+};
+
 HDS.registerLevel({
   id: 24,
   name: 'Mardi 10h : le bon de commande à 7 visas',
@@ -33,26 +71,33 @@ HDS.registerLevel({
     plan: [['bureauSig', 'parapheurs'], ['_', 'circuit'], ['parapheurs', 'bureauSig'], ['circuit', '_'], ['bureauSig', 'circuit'], ['parapheurs', 'bureauSig']],
     props: {
       bureauSig(g, x, y, h) {
-        g.fillStyle = 'rgba(51,51,51,.10)'; h.rr(x + 4, y + 14, 176, 200, 10); g.fill();
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        h.desk(x + 49, y + 110, false);
-        g.fillStyle = '#FFFBEA'; g.fillRect(x + 64, y + 104, 46, 30); g.strokeStyle = '#C9B98A'; g.strokeRect(x + 64, y + 104, 46, 30);
-        h.em('✍️', x + 120, y + 96, 22); h.em('🖋️', x + 40, y + 170, 18);
-        h.label('BUREAU DU N+' + (1 + Math.floor(h.R() * 4)), x + 88, y + 26, h.C.prune, 10);
+        h.room(x, y, { floor: 'wood', name: 'BUREAU DU N+' + (1 + Math.floor(h.R() * 4)), col: h.C.prune });
+        h.cabinet(x + 14, y + 22, 74, 18, '#8A6A4A');   // la bibliothèque
+        h.chair(x + 68, y + 84, Math.PI, '#5A4636'); h.chair(x + 108, y + 84, Math.PI, '#5A4636');   // les chaises des visiteurs
+        h.desk(x + 49, y + 100, false);
+        feuille(g, x + 116, y + 128, 0.2, '#FFFBEA');   // le parapheur à signer
+        h.em('✍️', x + 140, y + 112, 20); h.em('🖋️', x + 36, y + 176, 18);
+        h.plant(x + 150, y + 188, 1.1);
       },
       parapheurs(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        for (let i = 0; i < 7; i++) { g.fillStyle = ['#CC3366', '#973A73', '#2F6FE0', '#FBC303', '#3DDC84', '#CC3366', '#973A73'][i]; h.rr(x + 30, y + 180 - i * 18, 116, 16, 3); g.fill(); }
-        h.label('PARAPHEURS EN ATTENTE', x + 88, y + 26, h.C.prune, 9);
-        h.label('(depuis mars)', x + 88, y + 42, h.C.rose, 8);
+        h.room(x, y, { floor: 'carpet', name: 'PARAPHEURS EN ATTENTE', col: h.C.prune });
+        plate(g, h, '(depuis mars)', x + 88, y + 34, h.C.rose, 8);
+        h.table(x + 88, y + 118, 132, 120, 'rect');
+        const cols = ['#CC3366', '#973A73', '#2F6FE0', '#FBC303', '#3DDC84', '#CC3366', '#973A73'];
+        for (let i = 0; i < 7; i++) {
+          const bx = x + 36 + (i % 2) * 5, by = y + 160 - i * 14;
+          g.fillStyle = 'rgba(0,0,0,.18)'; h.rr(bx + 2, by + 2, 100, 14, 3); g.fill();
+          g.fillStyle = cols[i]; h.rr(bx, by, 100, 14, 3); g.fill();
+          g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(bx + 8, by + 5, 30, 3);
+        }
+        h.chair(x + 88, y + 192, 0);
       },
       circuit(g, x, y, h) {
-        g.fillStyle = '#fff'; h.rr(x, y + 10, 176, 200, 10); g.fill(); g.strokeStyle = '#E8D5E0'; g.lineWidth = 2; g.stroke();
-        const pts = [[30, 60], [100, 60], [150, 100], [100, 140], [30, 140], [60, 185], [140, 185]];
-        g.strokeStyle = h.C.prune; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath();
-        pts.forEach(([px, py], i) => i ? g.lineTo(x + px, y + py) : g.moveTo(x + px, y + py)); g.stroke(); g.setLineDash([]);
-        pts.forEach(([px, py], i) => { g.fillStyle = i < 3 ? '#3DDC84' : '#FBC303'; g.beginPath(); g.arc(x + px, y + py, 9, 0, h.TAU); g.fill(); h.label(String(i + 1), x + px, y + py, '#333', 9); });
-        h.label('CIRCUIT DE VALIDATION', x + 88, y + 26, h.C.prune, 9);
+        h.room(x, y, { floor: 'carpet', name: 'CIRCUIT DE VALIDATION', col: h.C.prune });
+        const pts = [[34, 52], [100, 52], [146, 98], [100, 138], [34, 138], [56, 184], [140, 184]], F = h.floorG;
+        F.strokeStyle = 'rgba(151,58,115,.85)'; F.lineWidth = 3; F.setLineDash([7, 5]); F.beginPath();   // le parcours, scotché au sol
+        pts.forEach(([px, py], i) => i ? F.lineTo(x + px, y + py) : F.moveTo(x + px, y + py)); F.stroke(); F.setLineDash([]);
+        pts.forEach(([px, py], i) => { h.table(x + px, y + py, 28, 28, 'oval', i < 3 ? '#5FBF7E' : '#E8B93A'); h.label(String(i + 1), x + px, y + py, '#2B2B2B', 11); });
       },
     },
     signs: [['VISA 1/7', 140], ['À REVOIR', 540, '#CC3366'], ['BUDGET ?', 930], ['URGENT (mars)', 1280, '#973A73']],
