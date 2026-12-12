@@ -89,15 +89,55 @@ HDS.registerLevel({
     },
     signs: [['ASSEMBLÉE GÉNÉRALE →', 120], ['EN DIRECT ● REC', 600, '#CC3366'], ['SILENCE, ON TOURNE', 1080]],
   },
-  music: {
-    bpm: 128, swing: 0,
-    lead: HDS.api.N(`E5 . G5 . A5 . G5 E5 . D5 . E5 . . .  G5 . A5 . B5 . A5 G5 . E5 . D5 . . .  A5 . C6 . B5 . A5 G5 . E5 . G5 . . .  E5 . D5 . C5 . D5 E5 . . . . . . .`),
-    bass: HDS.api.N(`A2 . A2 . A3 . A2 . A2 . A2 . A3 . A2 .  E2 . E2 . E3 . E2 . E2 . E2 . E3 . E2 .  F2 . F2 . F3 . F2 . F2 . F2 . F3 . F2 .  G2 . G2 . G3 . G2 . E2 . E2 . E3 . E2 .`),
-    arp: HDS.api.riff(['A4', 'C5', 'E5', 'C5'], [0, 0, 0, 0]).map((n, i) => i % 4 === 2 ? n : null),
-    drums: HDS.api.Dr(`k . h . s . h k k . h . s . h h`),
-    leadType: 'square', leadVol: 0.06, bassType: 'triangle', bassVol: 0.3, arpType: 'square', arpVol: 0.03,
+  music: {   // valse de gala à trois temps (mesures de 12 pas) : basse « boum », accords « tchi-tchi », violons à la sixte
+    lead: HDS.api.N(`C5 . . . . . . . A4 . Bb4 . C5 . . . F5 . . . . . . . E5 . . . D5 . . .
+                     C5 . . . Bb4 . . . . . . . G4 . . . A4 . . . . . . . F4 . G4 . A4 . . .
+                     D5 . . . . . . . C5 . . . Bb4 . . . G4 . . . F4 . . . . . . . . . . .
+                     F5 . . . . . . . E5 . F5 . G5 . . . C6 . . . . . . . Bb5 . . . A5 . . .
+                     G5 . . . F5 . . . . . . . D5 . . . C5 . . . . . . . Bb4 . A4 . G4 . . .
+                     E5 . . . . . . . D5 . . . C5 . . . E4 . . . F4 . . . . . . . . . . .`),
+    lead2: HDS.api.N(`E4 . . . . . . . C4 . D4 . E4 . . . A4 . . . . . . . G4 . . . F4 . . .
+                     E4 . . . D4 . . . . . . . Bb3 . . . C4 . . . . . . . A3 . Bb3 . C4 . . .
+                     F4 . . . . . . . E4 . . . D4 . . . Bb3 . . . A3 . . . . . . . . . . .
+                     A4 . . . . . . . G4 . A4 . Bb4 . . . E5 . . . . . . . D5 . . . C5 . . .
+                     Bb4 . . . A4 . . . . . . . F4 . . . E4 . . . . . . . D4 . C4 . Bb3 . . .
+                     G4 . . . . . . . F4 . . . E4 . . . G3 . . . A3 . . . . . . . . . . .`),
+    bass: HDS.api.N(`F2 . . . . . . . . . . . F2 . . . . . . . . . . . C2 . . . . . . .
+                     . . . . C2 . . . . . . . . . . . F2 . . . . . . . . . . . Bb1 . . .
+                     . . . . . . . . C2 . . . . . . . . . . . F2 . . . . . . . . . . .
+                     F2 . . . . . . . . . . . C2 . . . . . . . . . . . C2 . . . . . . .
+                     . . . . D2 . . . . . . . . . . . F2 . . . . . . . . . . . C2 . . .
+                     . . . . . . . . C2 . . . . . . . . . . . F2 . . . . . . . . . . .`),
+    chords: HDS.api.Ch(`. . . . F3+A3+C4 . . . F3+A3+C4 . . . . . . .
+                      F3+A3+C4 . . . F3+A3+C4 . . . . . . . C4+E4+Bb4 . . .
+                      C4+E4+Bb4 . . . . . . . C4+E4+Bb4 . . . C4+E4+Bb4 . . .
+                      . . . . F3+A3+C4 . . . F3+A3+C4 . . . . . . .
+                      Bb3+D4+F4 . . . Bb3+D4+F4 . . . . . . . C4+E4+Bb4 . . .
+                      C4+E4+Bb4 . . . . . . . F3+A3+C4 . . . F3+A3+C4 . . .
+                      . . . . F3+A3+C4 . . . F3+A3+C4 . . . . . . .
+                      C4+E4+G4 . . . C4+E4+G4 . . . . . . . C4+E4+Bb4 . . .
+                      C4+E4+Bb4 . . . . . . . F3+A3+D4 . . . F3+A3+D4 . . .
+                      . . . . F3+A3+C4 . . . F3+A3+C4 . . . . . . .
+                      C4+E4+G4 . . . C4+E4+G4 . . . . . . . C4+E4+Bb4 . . .
+                      C4+E4+Bb4 . . . . . . . F3+A3+C4 . . . F3+A3+C4 . . .`),
+    drums: HDS.api.Dr(`k . . . h . . . h . . .`),
+    bpm: 156, swing: 0, leadType: 'triangle', leadVol: 0.156, lead2Type: 'sine', lead2Vol: 0.06, bassType: 'triangle', bassVol: 0.32, bassGate: 0.8, padType: 'square', padVol: 0.0108,
   },
-  bossMusic: 'boss',
+  bossMusic: {   // valse infernale du boss en ré mineur, deux fois plus nerveuse
+    lead: HDS.api.N(`D5 . E5 . F5 . A5 . D6 . . . C#6 . A5 . E5 . . . C#5 . . . D5 . F5 . A5 . D6 .
+                     F6 . . . E6 . D6 . C#6 . Bb5 . A5 . . . G5 . Bb5 . E5 . . . G5 . . . F5 . . .
+                     E5 . . . D5 . . .`),
+    bass: HDS.api.N(`D2 . . . . . . . . . . . A1 . . . . . . . . . . . D2 . . . . . . .
+                     . . . . A1 . . . . . . . . . . . G1 . . . . . . . . . . . D2 . . .
+                     . . . . . . . .`),
+    chords: HDS.api.Ch(`. . . . D4+F4+A4 . . . D4+F4+A4 . . . . . . .
+                      C#4+E4+A4 . . . C#4+E4+A4 . . . . . . . D4+F4+A4 . . .
+                      D4+F4+A4 . . . . . . . C#4+E4+G4 . . . C#4+E4+G4 . . .
+                      . . . . Bb3+D4+G4 . . . Bb3+D4+G4 . . . . . . .
+                      D4+F4+A4 . . . D4+F4+A4 . . .`),
+    drums: HDS.api.Dr(`k . . . sh . . . sh . h .`),
+    bpm: 200, swing: 0, leadType: 'sawtooth', leadVol: 0.0495, bassType: 'triangle', bassVol: 0.308, bassGate: 0.7, padType: 'square', padVol: 0.011,
+  },
   enemies: {
     larsen: { name: 'Le Micro qui siffle', em: '🎤', hp: 3, size: 40, score: 200, col: '#CC3366', atk: 'onde', cd: [2, 3], voice: 1.4,
       say: ['« Tchhhhh… Un, deux, un, deux… »', '« Pouet pouet ! »', '« SSSSIIIIIFFFF ! »', '« Test, test… ça sature ? »'],
