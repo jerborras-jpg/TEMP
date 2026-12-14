@@ -414,7 +414,9 @@ const Voice = {
     if (!this.ok() || soundMode === 2 || !this.unlocked) return false;
     try {
       if (speechSynthesis.pending || (o.cut && speechSynthesis.speaking)) speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(String(text).replace(EMOJI_RE, '').replace(/[«»]/g, '').trim());
+      const said = o.clean ? String(text) : (typeof speakable === 'function' ? speakable(text) : String(text).replace(EMOJI_RE, '').replace(/[«»]/g, '').trim());
+      if (!said) return false;
+      const u = new SpeechSynthesisUtterance(said);
       u.lang = 'fr-FR';
       if (this.list.length) u.voice = this.list[(o.voice || 0) % this.list.length];
       u.pitch = clamp(o.pitch || 1, 0.1, 2); u.rate = clamp(o.rate || 1.15, 0.5, 2); u.volume = 1;
@@ -430,6 +432,65 @@ const Voice = {
    end of level, landing after the ejection, burn-out. One voice at a time, by priority:
    3 = announcement (cuts anything lower, queued behind another announcement), 2 = boss (queued behind 2–3),
    1 = enemy bubble (only when nobody speaks, at most one every 2.5 s). Each speaker has its own voice. */
+/* Pronunciation: the text sent to the speech synthesis only (never the text shown): times, acronyms, codes, emoji… */
+/* Text-to-speech clean-up: makes the game's narrative texts (banners, bubbles, boss lines…) read well by the
+   French synthetic voice of the browser / iPhone: no emoji or decorative signs, times, counters, versions, codes,
+   shortcuts and IT acronyms said out loud, ALL-CAPS lowered (some voices spell them), punctuation tamed. */
+const SPEAK_FIX = [
+  // decorations, emoji, quotes
+  [/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\u{E0020}-\u{E007F}\u{FE0E}\u{FE0F}\u{200D}\u{20E3}]/gu, ' '],
+  [/[←-⇿⟰-⟿]/g, ', '],                                   // arrows → ↑ ↓ ⇒
+  [/\\/g, ''], [/[«»“”„"‹›[\]*]/g, ' '], [/[’‘`´]/g, "'"],
+  [/\s[·•|—–]\s|\s?[·•]\s?/g, ', '], [/\s-\s/g, ', '],
+  // spreadsheet errors, codes, hashes
+  [/#DIV\/0!?/gi, ' dièse div zéro '], [/#REF!?/gi, ' dièse ref '], [/#N\/A/gi, ' dièse N A '], [/#VALEUR!?/gi, ' dièse valeur '],
+  [/#NOM\??/gi, ' dièse nom '], [/#NUM!?/gi, ' dièse num '], [/#(\d+)/g, 'numéro $1'], [/#/g, ' dièse '],
+  [/\bCVE-(\d{4})-0*(\d+)\b/g, 'C V E $1, numéro $2'], [/\bCVSS\b/g, 'C V S S'], [/\b0x([0-9a-f]+)\b/gi, (m, h) => 'zéro X ' + (/^\d+$/.test(h) ? String(+h) : h.split('').join(' '))],
+  [/\b[Nn]°\s?/g, 'numéro '], [/@/g, ' arobase '], [/&/g, ' et '], [/~\s?/g, 'environ '],
+  // keyboard shortcuts and commands
+  [/\bgpupdate\s*\/force\b/gi, 'g p update slash force'], [/\bCtrl\b/g, 'Contrôle'], [/\bSuppr\b/g, 'Suppr'],
+  [/\b(Contrôle|Alt|Maj|Shift|Win)\+(?=\w)/g, '$1 '], [/\b(Alt|Contrôle)\s(F\d+|[A-Z])\b/g, (m, a, k) => a + ' ' + k.split('').join(' ')],
+  // files and versions
+  [/_/g, ' '], [/(\p{Ll})(\d)/gu, '$1 $2'],
+  [/\.(xlsx|xlsm|xls|docx|doc|pptx|pdf|exe|zip|csv|txt|ps1|bat|iso|jpe?g|png|mp4)\b/gi, (m, e) => ' point ' + ({ xlsx: 'x l s x', xls: 'x l s', docx: 'doc x', doc: 'doc', pptx: 'p p t x', xlsm: 'x l s m', pdf: 'P D F', exe: 'exe', zip: 'zip', csv: 'c s v', txt: 't x t', ps1: 'p s 1', bat: 'bat', iso: 'iso', jpg: 'jpeg', jpeg: 'jpeg', png: 'p n g', mp4: 'm p 4' })[e.toLowerCase()]],
+  [/(\p{L})\.(?=\p{L})/gu, '$1 point '],
+  [/\b[vV]\s?(\d+)(?:[.,](\d+))?\b/g, (m, a, b) => 'version ' + a + (b ? ' point ' + b : '')],
+  // times and durations: 8H02 / 16h59 / 17H00 / 8h / 1 h 12
+  [/\b(\d{1,2})\s?[hH]\s?(\d{2})\b/g, (m, h, mn) => (+h) + (+h > 1 ? ' heures' : ' heure') + (+mn ? ' ' + (+mn) : '')],
+  [/\b(\d{1,2})\s?[hH](?![\p{L}\d])/gu, (m, h) => (+h) + (+h > 1 ? ' heures' : ' heure')],
+  [/(\d)\s?min\b/g, '$1 minutes'], [/(\d)\s?s\b(?![''])/g, '$1 secondes'], [/(\d)\s?kbit\/s/gi, '$1 kilobits par seconde'],
+  [/(\d)\s?Go\b/g, '$1 giga'], [/(\d)\s?Mo\b/g, '$1 méga'], [/(\d)\s?To\b/g, '$1 téra'], [/(\d)\s?Ko\b/g, '$1 kilo'],
+  [/(\d+),(\d{2})\s?€/g, (m, e, c) => e + (+e > 1 ? ' euros ' : ' euro ') + (+c)], [/(\d)\s?€/g, '$1 euros'], [/\s?°\s?C\b/g, ' degrés'], [/(\d)\s?°/g, '$1 degrés'],
+  [/(^|[\s(])[-−](\d)/g, '$1moins $2'], [/−\s?(\d)/g, 'moins $1'],
+  // numbers: thousands, ordinals, counters, percentages, slashes, × and +
+  [/(\d)[   ](\d{3})(?!\d)/g, '$1$2'], [/(\d)[   ](\d{3})(?!\d)/g, '$1$2'],
+  [/\b(\d+)(?:e|ᵉ|ème)(?![\p{L}-])/gu, '$1ème'],
+  [/(\d)\s?%/g, '$1 pour cent'],
+  [/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/g, '$1 $2 $3'],
+  [/(\d)\s?\/\s?(\d)/g, '$1 sur $2'], [/\s\/([a-zA-Z]+)/g, ' slash $1'], [/\s\/\s/g, ', '],
+  [/\s*×\s*(\d+)/g, ' $1 fois'], [/(^|\s)x\s?(\d+)\b/g, '$1$2 fois'],
+  [/\bN\+(\d)/g, 'N plus $1'], [/(\d)\+/g, '$1 et plus'], [/(^|[\s(])\+\s?(\d)/g, '$1plus $2'], [/\s\+\s/g, ' plus '], [/(\w)\+(\w)/g, '$1 $2'],
+  // IT and office acronyms (spelled), a few words said as words
+  [/\bWi-?Fi\b/gi, 'wifi'], [/\bUSB-C\b/g, 'U S B C'], [/\bRJ\s?45\b/g, 'R J 45'], [/\b(\d)G\b/g, '$1 G'], [/\bIE\s?(\d+)\b/g, 'I E $1'],
+  [/\b(mauvaise|bonne|une|cette|l')\s?OU\b/gi, '$1 O U'],
+  [/\b(PC|IT|VPN|GPO|DSI|RH|USB|HDMI|CRM|ERP|PDF|DEEE|RSSI|SVI|AG|SMS|VM|QR|TGV|SAV|CC|CD|OS|XLR|DHCP|IP|DNS|API|IA|UC|RGPD|SSD|HDD|RAM|CPU|LED|TV|PDG|DRH|DAF|CSE|SSO|MFA|ADSL|VGA|UPS|NOC|SOC|KPI|SNMP|SQL|RDP|SSH|URL|CB|WC|DVD|CV|RTT|CVE|CVSS)\b/g, m => m.split('').join(' ')],
+  [/\b([A-Z]{2,})-0*(\d+)\b/g, (m, a, n) => (/[AEIOUY]/.test(a) && a.length > 3 ? a.toLowerCase() : a.split('').join(' ')) + ' ' + n],
+  [/\b([A-Z]+\d+):([A-Z]+\d+)\b/g, '$1 à $2'], [/=/g, ' égale '],
+  [/\b([A-Z])(\d+)\b/g, '$1 $2'],
+  // shouting and punctuation
+  [/(^|[^\p{L}\d])(\p{Lu}{2,}(?:['-]\p{Lu}+)*)(?![\p{L}\d])/gu, (m, a, w) => a + w.toLowerCase()],   // no lookbehind (iOS < 16.4)
+  [/(^|[^\p{L}\d])([ÀÂÉÈÊËÎÏÔÛÙÇ])(?![\p{L}\d])/gu, (m, a, w) => a + w.toLowerCase()],
+  [/(\p{L})\1{3,}/gu, '$1$1$1'],
+  [/\.{3,}|…+/g, '… '], [/([!?])[!?]+/g, '$1'], [/([,;:])\s*(?=[,;:.!?…])/g, ''],
+  [/\s+([,.;:!?…)])/g, '$1'], [/([(])\s+/g, '$1'], [/\(\s*\)/g, ''], [/\s{2,}/g, ' '], [/^[\s,;:.…]+/, ''],
+];
+function speakable(s) {
+  if (s == null) return '';
+  let t = String(s);
+  for (const [re, by] of SPEAK_FIX) t = t.replace(re, by);
+  t = t.trim();
+  return /[\p{L}\d]/u.test(t) ? t : '';
+}
 const VOICE_NARRATOR = { voice: 0, pitch: 1, rate: 1.08 }, VOICE_BOSS = { voice: 1, pitch: 0.72, rate: 1.0 };
 const Narr = {
   cur: 0, until: 0, queue: [], lastEnemy: -9,
@@ -449,7 +510,7 @@ const Narr = {
     return this.speak(s, prio, o, busy);
   },
   speak(s, prio, o, cut) {
-    const ok = Voice.say(s, Object.assign({}, o, { cut }));
+    const ok = Voice.say(s, Object.assign({}, o, { cut, clean: true }));
     if (ok) { this.cur = prio; this.until = this.now() + 0.35 + s.length * 0.066 / (o.rate || 1.1); }
     return ok;
   },
@@ -863,7 +924,7 @@ const SHRUG_LINES = ['Blindé !', 'Même pas mal !', 'Ticket rejeté : doublon',
 
 const SCORE_EMAIL = 'jer.borras@gmail.com';
 // version and build date: filled in by tools/build.py (VERSION file)
-const GAME_VERSION = '5.24', GAME_BUILD = '14/12/2026';
+const GAME_VERSION = '5.25', GAME_BUILD = '14/12/2026';
 /* Online scoreboard: URL of the Google Apps Script web app (see server/scores.gs).
    Empty = scoreboard kept on this device only. */
 const SCORE_API = 'https://script.google.com/macros/s/AKfycbytavn08FKElwqPFRpXDEuBJqSfPqDCCYhkWh2EmpBUtwZcUB1yYZinLOioIo-ZA6NTOg/exec';
