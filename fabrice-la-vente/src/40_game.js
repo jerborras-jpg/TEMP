@@ -306,7 +306,10 @@
         life: 0.6 + Math.random() * 0.8, col: cols[i % cols.length], s: Math.random() < 0.3 ? 3 : 2 });
     }
   }
-  function floatText(s, x, y, col) { floats.push({ s: s, x: x, y: y, t: 0, col: col || '#ffe14a' }); }
+  function floatText(s, x, y, col) {
+    for (var i = 0; i < floats.length; i++) { var f = floats[i]; if (f.t < 0.5 && abs(f.x - x) < 40 && abs(f.y - f.t * 22 - y) < 9) y = f.y - f.t * 22 - 9; }
+    floats.push({ s: s, x: x, y: y, t: 0, col: col || '#ffe14a' });
+  }
   function addShake(mag, t) { shake.mag = max(shake.mag, mag); shake.t = max(shake.t, t); }
 
   function catchphrase(force) {
