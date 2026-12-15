@@ -496,7 +496,7 @@
   /* ---- objets ---- */
   function carryPos(it) {
     var p = Game.player;
-    it.x = p.x + p.w / 2 - 8; it.y = p.y - 16 + (p.crouch ? 2 : 0); it.vx = p.vx; it.vy = 0;
+    it.x = p.x + p.w / 2 - 8; it.y = p.y + p.h - ((G.Sprites && G.Sprites.carryOffset) || 45) - 16 + (p.crouch ? 10 : 0); it.vx = p.vx; it.vy = 0;
     rebucket(it);
   }
   function tryPick(down) {
