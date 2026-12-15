@@ -12,3 +12,9 @@ Un seul fichier HTML, jouable sur iPhone (Safari) et sur ordinateur.
 - **Classement mensuel en ligne, contrôlé par le serveur** : `helpdesk-strike/server/scores.gs` (Google Apps Script + Google Sheets ; installation et règles anti-triche en tête du fichier). L'URL du script se met dans `SCORE_API` (`src/engine.html`). Sans URL, le tableau reste sur l'appareil.
   - Chaque niveau terminé est validé par le serveur (ordre, durée minimale, plafond de score, temps réel cohérent avec le temps de jeu) ; score officiel = somme des niveaux validés ; nom réservé à un appareil ; alertes « à vérifier » ; colonne Décision « exclu » ; menu « Gagnants du mois ».
   - Tests : `node tools/test_server.js` (règles et tentatives de triche, script réel), `node tools/test_online.js index.html <dossier>` (jeu + script réel).
+
+# FABRICE, LA VENTE
+
+Plates-formes 2D comique : Fabrice, commercial IT à trottinette, doit doubler son chiffre en 5 trimestres (300 écrans).
+- **Jouer** : [`fabrice-la-vente/index.html`](fabrice-la-vente/index.html) — en ligne : https://jerborras-jpg.github.io/TEMP/fabrice-la-vente/
+- Détails : `fabrice-la-vente/README.md`
