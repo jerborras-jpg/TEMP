@@ -20,7 +20,7 @@ html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden;touch-a
 .pad,.acts{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));pointer-events:auto}
 .pad{left:calc(10px + env(safe-area-inset-left));width:170px;height:150px}
 .acts{right:calc(10px + env(safe-area-inset-right));width:180px;height:150px}
-.b{position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(20,30,60,.35);
+.b{position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.4);background:rgba(20,30,60,.18);
   color:rgba(255,255,255,.9);font:bold 14px/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;
   text-shadow:0 1px 2px #000;box-sizing:border-box}
 .b.on{background:rgba(255,210,80,.55);border-color:#ffd250}
@@ -28,16 +28,26 @@ html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden;touch-a
 .pad .l{left:0;top:48px}.pad .r{left:104px;top:48px}.pad .u{left:52px;top:-6px;width:56px;height:52px;font-size:20px}
 .pad .d{left:52px;top:100px;width:56px;height:52px;font-size:20px}
 .acts .b{width:78px;height:78px}
-.acts .j{right:0;top:0;background:rgba(40,120,220,.4)}
-.acts .t{right:92px;top:62px;background:rgba(220,90,40,.4)}
+.acts .j{right:0;top:0;background:rgba(40,120,220,.28)}
+.acts .t{right:92px;top:62px;background:rgba(220,90,40,.28)}
 .acts .ma,.acts .mb,.acts .mc,.acts .ok{display:none;width:58px;height:58px;font-size:20px}
 .acts .ma{right:120px;top:0}.acts .mb{right:60px;top:0}.acts .mc{right:0;top:0}
 .acts .ok{right:40px;top:76px;width:90px;border-radius:30px;height:56px}
 #touch[data-mode=menu] .acts .j,#touch[data-mode=menu] .acts .t{display:none}
 #touch[data-mode=menu] .acts .ma,#touch[data-mode=menu] .acts .mb,#touch[data-mode=menu] .acts .mc,#touch[data-mode=menu] .acts .ok{display:flex}
-.top{position:absolute;top:calc(6px + env(safe-area-inset-top));right:calc(50% - 50px);display:flex;gap:10px;pointer-events:auto}
+/* menus et dialogues : boutons en colonnes fines sur les bords, pour ne pas cacher le texte */
+#touch[data-mode=menu] .pad{left:calc(4px + env(safe-area-inset-left));width:54px;height:120px;bottom:50%;transform:translateY(50%)}
+#touch[data-mode=menu] .pad .l,#touch[data-mode=menu] .pad .r{display:none}
+#touch[data-mode=menu] .pad .u,#touch[data-mode=menu] .pad .d{left:0;width:50px;height:50px;font-size:18px}
+#touch[data-mode=menu] .pad .u{top:0}#touch[data-mode=menu] .pad .d{top:66px}
+#touch[data-mode=menu] .acts{right:calc(4px + env(safe-area-inset-right));width:54px;height:260px;bottom:50%;transform:translateY(50%)}
+#touch[data-mode=menu] .acts .ma,#touch[data-mode=menu] .acts .mb,#touch[data-mode=menu] .acts .mc{right:0;width:50px;height:50px;font-size:18px}
+#touch[data-mode=menu] .acts .ma{top:0}#touch[data-mode=menu] .acts .mb{top:58px}#touch[data-mode=menu] .acts .mc{top:116px}
+#touch[data-mode=menu] .acts .ok{right:0;top:184px;width:50px;height:64px;border-radius:14px;font-size:16px}
+#touch[data-mode=menu] .b{background:rgba(20,30,60,.55)}
+.top{position:absolute;top:calc(6px + env(safe-area-inset-top));left:calc(6px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 .top .s{width:44px;height:34px;border-radius:8px;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);
-  font:bold 15px system-ui;color:#fff;display:flex;align-items:center;justify-content:center}
+  font:bold 15px system-ui;color:#fff;display:flex;align-items:center;justify-content:center;opacity:.6}
 #rot{position:fixed;inset:0;background:#0a1030;display:none;align-items:center;justify-content:center;text-align:center;
   font:bold 20px system-ui;padding:30px;z-index:5;line-height:1.5}
 @media (orientation:portrait){.touch #rot{display:flex}}

@@ -53,20 +53,20 @@
   var KEYS = ['left', 'right', 'up', 'down', 'jump', 'throw', 'start', 'A', 'B', 'C'];
   var cur = {}, prev = {}, src = {}; // src[k] = ensemble de sources qui maintiennent la touche
   KEYS.forEach(function (k) { cur[k] = prev[k] = false; src[k] = {}; });
-  var anyPressed = false;
+  var anyPressed = false, latch = {}; // latch : appui bref (tap) relâché avant la prochaine image, compté quand même
   function setKey(k, id, on) {
     if (!src[k]) return;
     if (on) src[k][id] = true; else delete src[k][id];
     var v = Object.keys(src[k]).length > 0;
-    if (v && !cur[k]) anyPressed = true;
+    if (v && !cur[k]) { anyPressed = true; if (!prev[k]) latch[k] = true; }
     cur[k] = v;
   }
   G.Input = {
-    down: function (k) { return !!cur[k]; },
-    pressed: function (k) { return !!cur[k] && !prev[k]; },
+    down: function (k) { return !!cur[k] || !!latch[k]; },
+    pressed: function (k) { return (!!cur[k] || !!latch[k]) && !prev[k]; },
     released: function (k) { return !cur[k] && !!prev[k]; },
     any: function () { return anyPressed; },
-    endFrame: function () { KEYS.forEach(function (k) { prev[k] = cur[k]; }); anyPressed = false; },
+    endFrame: function () { KEYS.forEach(function (k) { prev[k] = cur[k] || !!latch[k]; }); latch = {}; anyPressed = false; },
     reset: function () { KEYS.forEach(function (k) { src[k] = {}; cur[k] = false; }); },
     mode: 'menu',
     setMode: function (m) {
