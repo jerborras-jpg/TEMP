@@ -773,7 +773,7 @@
       draw: function (ctx, t) {
         nightOffice(ctx, t);
         var x = 120, anim = 'idle';
-        if (t < 0.8) anim = 'crouch'; else if (t < 1.6) anim = 'idle'; else { anim = 'ride'; x = 120 + (t - 1.6) * (t - 1.6) * 60 + (t - 1.6) * 40; }
+        if (t < 0.8) anim = 'crouch'; else if (t < 1.6) anim = 'idle'; else { anim = 'ride'; x = 120 + (t - 1.6) * (t - 1.6) * 20 + (t - 1.6) * 55; }
         player(ctx, x, 186, { anim: anim, frame: Math.floor(t * 10), facing: 1, suit: st().suit });
         if (t > 1.6) S('drawFX', ctx, 'dust', x - 14, 186, { t: (t * 2) % 1, frame: Math.floor(t * 10) });
         ctx.fillStyle = '#000'; ctx.fillRect(0, 186, W, 4);
@@ -926,7 +926,7 @@
         dim(ctx, 0.5);
         var y = win(ctx, 108, 60, 200, 84, 'PAUSE - Pause café');
         this.pause.render(ctx, 116, y + 6, 184, 13);
-        txt(ctx, 'Le client, lui, ne fait pas de pause.', W / 2, y + 50, { align: 'center', color: '#a8b4e0' });
+        txt(ctx, 'Le client, lui, n\'attend pas.', W / 2, y + 50, { align: 'center', color: '#a8b4e0' });
       }
     }
   };
