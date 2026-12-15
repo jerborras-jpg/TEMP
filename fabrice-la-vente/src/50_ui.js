@@ -380,7 +380,7 @@
     this.opt = opt || {}; this.mode = this.opt.mode || 'game';
     var def = typeof id === 'string' ? (G.Dialogs && G.Dialogs[id]) : id;
     this.def = def; this.done = false; this.t = 0; this.fx = null; this.hold = 0; this.flash = 0;
-    this.res = { sale: null, refuse: false };
+    this.res = { sale: null, refuse: false, clients: 0 };
     if (!def || !def.nodes) { this.done = true; return; }
     var start = def.start; if (!start || !def.nodes[start]) start = Object.keys(def.nodes)[0];
     this.goto(start);
@@ -419,6 +419,7 @@
     if (e.flag) setFlags(e.flag);
     if (e.sale != null && e.sale !== false) this.res.sale = e.sale;
     if (e.refuse) this.res.refuse = true;
+    if (e.clients) this.res.clients += e.clients;
     if (this.mode === 'client') applyStateEffects(e, 'client'); else applyGameEffects(e);
     if (this.opt.onEffects) this.opt.onEffects(e);
   };
@@ -627,7 +628,8 @@
     },
     shake: function (s) { shake = Math.max(shake, s || 0.3); },
     // exposés pour réutilisation / tests
-    Dialog: Dialog, _evalCond: evalCond, _evalExpr: evalExpr
+    Dialog: Dialog, _evalCond: evalCond, _evalExpr: evalExpr,
+    _scene: function (n) { return scenes[n || curName]; }
   };
 
   /* ================= 1. TITRE ================= */
@@ -827,16 +829,16 @@
       var slide = Math.max(0, 1 - t * 3) * W;
       txt(ctx, nm, W / 2 + slide, 24, { align: 'center', scale: sc, color: '#fff' });
       if (lv.subtitle) txt(ctx, fit(lv.subtitle, W - 20, 1), W / 2 - slide, 46, { align: 'center', color: '#c8d4ff' });
-      var y = win(ctx, 40, 60, 336, 120, 'Fiche mission', { noClose: false });
+      var y = win(ctx, 24, 60, 368, 120, 'Fiche mission', { noClose: false });
       var rows = [['Produit à vendre', lv.product || '?'], ['Objectif trimestriel', fmtF(lv.quota)], ['Distance', (lv.screens || 60) + ' écrans de trottinette'], ['Client visé', cl.name]];
       for (var i = 0; i < rows.length; i++) {
         if (t < 0.3 + i * 0.25) break;
-        txt(ctx, rows[i][0] + ' :', 50, y + 4 + i * 16, { color: '#a8b4e0' });
-        txt(ctx, fit(rows[i][1], 200, 1), 50, y + 12 + i * 16 - 1, { color: i === 1 ? '#7aff7a' : '#fff' });
+        txt(ctx, rows[i][0] + ' :', 36, y + 3 + i * 20, { color: '#a8b4e0' });
+        txt(ctx, fit(rows[i][1], 230, 1), 44, y + 12 + i * 20, { color: i === 1 ? '#7aff7a' : '#fff' });
       }
       if (t > 1.2) {
-        drawPortrait(ctx, cl.portrait, 306, y + 10);
-        if (cl.company) txt(ctx, fit(cl.company, 140, 1), 330, y + 66, { align: 'center', color: '#ffd24a' });
+        drawPortrait(ctx, cl.portrait, 306, y + 8);
+        if (cl.company) para(ctx, cl.company, 272, y + 62, 116, { align: 'center', color: '#ffd24a' });
       }
       var px = ((t * 80) % (W + 80)) - 40;
       player(ctx, px, 210, { anim: 'ride', frame: Math.floor(t * 10), facing: 1 });
@@ -960,12 +962,13 @@
       }
       var lvl = s.levelMoney || 0, total = lvl + sale, quotaOk = total >= q;
       s.money = (s.money || 0) + total;
-      s.clients = (s.clients || 0) + (s.levelClients || 0) + (signed ? 1 : 0);
+      var plus = signed && !r.clients ? 1 : 0; // le dialogue peut déjà donner clients:1
+      s.clients = (s.clients || 0) + (s.levelClients || 0) + plus;
       s.meetingsAvoided = (s.meetingsAvoided || 0) + (s.levelMeetingsAvoided || 0);
       var dc = 0; if (!quotaOk) dc = -10; else if (signed) dc = 10;
       s.cred = clamp((s.cred || 0) + dc, 0, 100);
       var h = { level: this.i, sale: sale, signed: signed, quota: q, money: total, prospection: lvl, quotaOk: quotaOk,
-        clients: (s.levelClients || 0) + (signed ? 1 : 0), meetings: s.levelMeetingsAvoided || 0, cred: s.cred, credDelta: dc };
+        clients: (s.levelClients || 0) + plus, meetings: s.levelMeetingsAvoided || 0, cred: s.cred, credDelta: dc };
       (s.history = s.history || []).push(h);
       this.out = h; this.phase = 'result'; this.t2 = 0; this.stamped = false; this.sounded = false;
       this.bubble = signed ? catchphrase() : '';
@@ -992,13 +995,14 @@
       // le bureau du client
       bands(ctx, 0, 112, W, 112, '#5a4030', '#2a1a10', 6);
       ctx.fillStyle = '#1a0e08'; ctx.fillRect(0, 112, W, 2);
-      frame(ctx, 98, 4, 220, 22, { bg: '#3a2a10', bg2: '#6a4a20', hi: '#ffe0a0', mid: '#c09040', lo: '#402000', hi2: '#e0b060' });
-      txt(ctx, fit('Bureau de ' + cl.name, 206, 1), W / 2, 11, { align: 'center', color: '#ffe9a0' });
+      frame(ctx, 48, 4, 320, 22, { bg: '#3a2a10', bg2: '#6a4a20', hi: '#ffe0a0', mid: '#c09040', lo: '#402000', hi2: '#e0b060' });
+      txt(ctx, fit('Bureau de ' + cl.name, 306, 1), W / 2, 11, { align: 'center', color: '#ffe9a0' });
       if (cl.company) txt(ctx, fit(cl.company, 200, 1), W / 2, 30, { align: 'center', color: '#c8b080' });
       // bureau en bois + écran
+      npc(ctx, cl.npc, 306, 94, { frame: f, facing: -1, state: o && !o.signed ? 'attack' : 'idle' });
       ctx.fillStyle = '#6a3a1a'; ctx.fillRect(236, 86, 110, 26); ctx.fillStyle = '#8a5a2a'; ctx.fillRect(236, 84, 110, 4);
+      ctx.fillStyle = '#4a2410'; ctx.fillRect(240, 92, 102, 1); ctx.fillRect(240, 100, 102, 1);
       ctx.fillStyle = '#c8c0a8'; ctx.fillRect(250, 64, 26, 20); ctx.fillStyle = '#20406a'; ctx.fillRect(253, 67, 20, 13);
-      npc(ctx, cl.npc, 306, 112, { frame: f, facing: -1, state: o && !o.signed ? 'attack' : 'idle' });
       // Fabrice (éjecté si refus)
       var fx = 150, anim = 'idle';
       if (o && !o.signed) { var k = clamp(this.t2 / 0.4, 0, 1); fx = 150 - 110 * k; anim = 'hurt'; }
@@ -1044,41 +1048,47 @@
   var AGENCY = ['Jean-Mi', 'Sandrine', 'Gégé', 'Bernard', 'Kévin (stag.)', 'Martine', 'Thierry'];
   var NATIONAL = ['Josiane, Lille', 'Turbo-Didier', 'Mamie Scoot', 'Ricoré, Nîmes', 'Le Gaulois'];
   function rankLists() {
-    var rn = G.Levels && G.Levels.rankNames, ag = AGENCY, na = NATIONAL;
-    if (Array.isArray(rn) && rn.length >= 4) { ag = rn.slice(0, 7); na = rn.length > 9 ? rn.slice(7) : rn.slice().reverse(); }
-    else if (rn && rn.agency) { ag = rn.agency; na = rn.national || na; }
-    var s = st(), r = G.rng ? G.rng(4242 + s.level * 77) : Math.random;
-    var base = Math.max(s.money, quotaSum(s.level + 1) * 0.7, 10000);
-    var agency = ag.slice(0, 7).map(function (n, i) {
-      var v = /stag/i.test(n) ? base * 0.05 * r() : base * (0.4 + r() * 0.95 - i * 0.04);
-      return { name: n, v: Math.round(v / 100) * 100 };
-    });
+    var rn = G.Levels && G.Levels.rankNames, s = st(), i = s.level, h = s.history || [];
+    var quarter = (h.length && h[h.length - 1].level === i) ? h[h.length - 1].money : s.levelMoney;
+    var agency, nat, natPts = false;
+    if (Array.isArray(rn) && rn.length && typeof rn[0] === 'object') {
+      // agence : cumul des trimestres joués ; national : chiffre du trimestre
+      agency = rn.map(function (e) {
+        var v = 0; for (var k = 0; k <= i; k++) v += (e.ref && e.ref[k]) || 0;
+        var parts = String(e.name).split(' ');
+        return { name: parts.length > 1 ? parts.slice(1).join(' ') : e.name, v: v };
+      });
+      nat = rn.map(function (e) {
+        var parts = String(e.name).split(' '), last = parts.length > 1 ? parts.slice(1).join(' ') : e.name;
+        return { name: last + (e.city ? ', ' + e.city : ''), v: (e.ref && e.ref[i]) || 0 };
+      });
+      nat.push({ name: 'FABRICE, La Défense', v: quarter, me: true });
+    } else {
+      var names = Array.isArray(rn) && rn.length >= 4 ? rn : AGENCY, r = G.rng ? G.rng(4242 + i * 77) : Math.random;
+      var base = Math.max(s.money, quotaSum(i + 1) * 0.7, 10000);
+      agency = names.slice(0, 7).map(function (n, k) {
+        var v = /stag/i.test(n) ? base * 0.05 * r() : base * (0.4 + r() * 0.95 - k * 0.04);
+        return { name: String(n), v: Math.round(v / 100) * 100 };
+      });
+      var q = getLevel(i).quota || 300000;
+      nat = NATIONAL.map(function (n, k) { return { name: n, v: Math.round(q * (1.6 - k * 0.2) * (0.9 + r() * 0.2) / 100) * 100 }; });
+      nat.push({ name: 'FABRICE (La Défense)', v: quarter, me: true });
+    }
     agency.push({ name: 'FABRICE', v: s.money, me: true });
-    agency.sort(function (a, b) { return b.v - a.v; });
-    agency.forEach(function (e, i) { e.rank = i + 1; });
-    var pts = Math.round(s.money / 1000 + s.cred * 10 + s.clients * 25);
-    var ratio = s.money / Math.max(1, quotaSum(s.level + 1));
-    var myRank = Math.max(1, Math.round(2400 / (1 + ratio * ratio * 6 + s.cred / 50)));
-    var top = na.slice(0, 3).map(function (n, i) { return { name: n, v: Math.round((targetTotal() / 1000 + 1500) * (1.25 - i * 0.12) * (0.95 + r() * 0.1)), rank: i + 1 }; });
-    var nat;
-    if (myRank <= 3) { top.splice(myRank - 1, 0, { name: 'FABRICE', v: pts, me: true, rank: myRank }); top.forEach(function (e, i) { e.rank = i + 1; }); nat = top.slice(0, 4); }
-    else nat = top.concat([{ name: '…', v: null, rank: null }, { name: 'FABRICE', v: pts, me: true, rank: myRank }]);
-    return { agency: agency, national: nat };
+    [agency, nat].forEach(function (l) { l.sort(function (a, b) { return b.v - a.v; }); l.forEach(function (e, k) { e.rank = k + 1; }); });
+    return { agency: agency, national: nat, natPts: natPts };
   }
   function drawRank(ctx, x, y, w, title, list, isPts, t) {
     var yy = win(ctx, x, y, w, 72, title, { noClose: true });
-    var rows = list.slice(0, 5);
-    if (!isPts) { // agence : top 4 + Fabrice s'il est plus bas
-      var me = list.filter(function (e) { return e.me; })[0];
-      rows = list.slice(0, 5); if (me && me.rank > 5) rows = list.slice(0, 4).concat([me]);
-    }
+    var me = list.filter(function (e) { return e.me; })[0];
+    var rows = list.slice(0, 5); if (me && me.rank > 5) rows = list.slice(0, 4).concat([me]);
     rows.forEach(function (e, i) {
       var ry = yy + 1 + i * 10;
       if (e.me) { ctx.fillStyle = Math.floor(t * 3) % 2 ? '#2c54d8' : '#1c3aa8'; ctx.fillRect(x + 5, ry - 1, w - 10, 9); }
-      var col = e.me ? '#ffd24a' : '#c8d4ff';
-      if (e.rank != null) txt(ctx, (e.rank >= 1000 ? fmtF(e.rank).replace(' F', '') : e.rank) + (e.rank === 1 ? 'er' : 'e'), x + 8, ry, { color: col });
-      txt(ctx, fit(e.name, w - (isPts ? 110 : 120), 1), x + 40, ry, { color: col });
-      if (e.v != null) txt(ctx, isPts ? fmtF(e.v).replace(' F', ' pts') : fmtF(e.v), x + w - 8, ry, { align: 'right', color: col });
+      var col = e.me ? '#ffd24a' : '#c8d4ff', vs = isPts ? fmtF(e.v).replace(' F', ' pts') : fmtF(e.v);
+      txt(ctx, e.rank + (e.rank === 1 ? 'er' : 'e'), x + 8, ry, { color: col });
+      txt(ctx, fit(e.name, w - 34 - meas(vs, 1) - 6, 1), x + 26, ry, { color: col });
+      txt(ctx, vs, x + w - 8, ry, { align: 'right', color: col });
     });
   }
   scenes.summary = {
@@ -1090,7 +1100,7 @@
       this.ranks = rankLists();
       var nx = this.i + 1 < levelCount() ? getLevel(this.i + 1) : null;
       this.pass = nx ? String(nx.password || '?????').toUpperCase() : '';
-      this.quip = h.quotaOk ? catchphrase() : pick(['Bon. On va dire que c\'était un trimestre de transition.', 'Le quota ? Quel quota ?', 'Il faudra ruser au prochain trimestre.']);
+      this.quip = h.quotaOk ? catchphrase() : pick(['Trimestre « de transition ».', 'Le quota ? Quel quota ?', 'Au prochain, il faudra ruser.']);
       setMode('menu'); A.amb(null); A.music('summary');
     },
     update: function (dt) {
@@ -1136,11 +1146,11 @@
         ctx.fillStyle = col; ctx.fillRect(300, 38, 108, 26); ctx.fillStyle = '#0a1440'; ctx.fillRect(302, 40, 104, 22);
         txt(ctx, h.quotaOk ? 'QUOTA ATTEINT' : 'QUOTA RATÉ', 354, 42, { align: 'center', color: col });
         txt(ctx, h.signed ? 'vente signée' : 'vente refusée', 354, 52, { align: 'center', color: '#a8b4e0' });
-        para(ctx, (h.quotaOk ? 'Fabrice : « ' + this.quip + ' »' : this.quip), 300, 68, 108, { color: h.quotaOk ? '#ffe9a0' : '#c8d4ff' });
+        para(ctx, (h.quotaOk ? '« ' + this.quip + ' »' : this.quip), 300, 68, 108, { color: h.quotaOk ? '#ffe9a0' : '#c8d4ff' });
       }
       if (this.stage >= 5) {
-        drawRank(ctx, 6, 94, 166, 'Classement de l\'agence', this.ranks.agency, false, t);
-        drawRank(ctx, 178, 94, 232, 'Classement national de la trottinette', this.ranks.national, true, t);
+        drawRank(ctx, 4, 94, 164, 'Classement de l\'agence', this.ranks.agency, false, t);
+        drawRank(ctx, 174, 94, 238, 'Classement national de la trottinette', this.ranks.national, this.ranks.natPts, t);
       }
       if (this.stage >= 6) {
         frame(ctx, 6, 172, 404, 48, { bg: '#000818', hi: '#ffd24a', mid: '#a08020', lo: '#402800', hi2: '#806010' });
@@ -1229,15 +1239,15 @@
       ctx.fillStyle = '#f0f0e0'; ctx.fillRect(30, 80, 6, 5);
       para(ctx, this.quip, 14, 90, 112, { color: '#202040', shadow: null });
       // Fabrice et sa réplique
-      player(ctx, 70, 186, { anim: this.fabT > 0 ? 'win' : 'idle', frame: Math.floor(t * 10), facing: 1 });
+      player(ctx, 116, 218, { anim: this.fabT > 0 ? 'win' : 'idle', frame: Math.floor(t * 10), facing: -1 });
       if (this.fabT > 0) {
-        var bw = meas(this.fab, 1) + 10;
-        frame(ctx, 8, 160, Math.min(bw, 128), 14, { bg: '#fff', hi: '#fff', mid: '#ccc', lo: '#888', hi2: '#fff' });
-        txt(ctx, fit(this.fab, 118, 1), 13, 164, { color: '#102060', shadow: null });
-      }
+        frame(ctx, 4, 164, 96, 30, { bg: '#fff', hi: '#fff', mid: '#ccc', lo: '#888', hi2: '#fff' });
+        ctx.fillStyle = '#fff'; ctx.fillRect(98, 182, 4, 3);
+        para(ctx, this.fab, 9, 169, 86, { color: '#102060', shadow: null });
+      } else txt(ctx, 'Fabrice', 4, 210, { color: '#8090c0' });
       // liste
       var lx = 140, ly = 26, lw = 270;
-      var y = win(ctx, lx, ly, lw, 152, 'Catalogue automne-hiver 1996', { noClose: true });
+      var y = win(ctx, lx, ly, lw, 152, 'Catalogue 1996  -  ' + (G.isTouch ? 'OK : acheter' : 'Entrée : acheter'), { noClose: true });
       this.rects = [];
       for (var i = 0; i < this.items.length; i++) {
         var it = this.items[i], ry = y + 2 + i * 14, sel = i === this.sel;
@@ -1252,7 +1262,6 @@
       // description
       frame(ctx, 140, 184, 270, 36, { bg: '#0c1450' });
       para(ctx, this.items[this.sel].desc, 148, 190, 254, { color: '#e0e8ff' });
-      txt(ctx, G.isTouch ? 'OK : acheter  C : sortir' : 'Entrée : acheter  3 : sortir', 8, H - 9, { color: '#8090c0' });
     }
   };
 
@@ -1327,14 +1336,14 @@
     check: function () {
       var v = this.grid.value.toUpperCase();
       if (!v) { go('title'); return; }
-      for (var i = 0; i < levelCount(); i++) {
-        var pw = String(getLevel(i).password || '').toUpperCase();
-        if (pw && pw === v) {
-          A.sfx('confirm'); G.newGame(); var s = st();
-          s.level = i; s.money = Math.round(quotaSum(i) * 0.8); s.cred = 50;
-          this.msg = 'Accès autorisé. Bon retour, Fabrice.'; this.bad = false; this.msgT = 9;
-          go('levelcard', { level: i, trans: 'curtain' }); return;
-        }
+      var idx = -1;
+      if (G.Levels && typeof G.Levels.byPassword === 'function') { var r0 = call(G.Levels, 'byPassword', v); if (typeof r0 === 'number') idx = r0; }
+      else for (var j = 0; j < levelCount(); j++) { var pw = String(getLevel(j).password || '').toUpperCase(); if (pw && pw === v) idx = j; }
+      if (idx >= 0 && idx < levelCount()) {
+        A.sfx('confirm'); G.newGame(); var s = st();
+        s.level = idx; s.money = Math.round(quotaSum(idx) * 0.8); s.cred = 50;
+        this.msg = 'Accès autorisé. Bon retour, Fabrice.'; this.bad = false; this.msgT = 9;
+        go('levelcard', { level: idx, trans: 'curtain' }); return;
       }
       A.sfx('refuse'); this.bad = true; this.msg = 'Accès refusé. Contactez votre administrateur.'; this.msgT = 3; this.grid.value = '';
       G.Scenes.shake(0.2);
@@ -1455,6 +1464,7 @@
   /* ================= TITRES & SCORES ================= */
   var DEFAULT_TITLES = [[0, 'Stagiaire à vie'], [0.25, 'Commercial du dimanche'], [0.5, 'VRP à roulettes'], [0.75, 'Chasseur de quotas'], [1, 'Roi du SaaS'], [1.3, 'Empereur de La Défense']];
   function titleFor(total) {
+    if (G.Levels && typeof G.Levels.titleFor === 'function') { var tt = call(G.Levels, 'titleFor', total); if (tt) return tt; }
     var T = G.Levels && G.Levels.titles, ratio = total / targetTotal(), best = null;
     if (Array.isArray(T) && T.length) {
       if (typeof T[0] === 'string') return T[clamp(Math.floor(ratio * (T.length - 1) / 1.3), 0, T.length - 1)];
