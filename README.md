@@ -18,3 +18,8 @@ Un seul fichier HTML, jouable sur iPhone (Safari) et sur ordinateur.
 Plates-formes 2D comique : Fabrice, commercial IT à trottinette, doit doubler son chiffre en 5 trimestres (300 écrans).
 - **Jouer** : [`fabrice-la-vente/index.html`](fabrice-la-vente/index.html) — en ligne : https://jerborras-jpg.github.io/TEMP/fabrice-la-vente/
 - Détails : `fabrice-la-vente/README.md`
+
+# Fabrice — Le commercial augmenté (v0.1 Arcade Edition)
+
+Course arcade à trottinette : 3 missions, 4 contrats par mission, Fabrice version bionique.
+- **Jouer** : [`fabrice-augmente/index.html`](fabrice-augmente/index.html) — en ligne : https://jerborras-jpg.github.io/TEMP/fabrice-augmente/
