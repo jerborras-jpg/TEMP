@@ -740,6 +740,8 @@
   var GAG_SCREENS = [4, 11, 17, 23, 29, 34, 39, 43, 47, 50, 53, 56];
   var TIP_SCREENS = [2, 14, 32];
   var CHECK_SCREENS = [9, 18, 27, 36, 45, 53];
+  var GAG_PROPS = { door: ['door', 2], tickets: ['ticket_pile', 6], explode: ['slide_screen', 8], brawl: ['meeting_table', 6],
+    meeting: ['meeting_table', 3], spamstorm: ['plant', 4], popupwall: ['watercooler', 4], rain: ['plant', 4] };
   var SPECIALS = ['contract', 'coffee', 'contract', 'badge', 'coffee', 'contract', 'life', 'coffee', 'contract',
     'badge', 'coffee', 'contract', 'coffee', 'life', 'contract', 'badge', 'coffee', 'contract', 'coffee'];
 
@@ -791,14 +793,23 @@
         if (ch === '$' || ch === 'L') { slots.push({ x: px, y: py, bundle: ch === 'L', h: p.ty }); return; }
         if (ch === '?') { specials.push({ x: px, y: py, h: p.ty }); return; }
         if (ch === 'X') { spawn = { x: px, y: py }; return; }
-        if (ch === 'P') { ents.push({ type: 'checkpoint', x: px, y: py }); return; }
+        if (ch === 'P') {
+          ents.push({ type: 'checkpoint', x: px, y: py });
+          ents.push({ type: 'prop', kind: 'plant', x: px + 2 * T, y: py });
+          return;
+        }
         if (ch === '!') {
           ents.push({ type: 'trigger', x: px, y: py, w: 32, h: 64, fx: opt.gag.fx, dialog: opt.gag.dialog, once: true });
+          var pk = GAG_PROPS[opt.gag.fx];
+          if (pk) ents.push({ type: 'prop', kind: pk[0], x: px + pk[1] * T, y: py });
           return;
         }
         if (ch === 'N') {
           if (opt.gag && opt.gag.npc) ents.push({ type: 'npc', kind: opt.gag.npc, x: px, y: py, dialog: opt.gag.npcDialog });
-          if (opt.tip) ents.push({ type: 'npc', kind: 'colleague', x: px, y: py, dialog: opt.tip.dialog });
+          if (opt.tip) {
+            ents.push({ type: 'npc', kind: 'colleague', x: px, y: py, dialog: opt.tip.dialog });
+            ents.push({ type: 'prop', kind: rnd() < 0.5 ? 'watercooler' : 'coffee_machine', x: px + 2 * T, y: py });
+          }
           return;
         }
         if (ch === 'o') {
@@ -866,6 +877,9 @@
       tiles[d[1] * width + END + d[0]] = 6;
     });
     ents.push({ type: 'goal', x: (END + 19) * T + 8, y: GROUND * T });
+    [['plant', 2], ['coffee_machine', 7], ['watercooler', 12], ['plant', 16], ['plant', 23]].forEach(function (pp) {
+      ents.push({ type: 'prop', kind: pp[0], x: (END + pp[1]) * T + 8, y: GROUND * T });
+    });
 
     // décor de fond clairsemé (fenêtres, affiches, voyants)
     for (var x = 4; x < END; x++) {
@@ -878,7 +892,13 @@
       }
     }
 
-    // bonus '?'
+    // bonus '?' : au moins SPECIALS.length emplacements (pris parmi les billets au sol si besoin)
+    var low = slots.filter(function (s) { return s.h >= 8; });
+    var step = Math.max(1, Math.floor(low.length / Math.max(1, SPECIALS.length - specials.length)));
+    for (var li = step >> 1; li < low.length && specials.length < SPECIALS.length; li += step) {
+      slots.splice(slots.indexOf(low[li]), 1); specials.push(low[li]);
+    }
+    specials.sort(function (a, b) { return a.x - b.x; });
     var nSpec = 0;
     specials.forEach(function (s, idx) {
       var kind = SPECIALS[idx];
@@ -1537,7 +1557,7 @@
     n3: ask(FAB, 'fabrice', 'Le Conseil applaudit, croyant à une animation.', [
       ch('A', 'Applaudir aussi, pour s\'intégrer', null, { cred: 2 }),
       ch('B', 'Ramasser les vrais billets mélangés', null, { money: 5000, cred: -1 }),
-      ch('C', '« Un trou dans le budget ? Ça, c\'est plutôt bon pour le SaaS. »', null, { cred: 2 })
+      ch('C', '« Un trou ? Ça, c\'est plutôt bon pour le SaaS. »', null, { cred: 2 })
     ])
   });
   dlg('q5_popups', {
@@ -1692,8 +1712,8 @@
       '« Avec nous, vos camions reçoivent des mails ! »',
       '« Le fax, c\'est ringard, monsieur. »'],
     obj2: 'Et si un virus mange mes bons de livraison ? Hein ? Ça mange quoi, un virus ?',
-    o2: ['« Antivirus inclus, sauvegarde chaque nuit. Ça, c\'est plutôt bon. »',
-      '« Surtout des disquettes. Vous n\'en avez plus ? Ça, c\'est bien. »',
+    o2: ['« Antivirus inclus. Ça, c\'est plutôt bon. »',
+      '« Des disquettes. Plus de disquettes ? Ça, c\'est bien. »',
       '« Un virus ? Vous avez du sirop ? »'],
     hub: 'Moment de vérité. La moustache frémit. Ça, c\'est plutôt bon signe. Comment conclure ?',
     honest: 'Vos chiffres tiennent la route, mon gars. Comme mes camions. Où je signe ?',
@@ -1712,7 +1732,7 @@
     name: 'M. Méfiant', portrait: 'client2',
     intro: 'Fermez la porte. Vérifiez qu\'on n\'est pas suivis. Vous êtes vraiment Fabrice ? Montrez vos dents.',
     obj1: 'Héberger mes serveurs chez vous ? Et si vous lisez mes recettes de saucisse ?',
-    o1: ['« Chiffrement 128 bits. Même nous, on ne lit pas. Ça, c\'est bien. »',
+    o1: ['« Chiffré 128 bits. Ça, c\'est bien. »',
       '« Promis, juré, craché... sur la baie. »',
       '« On ne lit que la rubrique andouillette. »'],
     obj2: 'Et si une météorite tombe sur votre data center ? Hein ? Vous y avez pensé ?',
@@ -1736,11 +1756,11 @@
     name: 'Mme Frigo', portrait: 'client3',
     intro: 'Vous avez trois minutes. Deux, maintenant. Le thermostat est à 4 °C. Je préfère.',
     obj1: 'Vos prestations serveur coûtent plus cher que celles de vos concurrents. Justifiez.',
-    o1: ['« Nos techniciens viennent en trottinette : zéro frais. Ça, c\'est bien. »',
+    o1: ['« Techniciens en trottinette, zéro frais. Ça, c\'est bien. »',
       '« Nous, on répond au téléphone. Parfois. »',
       '« Parce que je suis plus grand qu\'eux ? »'],
     obj2: 'Mon serveur principal a pris feu hier. Vous trouvez ça drôle ?',
-    o2: ['« Le serveur a pris feu ? Ça, c\'est plutôt bon : vous avez besoin de nous. »',
+    o2: ['« Il a pris feu ? Ça, c\'est plutôt bon : il vous faut nous. »',
       '« Nous avons des extincteurs certifiés. Ça, c\'est bien. »',
       '« Ça tombe bien, vous êtes dans le surgelé. »'],
     hub: 'Elle ne cligne pas des yeux. Ça, c\'est bien... ou très mauvais. Comment conclure ?',
@@ -1764,7 +1784,7 @@
       '« Il est dans le cloud. Le vrai. Celui qui pleut. »',
       '« Disruptif ? C\'est remboursé par la Sécu ? »'],
     obj2: 'Et c\'est compatible avec mon frigo connecté ? Et ma trottinette électrique ?',
-    o2: ['« Votre frigo pourra commander des croquettes. Ça, c\'est plutôt bon. »',
+    o2: ['« Votre frigo commandera tout seul. Ça, c\'est plutôt bon. »',
       '« Votre trottinette ? Ça, c\'est bien. La mienne est manuelle. »',
       '« Compatible avec le Minitel, en tout cas. »'],
     hub: 'Il fait tourner sa casquette à l\'envers. Ça, c\'est plutôt bon signe, paraît-il.',
@@ -1790,12 +1810,12 @@
       '« C\'est moins cher à la douzaine. »',
       '« Parce que je ne sais pas faire les additions séparées. »'],
     obj2: 'Mon Conseil d\'administration vient de se battre à coups de stylos. Pourquoi vous ferais-je confiance ?',
-    o2: ['« Un Conseil qui se bat ? Ça, c\'est plutôt bon : il est vivant. »',
+    o2: ['« Il se bat ? Ça, c\'est plutôt bon : il est vivant. »',
       '« J\'ai traversé 300 écrans pour vous voir. Ça, c\'est bien. »',
       '« Je ne sais pas. Moi-même, j\'hésite. »'],
     hub: 'Le PDG fait claquer ses bretelles. Le contrat du siècle est sur la table. Comment conclure ?',
     honest: 'Vos chiffres... sont superbes. Fabrice, vous me rappelez moi, en 1968. Le contrat du siècle est à vous.',
-    signHonest: '« Ça, c\'est bien. Ça, c\'est plutôt bon. » Signer le contrat du siècle',
+    signHonest: '« Ça, c\'est bien. » Signer le contrat du siècle',
     ruse: 'Le compte n\'y est pas. Pour le contrat du siècle, il faut la ruse du siècle.',
     bluffChoice: 'Bluff : « Le groupe Gros-Magot a déjà tout signé »',
     bluff: 'Gros-Magot ?! Mon beau-frère ? Il a signé AVANT moi ? Vous en êtes sûr, Fabrice ?',
