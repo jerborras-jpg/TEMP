@@ -71,7 +71,7 @@ bouton pause en haut. Mode 'menu' : boutons A, B, C et OK (OK = 'start' ET 'jump
   cred: 50,               // crédit de crédibilité 0..100 (0 = licencié = fin de partie)
   lives: 3,
   health: 3, maxHealth: 3,// « batterie » du PC portable, cœurs du HUD
-  suit: 'white',          // 'white' | 'navy' (costard ; la boutique peut changer)
+  suit: 'navy',           // 'navy' (tenue de référence) | 'white' (costard ; la boutique peut changer)
   upgrades: { speed:0, ruse:0, bonus:0, armor:0 }, // achetés en boutique (voir UI)
   flags: {},              // drapeaux libres posés par les dialogues
   history: []             // par niveau : {level, sale, signed, quota, money, clients, meetings, cred}

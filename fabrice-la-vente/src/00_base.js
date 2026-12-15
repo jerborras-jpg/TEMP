@@ -43,7 +43,7 @@
     G.state = {
       level: 0, name: '', money: 0, levelMoney: 0, clients: 0, levelClients: 0,
       meetingsAvoided: 0, levelMeetingsAvoided: 0, cred: 50, lives: 3, health: 3, maxHealth: 3,
-      suit: 'white', upgrades: { speed: 0, ruse: 0, bonus: 0, armor: 0 }, flags: {}, history: []
+      suit: 'navy', upgrades: { speed: 0, ruse: 0, bonus: 0, armor: 0 }, flags: {}, history: []
     };
     return G.state;
   };
