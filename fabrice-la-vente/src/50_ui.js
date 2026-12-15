@@ -234,6 +234,29 @@
       txt(ctx, 'LA VENTE', x, y + lh(sc * 2), { align: 'center', scale: sc * 2, color: '#ff6a3a' });
     }
   }
+  var logoCrop = null;
+  function getLogoCrop() { // logo à l'échelle 1, recadré sur ses pixels visibles
+    if (logoCrop) return logoCrop;
+    var c = document.createElement('canvas'); c.width = 1200; c.height = 500;
+    var g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    logo(g, 600, 0, 1);
+    var d, x0 = 1200, y0 = 500, x1 = -1, y1 = -1;
+    try { d = g.getImageData(0, 0, 1200, 500).data; } catch (e) { return null; }
+    for (var y = 0; y < 500; y++) for (var x = 0; x < 1200; x++) if (d[(y * 1200 + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    var o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+    o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    logoCrop = o; return o;
+  }
+  function fitLogo(ctx, cx, y, maxW, maxH) { // dessine le logo centré, contenu dans maxW×maxH ; renvoie le bas
+    var L = getLogoCrop();
+    if (!L) { logo(ctx, cx, y, 1); return y + 40; }
+    var sc = Math.min(maxW / L.width, maxH / L.height, 3);
+    if (sc >= 1) sc = Math.floor(sc);
+    var w = Math.round(L.width * sc), h = Math.round(L.height * sc);
+    ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(L, Math.round(cx - w / 2), Math.round(y), w, h); ctx.restore();
+    return y + h;
+  }
   function icon(ctx, n, x, y) { if (!S('drawIcon', ctx, n, x, y)) { ctx.fillStyle = '#ffd24a'; ctx.fillRect(x + 1, y + 1, 6, 6); } }
 
   /* ---- confettis (particules locales) ---- */
@@ -698,7 +721,7 @@
       var t = this.t;
       bg(ctx, 'openspace', t * 25);
       ctx.fillStyle = 'rgba(8,12,40,0.45)'; ctx.fillRect(0, 0, W, H);
-      logo(ctx, W / 2, 8, 2);
+      fitLogo(ctx, W / 2, 6, W - 16, 92);
       var mx = 118, my = 104, mw = 180;
       frame(ctx, mx, my, mw, 74, { bg: '#0c1450', bg2: '#1c2a84' });
       this.menu.render(ctx, mx + 8, my + 9, mw - 16, 12);
@@ -787,7 +810,7 @@
         stars(ctx, t);
         if (!this.logoCv) {
           this.logoCv = document.createElement('canvas'); this.logoCv.width = W; this.logoCv.height = H;
-          var lc = this.logoCv.getContext('2d'); lc.imageSmoothingEnabled = false; logo(lc, W / 2, 70, 2);
+          var lc = this.logoCv.getContext('2d'); lc.imageSmoothingEnabled = false; fitLogo(lc, W / 2, 40, W - 24, 100);
         }
         var z = t < 0.6 ? 4 - 3 * (t / 0.6) : 1;
         ctx.save(); ctx.imageSmoothingEnabled = false;
@@ -1004,8 +1027,8 @@
       ctx.fillStyle = '#4a2410'; ctx.fillRect(240, 92, 102, 1); ctx.fillRect(240, 100, 102, 1);
       ctx.fillStyle = '#c8c0a8'; ctx.fillRect(250, 64, 26, 20); ctx.fillStyle = '#20406a'; ctx.fillRect(253, 67, 20, 13);
       // Fabrice (éjecté si refus)
-      var fx = 150, anim = 'idle';
-      if (o && !o.signed) { var k = clamp(this.t2 / 0.4, 0, 1); fx = 150 - 110 * k; anim = 'hurt'; }
+      var fx = 110, anim = 'idle';
+      if (o && !o.signed) { var k = clamp(this.t2 / 0.4, 0, 1); fx = 110 - 70 * k; anim = 'hurt'; }
       if (o && o.signed && this.t2 > 0.7) anim = 'win';
       player(ctx, fx, 112, { anim: anim, frame: f, facing: 1 });
       S('drawProp', ctx, 'door', 22, 112, { t: o && !o.signed ? clamp(1 - (this.t2 - 0.35) / 0.15, 0, 1) : 0.15 });
@@ -1013,7 +1036,7 @@
       if (this.phase === 'dialog') { this.dlg.render(ctx); drawParts(ctx, this.parts); return; }
       // bulle « Ça, c'est bien. »
       if (o.signed && this.t2 > 0.9) {
-        var bw = meas(this.bubble, 1) + 12, bx = clamp(fx - bw / 2, 4, W - bw - 4);
+        var bw = meas(this.bubble, 1) + 16, bx = clamp(fx - bw / 2, 4, W - bw - 4);
         frame(ctx, bx, 44, bw, 16, { bg: '#ffffff', hi: '#ffffff', mid: '#d0d0d0', lo: '#808080', hi2: '#ffffff' });
         ctx.fillStyle = '#fff'; ctx.fillRect(fx - 2, 60, 5, 3); ctx.fillRect(fx - 1, 63, 3, 2);
         txt(ctx, this.bubble, bx + 6, 49, { color: '#102060', shadow: null });
@@ -1032,7 +1055,7 @@
       // tampon
       if (this.t2 > 0.05) {
         var sc = Math.max(1, 3 - this.t2 * 8), word = o.signed ? 'SIGNÉ !' : 'REFUSÉ', col = o.signed ? '#20c040' : '#e02020';
-        ctx.save(); ctx.translate(208, 78); ctx.rotate(-0.12); ctx.scale(sc, sc);
+        ctx.save(); ctx.translate(222, 64); ctx.rotate(-0.12); ctx.scale(sc, sc);
         var ww = meas(word, 3) + 16;
         ctx.globalAlpha = Math.min(1, this.t2 * 4);
         ctx.fillStyle = col; ctx.fillRect(-ww / 2, -18, ww, 36); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(-ww / 2 + 3, -15, ww - 6, 30);
@@ -1087,7 +1110,7 @@
       if (e.me) { ctx.fillStyle = Math.floor(t * 3) % 2 ? '#2c54d8' : '#1c3aa8'; ctx.fillRect(x + 5, ry - 1, w - 10, 9); }
       var col = e.me ? '#ffd24a' : '#c8d4ff', vs = isPts ? fmtF(e.v).replace(' F', ' pts') : fmtF(e.v);
       txt(ctx, e.rank + (e.rank === 1 ? 'er' : 'e'), x + 8, ry, { color: col });
-      txt(ctx, fit(e.name, w - 34 - meas(vs, 1) - 6, 1), x + 26, ry, { color: col });
+      txt(ctx, fit(e.name, w - 40 - meas(vs, 1) - 6, 1), x + 32, ry, { color: col });
       txt(ctx, vs, x + w - 8, ry, { align: 'right', color: col });
     });
   }
@@ -1455,7 +1478,7 @@
   };
   function finalCard(ctx, t, ok) {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); stars(ctx, t);
-    logo(ctx, W / 2, 30, 2);
+    fitLogo(ctx, W / 2, 16, W - 24, 100);
     txt(ctx, ok ? 'FIN' : 'FIN… OU PRESQUE', W / 2, 130, { align: 'center', scale: 2, color: ok ? '#ffd24a' : '#ff9a6a' });
     txt(ctx, 'Total : ' + fmtF(st().money) + '   Crédibilité : ' + st().cred, W / 2, 152, { align: 'center', color: '#fff' });
     player(ctx, ((t * 90) % (W + 60)) - 30, 190, { anim: 'ride', frame: Math.floor(t * 10), facing: 1 });
